@@ -245,26 +245,26 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
   return (
     <div className="space-y-6">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0F1420] border border-[#222B3D]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center justify-center transition-all cursor-pointer shrink-0"
             title="Kembali ke Daftar Soal"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Mode Editor Soal
               </span>
-              <h2 className="text-base font-black text-white">
+              <h2 className="text-base font-black text-slate-900">
                 {pkg.subjectName} • Kelas {pkg.className}
               </h2>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               {pkg.examType} ({pkg.questions.length} Butir Soal) • Ubah teks, pilihan jawaban, dan sisipkan media gambar stimulus.
             </p>
           </div>
@@ -272,7 +272,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
 
         <div className="flex items-center gap-2">
           {isSaved && (
-            <div className="flex items-center gap-1 text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-xl border border-emerald-500/20">
+            <div className="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
               <CheckCircle2 className="w-4 h-4" />
               Tersimpan!
             </div>
@@ -280,7 +280,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
           <button
             type="button"
             onClick={handleSave}
-            className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shadow-lg shadow-emerald-600/30"
+            className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shadow-sm"
           >
             <Save className="w-4 h-4" />
             Simpan Perubahan
@@ -290,14 +290,14 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
 
       {/* Filter Tabs & Tombol Tambah Soal */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#090D16] border border-[#1E2638]">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
           <button
             type="button"
             onClick={() => setActiveTab('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'all'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Semua ({pkg.questions.length})
@@ -308,8 +308,8 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
             onClick={() => setActiveTab('needs-image')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'needs-image'
-                ? 'bg-amber-500 text-black font-black'
-                : 'text-amber-400 hover:bg-amber-500/10'
+                ? 'bg-amber-500 text-white font-black shadow-sm'
+                : 'text-amber-700 hover:bg-amber-50'
             }`}
           >
             <ImageIcon className="w-3.5 h-3.5" />
@@ -321,8 +321,8 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
             onClick={() => setActiveTab('PG')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'PG'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Pilihan Ganda
@@ -333,8 +333,8 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
             onClick={() => setActiveTab('Isian')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'Isian'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Isian Singkat
@@ -345,19 +345,19 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
             onClick={() => setActiveTab('Uraian')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'Uraian'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Uraian
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => handleAddQuestion('PG')}
-            className="px-3 py-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+            className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             + Tambah PG
@@ -365,7 +365,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
           <button
             type="button"
             onClick={() => handleAddQuestion('ISIAN')}
-            className="px-3 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+            className="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             + Tambah Isian
@@ -373,7 +373,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
           <button
             type="button"
             onClick={() => handleAddQuestion('URAIAN')}
-            className="px-3 py-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+            className="px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             + Tambah Uraian
@@ -390,38 +390,38 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
           return (
             <div
               key={q.id}
-              className={`p-5 rounded-2xl transition-all border ${
+              className={`p-5 rounded-2xl transition-all border shadow-sm ${
                 needsImage
-                  ? 'bg-[#14120C] border-amber-500/40 shadow-md shadow-amber-500/5'
-                  : 'bg-[#111724] border-[#222B3D]'
+                  ? 'bg-amber-50/40 border-amber-300'
+                  : 'bg-white border-slate-200'
               }`}
             >
               {/* Header Kartu Butir Soal */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80 mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 mb-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span
                     className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center ${
                       needsImage
-                        ? 'bg-amber-500 text-black shadow-sm'
-                        : 'bg-indigo-600 text-white'
+                        ? 'bg-amber-500 text-white shadow-sm'
+                        : 'bg-emerald-700 text-white'
                     }`}
                   >
                     {q.number}
                   </span>
-                  <span className="text-xs font-bold text-slate-200">
+                  <span className="text-xs font-bold text-slate-800">
                     {q.type === 'PG'
                       ? 'Pilihan Ganda'
                       : q.type === 'ISIAN'
                       ? 'Isian Singkat'
                       : 'Uraian / Menjodohkan'}
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                     Tingkat: {q.cognitiveLevel || 'C2'}
                   </span>
 
                   {/* BADGE KHUSUS PERLU GAMBAR */}
                   {needsImage && (
-                    <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1 animate-pulse">
+                    <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
                       <ImageIcon className="w-3.5 h-3.5" />
                       {hasImage ? 'GAMBAR TERPASANG' : 'PERLU SISIPAN GAMBAR'}
                     </span>
@@ -431,7 +431,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                 <button
                   type="button"
                   onClick={() => handleDeleteQuestion(q.id)}
-                  className="w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 flex items-center justify-center transition-all cursor-pointer"
+                  className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center transition-all cursor-pointer"
                   title="Hapus butir soal"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -441,7 +441,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
               {/* Form Teks Soal */}
               <div className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
                     Teks Batang Soal:
                   </label>
                   <textarea
@@ -450,7 +450,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                     onChange={(e) =>
                       handleUpdateQuestion(q.id, 'questionText', e.target.value)
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-slate-700/80 focus:border-indigo-500 text-xs text-slate-100 outline-none leading-relaxed"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 text-xs text-slate-800 outline-none leading-relaxed"
                     placeholder="Tuliskan butir soal..."
                   />
                 </div>
@@ -461,13 +461,13 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                 <div
                   className={`p-4 rounded-xl border ${
                     needsImage && !hasImage
-                      ? 'bg-amber-950/20 border-amber-500/30'
-                      : 'bg-[#090D16] border-slate-800'
+                      ? 'bg-amber-50 border-amber-200'
+                      : 'bg-slate-50 border-slate-200'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                      <ImageIcon className="w-4 h-4 text-amber-400" />
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                      <ImageIcon className="w-4 h-4 text-amber-600" />
                       <span>Media Gambar Stimulus Soal</span>
                     </div>
 
@@ -475,7 +475,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(q.id)}
-                        className="text-[11px] font-bold text-rose-400 hover:text-rose-300 cursor-pointer"
+                        className="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
                       >
                         Hapus Gambar ✕
                       </button>
@@ -485,7 +485,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                   {/* Jika Sudah Ada Gambar */}
                   {hasImage ? (
                     <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
-                      <div className="relative group max-w-[200px] max-h-[140px] rounded-xl overflow-hidden border border-slate-700 bg-black/40">
+                      <div className="relative group max-w-[200px] max-h-[140px] rounded-xl overflow-hidden border border-slate-200 bg-white">
                         <img
                           src={q.questionImage}
                           alt="Stimulus Soal"
@@ -495,10 +495,10 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                           }}
                         />
                       </div>
-                      <div className="text-xs text-slate-400 space-y-1 flex-1">
-                        <p className="text-emerald-400 font-bold flex items-center gap-1">
+                      <div className="text-xs text-slate-600 space-y-1 flex-1">
+                        <p className="text-emerald-700 font-bold flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Gambar aktif & siap disematkan ke naskah Word (.docx).
+                          Gambar aktif &amp; siap disematkan ke naskah Word (.docx).
                         </p>
                         <p className="text-[11px] text-slate-500">
                           Format URL atau Base64 lokal terbaca dengan benar.
@@ -510,8 +510,8 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                     <div className="space-y-3 pt-1">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {/* Pilihan 1: Tempel Link URL */}
-                        <div className="p-3 rounded-lg bg-black/30 border border-slate-800 space-y-2">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-cyan-300">
+                        <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-sky-700">
                             <LinkIcon className="w-3.5 h-3.5" />
                             <span>1. Tempel Link Gambar (URL)</span>
                           </div>
@@ -526,12 +526,12 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                                 }))
                               }
                               placeholder="https://.../gambar.jpg"
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#0C101A] border border-slate-700 text-xs text-slate-200 outline-none"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => handleApplyImageUrl(q.id)}
-                              className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-lg cursor-pointer shrink-0 transition-all"
+                              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-lg cursor-pointer shrink-0 transition-all"
                             >
                               Pasang
                             </button>
@@ -539,8 +539,8 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                         </div>
 
                         {/* Pilihan 2: Upload File Lokal */}
-                        <div className="p-3 rounded-lg bg-black/30 border border-slate-800 space-y-2 flex flex-col justify-between">
-                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
+                        <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-2 flex flex-col justify-between">
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
                             <Upload className="w-3.5 h-3.5" />
                             <span>2. Upload File Komputer / HP</span>
                           </div>
@@ -548,7 +548,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                             <button
                               type="button"
                               onClick={() => fileInputRefs.current[q.id]?.click()}
-                              className="w-full py-1.5 px-3 rounded-lg bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                              className="w-full py-1.5 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                             >
                               <Upload className="w-3.5 h-3.5" />
                               Pilih Berkas Gambar
@@ -574,20 +574,20 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                 ======================================================== */}
                 {q.type === 'PG' && q.options && (
                   <div className="space-y-2 pt-2">
-                    <label className="block text-[11px] font-bold text-slate-400">
+                    <label className="block text-[11px] font-bold text-slate-600">
                       Pilihan Jawaban (A, B, C, D):
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {q.options.map((opt) => (
                         <div
                           key={opt.key}
-                          className="flex items-center gap-2 p-2 rounded-xl bg-[#090D16] border border-slate-800"
+                          className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200"
                         >
                           <span
                             className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
                               q.answerKey === opt.key
-                                ? 'bg-emerald-500 text-black'
-                                : 'bg-slate-800 text-slate-300'
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-slate-200 text-slate-700'
                             }`}
                           >
                             {opt.key}
@@ -598,7 +598,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                             onChange={(e) =>
                               handleUpdateOption(q.id, opt.key, e.target.value)
                             }
-                            className="w-full bg-transparent text-xs text-slate-200 outline-none"
+                            className="w-full bg-transparent text-xs text-slate-800 outline-none"
                             placeholder={`Pilihan ${opt.key}`}
                           />
                         </div>
@@ -610,7 +610,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                 {/* Kunci Jawaban & Pembahasan */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
                       Kunci Jawaban:
                     </label>
                     <input
@@ -619,13 +619,13 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                       onChange={(e) =>
                         handleUpdateQuestion(q.id, 'answerKey', e.target.value)
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-xs text-emerald-400 font-bold outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-emerald-700 font-bold outline-none"
                       placeholder="e.g. A atau teks kunci"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
                       Pembahasan Singkat:
                     </label>
                     <input
@@ -634,7 +634,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                       onChange={(e) =>
                         handleUpdateQuestion(q.id, 'explanation', e.target.value)
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-[#090D16] border border-slate-700 text-xs text-slate-300 outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 outline-none"
                       placeholder="Penjelasan..."
                     />
                   </div>
@@ -647,15 +647,15 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
 
       {/* MODAL KONFIRMASI HAPUS BUTIR SOAL */}
       {questionToDeleteId && (
-        <div className="fixed inset-0 z-[999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-rose-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center gap-3 text-rose-400">
-              <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0">
-                <Trash2 className="w-4 h-4 text-rose-400" />
+        <div className="fixed inset-0 z-[999] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-white">Hapus Butir Soal ini?</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">Soal akan dihapus dari daftar naskah.</p>
+                <h3 className="text-sm font-black text-slate-900">Hapus Butir Soal ini?</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">Soal akan dihapus dari daftar naskah.</p>
               </div>
             </div>
 
@@ -663,14 +663,14 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
               <button
                 type="button"
                 onClick={() => setQuestionToDeleteId(null)}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer transition-all"
+                className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-all"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteQuestion}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-rose-600/30 cursor-pointer transition-all"
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Hapus Soal

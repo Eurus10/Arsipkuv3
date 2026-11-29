@@ -634,43 +634,41 @@ export const EvaluationReviewKisiKisiView: React.FC<
        * ====================================================== */}
 
       <header>
-        <div className="relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-5 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#0C1120] via-[#10172B] to-[#171330] border border-indigo-500/25 shadow-xl shadow-black/20">
-          <div className="absolute top-0 right-0 w-64 h-32 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
+        <div className="relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-5 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div className="relative flex items-start sm:items-center gap-3.5">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                className="group p-2.5 rounded-xl bg-[#141A29]/90 hover:bg-gradient-to-r hover:from-indigo-600 hover:to-indigo-500 text-slate-300 hover:text-white transition-all duration-200 cursor-pointer border border-slate-700/80 hover:border-indigo-400/50 shadow-md shadow-black/20 shrink-0 flex items-center justify-center"
+                className="group p-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 transition-all duration-200 cursor-pointer border border-slate-200 hover:border-emerald-200 shrink-0 flex items-center justify-center"
                 title="Kembali"
               >
                 <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
               </button>
             )}
 
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 flex items-center justify-center flex-shrink-0 shadow-md shadow-indigo-500/10">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center flex-shrink-0">
               <BookOpenCheck className="w-5 h-5" />
             </div>
 
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-500/35 text-indigo-300 text-[10px] font-black uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
                   <ListChecks className="w-3 h-3" />
                   Bank Kisi-Kisi
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-bold">
                   <CheckCircle2 className="w-3 h-3" />
                   Tersimpan Otomatis
                 </span>
               </div>
 
-              <h1 className="text-lg sm:text-xl font-black text-white tracking-wide">
-                Review & Bank Data Kisi-Kisi Soal
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-wide">
+                Review &amp; Bank Data Kisi-Kisi Soal
               </h1>
 
-              <p className="text-xs text-slate-400 mt-1 max-w-3xl leading-relaxed">
+              <p className="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed">
                 Kelola seluruh kisi-kisi terstruktur yang pernah dibuat. Cari, filter, preview, edit,
                 atau export kembali naskah kisi-kisi tanpa harus mulai dari awal.
               </p>
@@ -681,7 +679,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="relative self-start lg:self-center inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-200 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
+            className="relative self-start lg:self-center inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-700 hover:text-emerald-800 text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${
@@ -704,15 +702,15 @@ export const EvaluationReviewKisiKisiView: React.FC<
        * ====================================================== */}
 
       {successMessage && (
-        <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold shadow-sm">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+        <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold shadow-sm">
-          <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+        <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold shadow-sm">
+          <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -722,9 +720,9 @@ export const EvaluationReviewKisiKisiView: React.FC<
        * ====================================================== */}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-2xl bg-[#0F1422] border border-slate-800/80 shadow-md">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
               <BookOpenCheck className="w-4 h-4" />
             </div>
 
@@ -732,16 +730,16 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Total Kisi-Kisi
               </p>
-              <p className="text-lg font-black text-white">
+              <p className="text-lg font-black text-slate-900">
                 {blueprints.length}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#0F1422] border border-slate-800/80 shadow-md">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0">
               <Filter className="w-4 h-4" />
             </div>
 
@@ -749,16 +747,16 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Hasil Filter
               </p>
-              <p className="text-lg font-black text-white">
+              <p className="text-lg font-black text-slate-900">
                 {totalBlueprints}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#0F1422] border border-slate-800/80 shadow-md">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
               <ListChecks className="w-4 h-4" />
             </div>
 
@@ -766,16 +764,16 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Total Butir
               </p>
-              <p className="text-lg font-black text-white">
+              <p className="text-lg font-black text-slate-900">
                 {totalItems}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#0F1422] border border-slate-800/80 shadow-md">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-violet-50 border border-violet-100 text-violet-700 flex items-center justify-center flex-shrink-0">
               <GraduationCap className="w-4 h-4" />
             </div>
 
@@ -783,7 +781,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Mata Pelajaran
               </p>
-              <p className="text-lg font-black text-white">
+              <p className="text-lg font-black text-slate-900">
                 {subjectOptions.length}
               </p>
             </div>
@@ -795,10 +793,10 @@ export const EvaluationReviewKisiKisiView: React.FC<
        * SEARCH + FILTER
        * ====================================================== */}
 
-      <section className="p-4 sm:p-5 rounded-2xl bg-[#0F1422] border border-slate-800/80 shadow-xl">
+      <section className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
         <div className="flex flex-col lg:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
 
             <input
               type="text"
@@ -807,7 +805,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                 setSearch(e.target.value)
               }
               placeholder="Cari judul, mapel, kelas, guru, materi, indikator, atau jenis asesmen..."
-              className="w-full h-11 bg-[#121624] border border-[#2B3144] focus:border-indigo-400 rounded-xl pl-10 pr-4 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition-all"
+              className="w-full h-11 bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 rounded-xl pl-10 pr-4 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-all"
             />
           </div>
 
@@ -823,7 +821,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                       | 'title'
                   )
                 }
-                className="h-11 appearance-none bg-[#121624] border border-[#2B3144] text-slate-200 text-xs rounded-xl pl-3 pr-9 focus:outline-none focus:border-indigo-400 cursor-pointer"
+                className="h-11 appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl pl-3 pr-9 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium"
               >
                 <option value="newest">
                   Terbaru
@@ -836,13 +834,13 @@ export const EvaluationReviewKisiKisiView: React.FC<
                 </option>
               </select>
 
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
             </div>
 
             <button
               type="button"
               onClick={handleResetFilters}
-              className="h-11 px-3.5 rounded-xl bg-[#121624] border border-[#2B3144] hover:bg-[#222838] text-slate-400 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+              className="h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-bold transition-colors cursor-pointer"
               title="Reset semua filter"
             >
               Reset
@@ -860,7 +858,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                   e.target.value
                 )
               }
-              className="w-full h-10 appearance-none bg-[#12141D] border border-[#2B3144] text-slate-300 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-indigo-400 cursor-pointer"
+              className="w-full h-10 appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value={ALL_VALUE}>
                 Semua Mata Pelajaran
@@ -878,7 +876,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               )}
             </select>
 
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           </div>
 
           {/* Class */}
@@ -890,7 +888,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                   e.target.value
                 )
               }
-              className="w-full h-10 appearance-none bg-[#12141D] border border-[#2B3144] text-slate-300 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-indigo-400 cursor-pointer"
+              className="w-full h-10 appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value={ALL_VALUE}>
                 Semua Kelas / Rombel
@@ -908,7 +906,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               )}
             </select>
 
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           </div>
 
           {/* Exam Type */}
@@ -920,7 +918,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                   e.target.value
                 )
               }
-              className="w-full h-10 appearance-none bg-[#12141D] border border-[#2B3144] text-slate-300 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-indigo-400 cursor-pointer"
+              className="w-full h-10 appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value={ALL_VALUE}>
                 Semua Jenis Asesmen
@@ -938,7 +936,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               )}
             </select>
 
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           </div>
 
           {/* School Year */}
@@ -950,7 +948,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                   e.target.value
                 )
               }
-              className="w-full h-10 appearance-none bg-[#12141D] border border-[#2B3144] text-slate-300 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-indigo-400 cursor-pointer"
+              className="w-full h-10 appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value={ALL_VALUE}>
                 Semua Tahun Pelajaran
@@ -968,7 +966,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               )}
             </select>
 
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           </div>
 
           {/* Semester */}
@@ -980,7 +978,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                   e.target.value
                 )
               }
-              className="w-full h-10 appearance-none bg-[#12141D] border border-[#2B3144] text-slate-300 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-indigo-400 cursor-pointer"
+              className="w-full h-10 appearance-none bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl pl-3 pr-8 focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value={ALL_VALUE}>
                 Semua Semester
@@ -998,7 +996,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               )}
             </select>
 
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           </div>
         </div>
 
@@ -1007,11 +1005,11 @@ export const EvaluationReviewKisiKisiView: React.FC<
             <Filter className="w-3.5 h-3.5" />
             <span>
               Menampilkan{' '}
-              <strong className="text-slate-300">
+              <strong className="text-slate-800">
                 {filteredBlueprints.length}
               </strong>{' '}
               dari{' '}
-              <strong className="text-slate-300">
+              <strong className="text-slate-800">
                 {blueprints.length}
               </strong>{' '}
               kisi-kisi
@@ -1027,7 +1025,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
+              className="text-emerald-700 hover:text-emerald-800 font-semibold cursor-pointer"
             >
               Hapus filter aktif
             </button>
@@ -1040,8 +1038,8 @@ export const EvaluationReviewKisiKisiView: React.FC<
        * ====================================================== */}
 
       {filteredBlueprints.length === 0 && (
-        <div className="rounded-2xl bg-[#0F1422] border border-slate-800/80 p-10 sm:p-14 text-center shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-4">
+        <div className="rounded-2xl bg-white border border-slate-200 p-10 sm:p-14 text-center shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto mb-4">
             {blueprints.length === 0 ? (
               <BookOpenCheck className="w-7 h-7" />
             ) : (
@@ -1051,11 +1049,11 @@ export const EvaluationReviewKisiKisiView: React.FC<
 
           {blueprints.length === 0 ? (
             <>
-              <h2 className="text-base sm:text-lg font-black text-white">
+              <h2 className="text-base sm:text-lg font-black text-slate-900">
                 Belum Ada Kisi-Kisi Tersimpan
               </h2>
 
-              <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-2 leading-relaxed">
                 Kisi-kisi yang berhasil dibuat dan
                 disimpan melalui modul Penyusunan
                 Kisi-Kisi akan otomatis muncul di sini.
@@ -1063,11 +1061,11 @@ export const EvaluationReviewKisiKisiView: React.FC<
             </>
           ) : (
             <>
-              <h2 className="text-base sm:text-lg font-black text-white">
+              <h2 className="text-base sm:text-lg font-black text-slate-900">
                 Tidak Ada Kisi-Kisi yang Cocok
               </h2>
 
-              <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-2 leading-relaxed">
                 Coba ubah kata pencarian atau filter
                 yang sedang digunakan.
               </p>
@@ -1075,9 +1073,9 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="mt-4 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition-colors cursor-pointer"
+                className="mt-4 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer"
               >
-                Reset Pencarian & Filter
+                Reset Pencarian &amp; Filter
               </button>
             </>
           )}
@@ -1110,35 +1108,32 @@ export const EvaluationReviewKisiKisiView: React.FC<
               return (
                 <article
                   key={blueprint.id}
-                  className="group relative overflow-hidden rounded-2xl bg-[#0F1422] border border-slate-800/80 hover:border-indigo-500/40 transition-all duration-200 shadow-lg hover:shadow-indigo-500/5"
+                  className="group relative overflow-hidden rounded-2xl bg-white border border-slate-200 hover:border-emerald-300 transition-all duration-200 shadow-sm hover:shadow-md"
                 >
-                  {/* Ambient glow */}
-                  <div className="absolute -top-20 -right-20 w-44 h-44 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none group-hover:bg-indigo-500/10 transition-all" />
-
                   <div className="relative p-5 sm:p-6">
                     {/* Top row */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-500/35 text-indigo-300 text-[10px] font-black uppercase tracking-wider">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
                             <BookOpenCheck className="w-3 h-3" />
                             Kisi-Kisi
                           </span>
 
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[10px] font-black">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
                             {getExamShortLabel(
                               blueprint.examType
                             )}
                           </span>
                         </div>
 
-                        <h2 className="text-base sm:text-lg font-black text-white leading-snug">
+                        <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
                           {safeText(
                             blueprint.title
                           )}
                         </h2>
 
-                        <p className="text-xs sm:text-sm text-indigo-300 font-semibold mt-1.5">
+                        <p className="text-xs sm:text-sm text-emerald-700 font-semibold mt-1.5">
                           {safeText(
                             blueprint.subjectName
                           )}
@@ -1153,7 +1148,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                               blueprint
                             )
                           }
-                          className="w-9 h-9 rounded-xl bg-[#12141D] hover:bg-indigo-500/15 border border-[#2B3144] hover:border-indigo-500/30 text-slate-400 hover:text-indigo-300 flex items-center justify-center transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition-colors cursor-pointer"
                           title="Preview kisi-kisi"
                         >
                           <Eye className="w-4 h-4" />
@@ -1166,7 +1161,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                               blueprint
                             )
                           }
-                          className="w-9 h-9 rounded-xl bg-[#12141D] hover:bg-amber-500/15 border border-[#2B3144] hover:border-amber-500/30 text-slate-400 hover:text-amber-300 flex items-center justify-center transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-600 hover:text-amber-700 flex items-center justify-center transition-colors cursor-pointer"
                           title="Edit kisi-kisi"
                         >
                           <Pencil className="w-4 h-4" />
@@ -1179,7 +1174,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                               blueprint
                             )
                           }
-                          className="w-9 h-9 rounded-xl bg-[#12141D] hover:bg-rose-500/15 border border-[#2B3144] hover:border-rose-500/30 text-slate-400 hover:text-rose-300 flex items-center justify-center transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-700 flex items-center justify-center transition-colors cursor-pointer"
                           title="Hapus kisi-kisi"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1189,29 +1184,29 @@ export const EvaluationReviewKisiKisiView: React.FC<
 
                     {/* Metadata */}
                     <div className="flex items-center gap-2 flex-wrap mt-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12141D] border border-[#262C3E] text-[11px] text-slate-300">
-                        <GraduationCap className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                        <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
                         {safeText(
                           blueprint.className
                         )}
                       </span>
 
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12141D] border border-[#262C3E] text-[11px] text-slate-300">
-                        <CalendarDays className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                        <CalendarDays className="w-3.5 h-3.5 text-amber-600" />
                         {safeText(
                           blueprint.schoolYear
                         )}
                       </span>
 
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12141D] border border-[#262C3E] text-[11px] text-slate-300">
-                        <Layers className="w-3.5 h-3.5 text-purple-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                        <Layers className="w-3.5 h-3.5 text-violet-600" />
                         {safeText(
                           blueprint.semester
                         )}
                       </span>
 
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12141D] border border-[#262C3E] text-[11px] text-slate-300">
-                        <UserRound className="w-3.5 h-3.5 text-cyan-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                        <UserRound className="w-3.5 h-3.5 text-sky-600" />
                         {safeText(
                           blueprint.teacherName
                         )}
@@ -1220,22 +1215,22 @@ export const EvaluationReviewKisiKisiView: React.FC<
 
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-2 mt-4">
-                      <div className="p-3 rounded-2xl bg-[#12141D] border border-[#242A3D]">
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                         <p className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
                           Butir
                         </p>
 
-                        <p className="text-lg font-black text-white mt-0.5">
+                        <p className="text-lg font-black text-slate-900 mt-0.5">
                           {itemCount}
                         </p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-[#12141D] border border-[#242A3D]">
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                         <p className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
                           Bentuk
                         </p>
 
-                        <p className="text-xs font-black text-slate-200 mt-1 truncate">
+                        <p className="text-xs font-black text-slate-800 mt-1 truncate">
                           {Object.entries(
                             formCounts
                           )
@@ -1248,12 +1243,12 @@ export const EvaluationReviewKisiKisiView: React.FC<
                         </p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-[#12141D] border border-[#242A3D]">
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                         <p className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
                           Kognitif
                         </p>
 
-                        <p className="text-xs font-black text-slate-200 mt-1 truncate">
+                        <p className="text-xs font-black text-slate-800 mt-1 truncate">
                           {Object.entries(
                             cognitiveCounts
                           )
@@ -1271,11 +1266,11 @@ export const EvaluationReviewKisiKisiView: React.FC<
                     {blueprint.topics &&
                       blueprint.topics.length >
                         0 && (
-                        <div className="mt-4 p-3.5 rounded-2xl bg-[#12141D] border border-[#242A3D]">
+                        <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                           <div className="flex items-center gap-2 mb-2">
-                            <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                            <Layers className="w-3.5 h-3.5 text-emerald-700" />
 
-                            <span className="text-[10px] uppercase tracking-wider font-black text-slate-400">
+                            <span className="text-[10px] uppercase tracking-wider font-black text-slate-600">
                               Topik / Bab
                             </span>
                           </div>
@@ -1289,7 +1284,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                                     key={
                                       topic.id
                                     }
-                                    className="px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/15 text-indigo-300 text-[10px] font-semibold"
+                                    className="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"
                                   >
                                     {
                                       topic.title
@@ -1300,7 +1295,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
 
                             {blueprint.topics
                               .length > 4 && (
-                              <span className="px-2 py-1 rounded-lg bg-[#1B2030] border border-[#293047] text-slate-400 text-[10px] font-semibold">
+                              <span className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-semibold">
                                 +
                                 {blueprint
                                   .topics
@@ -1321,11 +1316,11 @@ export const EvaluationReviewKisiKisiView: React.FC<
                     )}
 
                     {/* Footer */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-5 pt-4 border-t border-[#242A3A]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-200">
                       <div className="text-[10px] text-slate-500">
                         <div>
                           Dibuat:{' '}
-                          <span className="text-slate-400">
+                          <span className="text-slate-700 font-medium">
                             {formatDateTime(
                               blueprint.createdAt
                             )}
@@ -1337,7 +1332,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                             blueprint.createdAt && (
                             <div className="mt-0.5">
                               Diperbarui:{' '}
-                              <span className="text-slate-400">
+                              <span className="text-slate-700 font-medium">
                                 {formatDateTime(
                                   blueprint.updatedAt
                                 )}
@@ -1354,7 +1349,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                               blueprint
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#12141D] hover:bg-[#222838] border border-[#2B3144] text-slate-300 hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           Preview
@@ -1367,7 +1362,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                               blueprint
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 hover:border-blue-500/35 text-blue-300 text-[11px] font-bold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px] font-bold transition-colors cursor-pointer"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           Word
@@ -1380,7 +1375,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                               blueprint
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 hover:border-emerald-500/35 text-emerald-300 text-[11px] font-bold transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition-colors cursor-pointer"
                         >
                           <FileSpreadsheet className="w-3.5 h-3.5" />
                           Excel
@@ -1392,7 +1387,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                             onClick={() =>
                               onSelectForQuestions(blueprint)
                             }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-[11px] font-black shadow-md shadow-purple-600/25 hover:shadow-purple-600/40 transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black shadow-sm transition-all cursor-pointer"
                             title="Lanjut buat naskah soal dari kisi-kisi ini"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
@@ -1456,22 +1451,22 @@ export const EvaluationReviewKisiKisiView: React.FC<
        * ====================================================== */}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl bg-[#181B26] border border-[#30374B] shadow-2xl p-6">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/25 text-rose-400 flex items-center justify-center mb-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-6">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mb-4">
               <Trash2 className="w-5 h-5" />
             </div>
 
-            <h3 className="text-lg font-black text-white">
+            <h3 className="text-lg font-black text-slate-900">
               Hapus Kisi-Kisi?
             </h3>
 
-            <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
               Anda akan menghapus kisi-kisi:
             </p>
 
-            <div className="mt-3 p-3 rounded-2xl bg-[#12141D] border border-[#242A3D]">
-              <p className="text-sm font-bold text-slate-200">
+            <div className="mt-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <p className="text-sm font-bold text-slate-800">
                 {deleteTarget.title}
               </p>
 
@@ -1482,10 +1477,10 @@ export const EvaluationReviewKisiKisiView: React.FC<
               </p>
             </div>
 
-            <div className="flex items-start gap-2 mt-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
-              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200">
+              <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
 
-              <p className="text-[11px] text-amber-200/80 leading-relaxed">
+              <p className="text-[11px] text-amber-800 leading-relaxed">
                 Data kisi-kisi akan dihapus dari
                 penyimpanan lokal. Data paket soal
                 yang sudah dibuat tidak ikut dihapus
@@ -1499,7 +1494,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                 onClick={() =>
                   setDeleteTarget(null)
                 }
-                className="px-4 py-2.5 rounded-xl bg-[#222838] hover:bg-[#2B3245] text-slate-300 text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
               >
                 Batal
               </button>
@@ -1507,7 +1502,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <button
                 type="button"
                 onClick={handleDelete}
-                className="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-colors cursor-pointer"
               >
                 Ya, Hapus Kisi-Kisi
               </button>
@@ -1579,31 +1574,31 @@ const BlueprintPreviewModal: React.FC<
   ]);
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md">
-      <div className="relative w-full max-w-7xl max-h-[94vh] flex flex-col rounded-3xl bg-[#181B26] border border-[#30374B] shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-2 sm:p-4 bg-slate-900/40 backdrop-blur-md">
+      <div className="relative w-full max-w-7xl max-h-[94vh] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 p-4 sm:p-6 border-b border-[#292F40] flex-shrink-0">
+        <div className="flex items-start justify-between gap-4 p-4 sm:p-6 border-b border-slate-200 flex-shrink-0 bg-white">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[10px] font-black uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
                 <BookOpenCheck className="w-3 h-3" />
                 Preview Kisi-Kisi
               </span>
 
-              <span className="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[10px] font-black">
+              <span className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
                 {getExamShortLabel(
                   blueprint.examType
                 )}
               </span>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-black text-white leading-tight">
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
               {safeText(
                 blueprint.title
               )}
             </h2>
 
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
               {safeText(
                 blueprint.subjectName
               )}{' '}
@@ -1621,7 +1616,7 @@ const BlueprintPreviewModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#222838] hover:bg-[#2B3245] text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
             title="Tutup"
           >
             <X className="w-4 h-4" />
@@ -1629,11 +1624,11 @@ const BlueprintPreviewModal: React.FC<
         </div>
 
         {/* Metadata */}
-        <div className="px-4 sm:px-6 py-3 border-b border-[#252B3B] bg-[#151821] flex-shrink-0">
+        <div className="px-4 sm:px-6 py-3 border-b border-slate-200 bg-slate-50 flex-shrink-0">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
             <PreviewMeta
               icon={
-                <GraduationCap className="w-3.5 h-3.5 text-emerald-400" />
+                <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
               }
               label="Kelas"
               value={blueprint.className}
@@ -1641,7 +1636,7 @@ const BlueprintPreviewModal: React.FC<
 
             <PreviewMeta
               icon={
-                <Layers className="w-3.5 h-3.5 text-purple-400" />
+                <Layers className="w-3.5 h-3.5 text-violet-600" />
               }
               label="Semester"
               value={blueprint.semester}
@@ -1649,7 +1644,7 @@ const BlueprintPreviewModal: React.FC<
 
             <PreviewMeta
               icon={
-                <CalendarDays className="w-3.5 h-3.5 text-amber-400" />
+                <CalendarDays className="w-3.5 h-3.5 text-amber-600" />
               }
               label="Tahun Pelajaran"
               value={blueprint.schoolYear}
@@ -1657,7 +1652,7 @@ const BlueprintPreviewModal: React.FC<
 
             <PreviewMeta
               icon={
-                <FileText className="w-3.5 h-3.5 text-blue-400" />
+                <FileText className="w-3.5 h-3.5 text-sky-600" />
               }
               label="Jenis Asesmen"
               value={blueprint.examType}
@@ -1665,7 +1660,7 @@ const BlueprintPreviewModal: React.FC<
 
             <PreviewMeta
               icon={
-                <UserRound className="w-3.5 h-3.5 text-cyan-400" />
+                <UserRound className="w-3.5 h-3.5 text-cyan-600" />
               }
               label="Guru"
               value={blueprint.teacherName}
@@ -1673,7 +1668,7 @@ const BlueprintPreviewModal: React.FC<
 
             <PreviewMeta
               icon={
-                <ListChecks className="w-3.5 h-3.5 text-indigo-400" />
+                <ListChecks className="w-3.5 h-3.5 text-emerald-600" />
               }
               label="Jumlah Butir"
               value={`${blueprint.items?.length || 0} butir`}
@@ -1682,9 +1677,9 @@ const BlueprintPreviewModal: React.FC<
         </div>
 
         {/* Preview Toolbar */}
-        <div className="px-4 sm:px-6 py-3 flex flex-col sm:flex-row gap-2 justify-between border-b border-[#252B3B] flex-shrink-0">
+        <div className="px-4 sm:px-6 py-3 flex flex-col sm:flex-row gap-2 justify-between border-b border-slate-200 flex-shrink-0 bg-white">
           <div className="relative flex-1 max-w-xl">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
 
             <input
               type="text"
@@ -1695,7 +1690,7 @@ const BlueprintPreviewModal: React.FC<
                 )
               }
               placeholder="Cari materi, indikator, level kognitif..."
-              className="w-full h-9 bg-[#12141D] border border-[#2B3144] rounded-xl pl-9 pr-3 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+              className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 text-[11px] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
 
@@ -1703,7 +1698,7 @@ const BlueprintPreviewModal: React.FC<
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black transition-colors cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
               Edit
@@ -1712,7 +1707,7 @@ const BlueprintPreviewModal: React.FC<
             <button
               type="button"
               onClick={onExportWord}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 text-blue-300 text-[11px] font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[11px] font-bold transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               Word
@@ -1721,7 +1716,7 @@ const BlueprintPreviewModal: React.FC<
             <button
               type="button"
               onClick={onExportExcel}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition-colors cursor-pointer"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               Excel
@@ -1731,7 +1726,7 @@ const BlueprintPreviewModal: React.FC<
               <button
                 type="button"
                 onClick={onSelectForQuestions}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-[11px] font-black shadow-md shadow-purple-600/25 hover:shadow-purple-600/40 transition-all cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black shadow-sm transition-all cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Lanjut Buat Naskah Soal
@@ -1741,35 +1736,35 @@ const BlueprintPreviewModal: React.FC<
         </div>
 
         {/* Table */}
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto bg-white">
           <table className="w-full min-w-[1050px] border-collapse">
             <thead className="sticky top-0 z-10">
-              <tr className="bg-[#202637] border-b border-[#333A4E]">
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-center w-[55px]">
+              <tr className="bg-slate-50 border-b border-slate-200">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center w-[55px]">
                   No
                 </th>
 
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-left min-w-[190px]">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-left min-w-[190px]">
                   Materi Pokok / Bab
                 </th>
 
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-left min-w-[220px]">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-left min-w-[220px]">
                   CP / TP
                 </th>
 
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-left min-w-[300px]">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-left min-w-[300px]">
                   Indikator Soal
                 </th>
 
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-center min-w-[120px]">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center min-w-[120px]">
                   Level
                 </th>
 
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-center min-w-[130px]">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center min-w-[130px]">
                   Bentuk
                 </th>
 
-                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-300 text-center min-w-[120px]">
+                <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center min-w-[120px]">
                   No. Soal
                 </th>
               </tr>
@@ -1798,22 +1793,22 @@ const BlueprintPreviewModal: React.FC<
                         item.id ||
                         `${blueprint.id}-${index}`
                       }
-                      className="border-b border-[#252B3A] hover:bg-[#1D2230] transition-colors align-top"
+                      className="border-b border-slate-200 hover:bg-slate-50 transition-colors align-top"
                     >
-                      <td className="px-3 py-3 text-center text-xs font-bold text-slate-300">
+                      <td className="px-3 py-3 text-center text-xs font-bold text-slate-600">
                         {item.number ??
                           index + 1}
                       </td>
 
                       <td className="px-3 py-3">
-                        <p className="text-xs font-semibold text-slate-200 leading-relaxed">
+                        <p className="text-xs font-semibold text-slate-900 leading-relaxed">
                           {safeText(
                             item.material
                           )}
                         </p>
 
                         {item.sectionLabel && (
-                          <span className="inline-block mt-1.5 text-[9px] font-bold uppercase tracking-wide text-indigo-300 bg-indigo-500/10 border border-indigo-500/15 rounded-lg px-2 py-0.5">
+                          <span className="inline-block mt-1.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-0.5">
                             {
                               item.sectionLabel
                             }
@@ -1821,20 +1816,20 @@ const BlueprintPreviewModal: React.FC<
                         )}
                       </td>
 
-                      <td className="px-3 py-3 text-xs text-slate-400 leading-relaxed">
+                      <td className="px-3 py-3 text-xs text-slate-600 leading-relaxed">
                         {safeText(
                           item.curriculumGoal
                         )}
                       </td>
 
-                      <td className="px-3 py-3 text-xs text-slate-300 leading-relaxed">
+                      <td className="px-3 py-3 text-xs text-slate-800 leading-relaxed">
                         {safeText(
                           item.indicator
                         )}
                       </td>
 
                       <td className="px-3 py-3 text-center">
-                        <span className="inline-flex px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 text-[10px] font-black">
+                        <span className="inline-flex px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-black">
                           {item.cognitiveLevel ||
                             '-'}
                         </span>
@@ -1856,7 +1851,7 @@ const BlueprintPreviewModal: React.FC<
                       </td>
 
                       <td className="px-3 py-3 text-center">
-                        <span className="inline-flex px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[10px] font-black">
+                        <span className="inline-flex px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-black">
                           {item.questionForm ||
                             '-'}
                         </span>
@@ -1878,7 +1873,7 @@ const BlueprintPreviewModal: React.FC<
                       </td>
 
                       <td className="px-3 py-3 text-center">
-                        <span className="text-xs font-black text-amber-300">
+                        <span className="text-xs font-black text-amber-700">
                           {safeText(
                             item.questionNumber
                           )}
@@ -1903,14 +1898,14 @@ const BlueprintPreviewModal: React.FC<
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-3 border-t border-[#292F40] bg-[#151821] flex items-center justify-between gap-3 flex-shrink-0">
+        <div className="px-4 sm:px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 flex-shrink-0">
           <p className="text-[10px] text-slate-500">
             Menampilkan{' '}
-            <span className="text-slate-300 font-bold">
+            <span className="text-slate-800 font-bold">
               {filteredItems.length}
             </span>{' '}
             dari{' '}
-            <span className="text-slate-300 font-bold">
+            <span className="text-slate-800 font-bold">
               {blueprint.items?.length ||
                 0}
             </span>{' '}
@@ -1920,7 +1915,7 @@ const BlueprintPreviewModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-[#222838] hover:bg-[#2B3245] text-slate-300 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
           >
             Tutup Preview
           </button>
@@ -1948,7 +1943,7 @@ const PreviewMeta: React.FC<
   value,
 }) => {
   return (
-    <div className="p-2.5 rounded-xl bg-[#181D28] border border-[#252C3E] min-w-0">
+    <div className="p-2.5 rounded-xl bg-white border border-slate-200 min-w-0">
       <div className="flex items-center gap-1.5 mb-1">
         {icon}
         <span className="text-[9px] uppercase tracking-wide font-bold text-slate-500">
@@ -1957,7 +1952,7 @@ const PreviewMeta: React.FC<
       </div>
 
       <p
-        className="text-[10px] sm:text-[11px] font-semibold text-slate-200 truncate"
+        className="text-[10px] sm:text-[11px] font-semibold text-slate-800 truncate"
         title={safeText(value)}
       >
         {safeText(value)}

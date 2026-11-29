@@ -3551,6 +3551,292 @@ OUTPUT HANYA JSON VALID:
 });
 
 // ========================================================
+// 1A. ENDPOINT: GENERATE KISI-KISI DARI UPLOAD NASKAH SOAL (PDF/WORD)
+// ========================================================
+app.post('/api/evaluation/generate-blueprint-from-exam', async (req, res) => {
+  try {
+    const {
+      examFile,
+      subjectName,
+      className,
+      semester,
+      schoolYear,
+      examType,
+      teacherName,
+      outputStyle,
+    } = req.body || {};
+
+    if (!examFile || (!examFile.base64Data && !examFile.extractedText?.trim())) {
+      return res.status(400).json({
+        status: 'invalid_input',
+        message: 'Dokumen soal PDF atau Word belum terbaca atau kosong.',
+        items: [],
+      });
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(200).json({
+        status: 'ai_unavailable',
+        message: 'Layanan AI server belum dikonfigurasi (GEMINI_API_KEY tidak ditemukan).',
+        items: [],
+      });
+    }
+
+    const isConcise = outputStyle !== 'detailed';
+
+    // Optional enrichment dari Kurikulum Nasional jika mapel & kelas tersedia
+    let curriculumContext = '';
+    try {
+      const curriculumData = getCurriculumDatabase();
+      if (curriculumData && Array.isArray(curriculumData?.subjects) && subjectName) {
+        const normalize = (value: string = '') =>
+          String(value)
+            .toLowerCase()
+            .replace(/&/g, 'dan')
+            .replace(/[^\p{L}\p{N}]+/gu, ' ')
+            .trim();
+        const normalizedSubject = normalize(subjectName);
+        const subject = curriculumData.subjects.find((item: any) => {
+          const current = normalize(item?.subjectName || '');
+          return (
+            current &&
+            normalizedSubject &&
+            (current === normalizedSubject ||
+              current.includes(normalizedSubject) ||
+              normalizedSubject.includes(current))
+          );
+        });
+        const gradeMatch = String(className || '').match(/\d+/);
+        const gradeNumber = gradeMatch ? Number(gradeMatch[0]) : null;
+        if (subject && gradeNumber) {
+          const targetPhase = gradeNumber <= 2 ? 'A' : gradeNumber <= 4 ? 'B' : 'C';
+          const phaseData = subject.phases?.find(
+            (phase: any) =>
+              String(phase?.phase || '')
+                .replace(/fase/i, '')
+                .trim()
+                .toUpperCase() === targetPhase
+          );
+          if (phaseData) {
+            const refs: string[] = [];
+            for (const element of phaseData.elements || []) {
+              for (const outcome of element.learningOutcomes || []) {
+                if (outcome?.text && refs.length < 12) {
+                  refs.push(
+                    `- Elemen ${element.elementName || ''}: ${outcome.learningOutcomeTitle || outcome.title || ''} — ${outcome.text}`
+                  );
+                }
+              }
+            }
+            if (refs.length > 0) {
+              curriculumContext = `\nREFERENSI CAPAIAN PEMBELAJARAN KURIKULUM MERDEKA (${subject.subjectName} - Fase ${targetPhase}):\n${refs.join('\n')}\n`;
+            }
+          }
+        }
+      }
+    } catch {
+      // Tidak memblokir jika mapel lokal / custom tidak ada di database nasional
+    }
+
+    const styleInstruction = isConcise
+      ? `GAYA PENULISAN RINGKAS & PADAT:
+1. "indicator": Rumuskan indikator soal dengan struktur "Disajikan [stimulus/konteks pada soal], peserta didik dapat [kompetensi spesifik] dengan tepat." secara padat dan jelas (10-18 kata).
+2. "curriculumGoal": Ringkas Capaian Pembelajaran / Tujuan Pembelajaran (CP/TP) inti secara padat (8-15 kata).
+3. "material": Tuliskan topik/bab/materi pokok soal secara spesifik.`
+      : `GAYA PENULISAN DETAIL & FORMAL:
+Rumuskan indikator soal, Capaian Pembelajaran (CP/TP), dan materi pokok secara lengkap, akademis, dan formal sesuai standar Kurikulum Merdeka.`;
+
+    const trimmedExtractedText =
+      typeof examFile.extractedText === 'string'
+        ? examFile.extractedText.slice(0, 65000)
+        : '';
+
+    const promptText = `
+Anda adalah ahli evaluasi pendidikan & perancang kisi-kisi soal SDIT Al Fikri.
+Tugas Anda adalah MEMBACA DOKUMEN NASKAH SOAL YANG DIUNGGAH GURU secara menyeluruh, lalu MENYUSUN KISI-KISI SOAL LENGKAP & RAPIH sesuai butir-butir soal yang benar-benar ada di dalam naskah tersebut.
+
+INFORMASI REFERENSI DARI GURU (gunakan nilai ini jika sudah diisi; jika kosong/"Deteksi Otomatis", deteksi otomatis dari kop/isi naskah soal):
+- Nama File: ${examFile.name || 'Naskah Soal'}
+- Mata Pelajaran: ${subjectName || 'Deteksi Otomatis'}
+- Kelas: ${className || 'Deteksi Otomatis'}
+- Semester: ${semester || 'Deteksi Otomatis'}
+- Tahun Pelajaran: ${schoolYear || '2026/2027'}
+- Jenis Asesmen: ${examType || 'Deteksi Otomatis'}
+- Guru Pengampu: ${teacherName || '-'}
+${curriculumContext}
+${styleInstruction}
+
+ATURAN ANALISIS NASKAH SOAL (WAJIB DIPATUHI):
+1. BACA SELURUH NASKAH SOAL dari soal pertama hingga soal terakhir secara urut. JANGAN melompati atau menggabungkan nomor soal.
+2. Petakan SETIAP butir soal dalam naskah menjadi 1 item pada array "items".
+   - Jika naskah punya 20 Pilihan Ganda + 5 Isian + 5 Uraian, output "items" HARUS berisi 30 item sesuai urutan pada naskah!
+3. Kategorikan "questionForm" secara tepat:
+   - "PG" untuk Pilihan Ganda (section: "A", sectionLabel: "Bagian A: Pilihan Ganda")
+   - "ISIAN" untuk Isian Singkat (section: "B", sectionLabel: "Bagian B: Isian Singkat")
+   - "MENJODOHKAN" untuk Menjodohkan / Memasangkan (section: "C", sectionLabel: "Bagian C: Menjodohkan")
+   - "URAIAN" untuk Uraian / Essay (section: "D", sectionLabel: "Bagian D: Uraian / Essay")
+4. Isi "sectionNumber" sesuai nomor urut soal pada bagiannya di naskah (misal 1, 2, 3...) dan "questionNumber" sesuai nomor soal yang tampil di naskah (misal "1", "2", ..., atau jika nomornya mengulang di bagian baru tetap tampilkan nomor tersebut seperti "1 (Bagian B)" atau nomor aslinya yang jelas).
+5. Tentukan "cognitiveLevel" (pilih tepat satu: "C1", "C2", "C3", "C4", "C5", atau "C6") sesuai tuntutan berpikir butir soal tersebut.
+6. Jangan sertakan kunci jawaban mentah di indikator; fokus pada perilaku kompetensi yang diukur soal tersebut.
+
+${trimmedExtractedText ? `TEKS NASKAH SOAL YANG DIEKSTRAK DARI DOKUMEN WORD/TEKS:\n"""\n${trimmedExtractedText}\n"""` : 'Dokumen soal terlampir sebagai file PDF. Baca seluruh halaman PDF tersebut dengan teliti.'}
+
+OUTPUT HANYA JSON VALID TANPA TEKS LAIN:
+{
+  "detectedMetadata": {
+    "subjectName": "Nama Mata Pelajaran hasil deteksi atau dari input guru",
+    "className": "Kelas (contoh: Kelas 4)",
+    "semester": "1 (Ganjil) atau 2 (Genap)",
+    "schoolYear": "2026/2027",
+    "examType": "Jenis asesmen (misal: SAS 1 / STS 1 / Penilaian Harian)",
+    "detectedSummary": "Ringkasan singkat isi naskah soal yang terbaca (jumlah dan cakupan bab)"
+  },
+  "items": [
+    {
+      "number": 1,
+      "section": "A",
+      "sectionNumber": 1,
+      "sectionLabel": "Bagian A: Pilihan Ganda",
+      "material": "Topik / Bab materi soal ini",
+      "curriculumGoal": "Capaian Pembelajaran (CP/TP) yang relevan",
+      "indicator": "Disajikan ..., peserta didik dapat ... dengan tepat.",
+      "cognitiveLevel": "C2",
+      "questionForm": "PG",
+      "questionNumber": "1"
+    }
+  ]
+}
+`;
+
+    const contentsParts: any[] = [];
+    if (examFile.base64Data && typeof examFile.base64Data === 'string') {
+      const dataUrlMatch = examFile.base64Data.match(
+        /^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/
+      );
+      const mimeType = dataUrlMatch ? dataUrlMatch[1] : examFile.mimeType || 'application/pdf';
+      const base64Only = dataUrlMatch ? dataUrlMatch[2] : examFile.base64Data;
+      if (base64Only) {
+        contentsParts.push({
+          inlineData: {
+            mimeType,
+            data: base64Only,
+          },
+        });
+      }
+    }
+    contentsParts.push({ text: promptText });
+
+    const response = await generateContentWithRetry(ai, {
+      models: ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'],
+      contents: contentsParts.length > 1 ? contentsParts : promptText,
+      config: {
+        responseMimeType: 'application/json',
+        temperature: 0.25,
+      },
+    });
+
+    const rawText = response.text || '{}';
+    const parsed = safeExtractJson(rawText);
+    const rawItems = Array.isArray(parsed?.items) ? parsed.items : [];
+    const detectedMeta = parsed?.detectedMetadata || {};
+
+    const normalizeForm = (val: any, sectionHint?: any): 'PG' | 'ISIAN' | 'MENJODOHKAN' | 'URAIAN' => {
+      const upper = String(val || '').trim().toUpperCase();
+      if (upper === 'PG' || upper.includes('PILIHAN GANDA') || upper.includes('MULTIPLE')) return 'PG';
+      if (upper === 'ISIAN' || upper.includes('ISIAN') || upper.includes('FILL')) return 'ISIAN';
+      if (upper === 'MENJODOHKAN' || upper.includes('JODOH') || upper.includes('MATCH')) return 'MENJODOHKAN';
+      if (upper === 'URAIAN' || upper === 'ESSAY' || upper.includes('URAIAN') || upper.includes('ESSAY')) return 'URAIAN';
+      const sec = String(sectionHint || '').trim().toUpperCase();
+      if (sec === 'B') return 'ISIAN';
+      if (sec === 'C') return 'MENJODOHKAN';
+      if (sec === 'D') return 'URAIAN';
+      return 'PG';
+    };
+
+    const normalizeCog = (val: any): 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' => {
+      const upper = String(val || '').trim().toUpperCase();
+      if (upper === 'C1' || upper === 'C2' || upper === 'C3' || upper === 'C4' || upper === 'C5' || upper === 'C6') {
+        return upper;
+      }
+      return 'C2';
+    };
+
+    const sectionCounters: Record<string, number> = { PG: 0, ISIAN: 0, MENJODOHKAN: 0, URAIAN: 0 };
+    const normalizedItems = rawItems.map((item: any, index: number) => {
+      const questionForm = normalizeForm(item?.questionForm, item?.section);
+      sectionCounters[questionForm] = (sectionCounters[questionForm] || 0) + 1;
+
+      const section =
+        questionForm === 'PG'
+          ? 'A'
+          : questionForm === 'ISIAN'
+          ? 'B'
+          : questionForm === 'MENJODOHKAN'
+          ? 'C'
+          : 'D';
+
+      const sectionLabel =
+        section === 'A'
+          ? 'Bagian A: Pilihan Ganda'
+          : section === 'B'
+          ? 'Bagian B: Isian Singkat'
+          : section === 'C'
+          ? 'Bagian C: Menjodohkan'
+          : 'Bagian D: Uraian / Essay';
+
+      const sectionNumber = Number(item?.sectionNumber) || sectionCounters[questionForm];
+      const fallbackQNum =
+        questionForm === 'PG'
+          ? `${sectionNumber}`
+          : `${sectionNumber} (${section === 'B' ? 'Isian' : section === 'C' ? 'Menjodohkan' : 'Uraian'})`;
+
+      return {
+        id: `item_upload_${Date.now()}_${index + 1}`,
+        number: index + 1,
+        section,
+        sectionNumber,
+        sectionLabel,
+        material: String(item?.material || subjectName || detectedMeta?.subjectName || 'Materi Pokok').trim(),
+        curriculumGoal: String(item?.curriculumGoal || 'Memahami dan menerapkan konsep materi sesuai capaian pembelajaran.').trim(),
+        indicator: String(item?.indicator || 'Peserta didik mampu menyelesaikan soal sesuai kompetensi yang diujikan.').trim(),
+        cognitiveLevel: normalizeCog(item?.cognitiveLevel),
+        questionForm,
+        questionNumber: String(item?.questionNumber || fallbackQNum).trim(),
+      };
+    });
+
+    if (normalizedItems.length === 0) {
+      return res.status(200).json({
+        status: 'empty_extraction',
+        message: 'AI tidak berhasil mengekstrak butir soal dari file tersebut. Pastikan teks/PDF soal terbaca jelas.',
+        items: [],
+      });
+    }
+
+    return res.json({
+      status: 'success',
+      detectedMetadata: {
+        subjectName: String(subjectName || detectedMeta?.subjectName || 'Mata Pelajaran').trim(),
+        className: String(className || detectedMeta?.className || 'Kelas 1').trim(),
+        semester: String(semester || detectedMeta?.semester || '1 (Ganjil)').trim(),
+        schoolYear: String(schoolYear || detectedMeta?.schoolYear || '2026/2027').trim(),
+        examType: String(examType || detectedMeta?.examType || 'Asesmen Sumatif').trim(),
+        detectedSummary: String(detectedMeta?.detectedSummary || '').trim(),
+      },
+      items: normalizedItems,
+    });
+  } catch (error: any) {
+    console.error('Generate blueprint from exam error:', error);
+    return res.status(200).json({
+      status: 'error',
+      message: error?.message || 'Gagal menganalisis dokumen soal untuk membuat kisi-kisi.',
+      items: [],
+    });
+  }
+});
+
+// ========================================================
 // 1B. ENDPOINT: RECOMMEND CURRICULUM
 // ========================================================
 app.post('/api/evaluation/recommend-curriculum', async (req, res) => {

@@ -12,7 +12,14 @@ import {
   ListOrdered,
   Layers,
   FolderTree,
+  Upload,
+  FileUp,
+  Wand2,
+  ClipboardEdit,
+  X,
+  AlertCircle,
 } from 'lucide-react';
+import mammoth from 'mammoth';
 import {
   EvaluationBlueprint,
   EvaluationBlueprintItem,
@@ -23,7 +30,10 @@ import {
   EvaluationTopicItem,
   EvaluationDistributionConfig,
 } from '../../types/evaluationTypes';
-import { generateBlueprintWithAi } from '../../services/evaluation/evaluationAiService';
+import {
+  generateBlueprintWithAi,
+  generateBlueprintFromExamFile,
+} from '../../services/evaluation/evaluationAiService';
 import {
   getCurriculumSubjects,
   getCurriculumRecommendations,
@@ -68,9 +78,27 @@ export const EvaluationKisiKisiView: React.FC<
   initialBlueprint,
 }) => {
   // ============================================================
-  // STEP STATE
+  // STEP & MODE STATE
   // ============================================================
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [creationMode, setCreationMode] = useState<'manual' | 'upload'>('manual');
+  const [showModePicker, setShowModePicker] = useState<boolean>(!initialBlueprint);
+
+  // ============================================================
+  // UPLOAD NASKAH SOAL STATE
+  // ============================================================
+  const [uploadedExamFile, setUploadedExamFile] = useState<{
+    name: string;
+    size: number;
+    mimeType: string;
+    base64Data?: string;
+    extractedText?: string;
+  } | null>(null);
+  const [isParsingUploadFile, setIsParsingUploadFile] = useState(false);
+  const [uploadAutoDetectMeta, setUploadAutoDetectMeta] = useState(true);
+  const [uploadErrorMessage, setUploadErrorMessage] = useState<string | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const uploadFileInputRef = React.useRef<HTMLInputElement>(null);
 
   // ============================================================
   // FORM STATE
@@ -181,6 +209,7 @@ export const EvaluationKisiKisiView: React.FC<
 
     setActiveBlueprint(initialBlueprint);
     setCurrentStep(2);
+    setShowModePicker(false);
 
     // Pulihkan identitas.
     const matchingSubject = PRESET_SUBJECTS.includes(
@@ -1251,7 +1280,182 @@ export const EvaluationKisiKisiView: React.FC<
           ? err.message
           : 'Gagal membuat kisi-kisi.';
 
-      window.alert(message);
+      setUploadErrorMessage(message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ============================================================
+  // PARSE & UPLOAD FILE NASKAH SOAL (PDF / WORD)
+  // ============================================================
+  const processExamUploadFile = async (file: File) => {
+    setUploadErrorMessage(null);
+    const fileNameLower = file.name.toLowerCase();
+    const isPdf = fileNameLower.endsWith('.pdf') || file.type === 'application/pdf';
+    const isWord = fileNameLower.endsWith('.docx') || fileNameLower.endsWith('.doc');
+    const isTxt = fileNameLower.endsWith('.txt') || file.type === 'text/plain';
+
+    if (!isPdf && !isWord && !isTxt) {
+      setUploadErrorMessage('Format file belum didukung. Unggah file PDF (.pdf) atau Word (.docx / .doc).');
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      setUploadErrorMessage('Ukuran file maksimal 15 MB agar dapat diproses dengan lancar.');
+      return;
+    }
+
+    setIsParsingUploadFile(true);
+    try {
+      if (isPdf) {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+          reader.readAsDataURL(file);
+        });
+        setUploadedExamFile({
+          name: file.name,
+          size: file.size,
+          mimeType: 'application/pdf',
+          base64Data: dataUrl,
+        });
+      } else if (isTxt) {
+        const text = await file.text();
+        if (!text.trim()) {
+          throw new Error('Isi file teks kosong.');
+        }
+        setUploadedExamFile({
+          name: file.name,
+          size: file.size,
+          mimeType: 'text/plain',
+          extractedText: text.trim(),
+        });
+      } else {
+        const buffer = await file.arrayBuffer();
+        let extractedText = '';
+        try {
+          const res = await mammoth.extractRawText({ arrayBuffer: buffer });
+          if (res?.value && res.value.trim().length > 10) {
+            extractedText = res.value.trim();
+          }
+        } catch {
+          // fallback XML below
+        }
+
+        if (!extractedText) {
+          const decoder = new TextDecoder('utf-8', { fatal: false });
+          const rawContent = decoder.decode(new Uint8Array(buffer));
+          const pRegex = /<w:p[^>]*>([\s\S]*?)<\/w:p>/g;
+          const paragraphs: string[] = [];
+          let pMatch;
+          while ((pMatch = pRegex.exec(rawContent)) !== null) {
+            const pInner = pMatch[1];
+            const wtRegex = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g;
+            let tMatch;
+            const tTexts: string[] = [];
+            while ((tMatch = wtRegex.exec(pInner)) !== null) {
+              if (tMatch[1]) tTexts.push(tMatch[1]);
+            }
+            const joined = tTexts.join('').trim();
+            if (joined) paragraphs.push(joined);
+          }
+          extractedText = paragraphs.join('\n').trim();
+        }
+
+        if (!extractedText || extractedText.length < 15) {
+          throw new Error(
+            'Teks soal di dalam file Word (.doc/.docx) tidak terbaca. Jika file berformat .doc lama, simpan ulang sebagai .docx atau .pdf terlebih dahulu.'
+          );
+        }
+
+        setUploadedExamFile({
+          name: file.name,
+          size: file.size,
+          mimeType:
+            file.type ||
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          extractedText,
+        });
+      }
+    } catch (err) {
+      setUploadedExamFile(null);
+      setUploadErrorMessage(
+        err instanceof Error ? err.message : 'Gagal membaca dokumen soal.'
+      );
+    } finally {
+      setIsParsingUploadFile(false);
+    }
+  };
+
+  const handleGenerateFromUploadedExam = async () => {
+    if (!uploadedExamFile) {
+      setUploadErrorMessage('Silakan unggah file soal PDF atau Word terlebih dahulu.');
+      return;
+    }
+
+    setUploadErrorMessage(null);
+    setIsLoading(true);
+    try {
+      const blueprint = await generateBlueprintFromExamFile({
+        examFile: {
+          name: uploadedExamFile.name,
+          mimeType: uploadedExamFile.mimeType,
+          base64Data: uploadedExamFile.base64Data,
+          extractedText: uploadedExamFile.extractedText,
+        },
+        subjectName: uploadAutoDetectMeta ? undefined : effectiveSubjectName,
+        className: uploadAutoDetectMeta ? undefined : className,
+        semester: uploadAutoDetectMeta ? undefined : semester,
+        schoolYear: schoolYear.trim() || undefined,
+        examType: uploadAutoDetectMeta ? undefined : examType,
+        teacherName: teacherName.trim() || undefined,
+        outputStyle,
+      });
+
+      // Sinkronkan identitas terdeteksi ke state form agar konsisten saat Simpan / Export
+      const matchingSubject = PRESET_SUBJECTS.includes(blueprint.subjectName);
+      if (matchingSubject) {
+        setSubjectSelect(blueprint.subjectName);
+        setCustomSubject('');
+      } else if (blueprint.subjectName) {
+        setSubjectSelect('Lainnya (Ketik Custom...)');
+        setCustomSubject(blueprint.subjectName);
+      }
+
+      if (blueprint.className) {
+        const numMatch = blueprint.className.match(/\d+/);
+        if (numMatch && ['1', '2', '3', '4', '5', '6'].includes(numMatch[0])) {
+          setSelectedGrade(`Kelas ${numMatch[0]}`);
+        }
+      }
+      if (blueprint.semester) setSemester(blueprint.semester);
+      if (blueprint.schoolYear) setSchoolYear(blueprint.schoolYear);
+      if (blueprint.examType) setExamType(blueprint.examType);
+      if (Array.isArray(blueprint.topics) && blueprint.topics.length > 0) {
+        setTopics(blueprint.topics);
+      }
+      if (blueprint.distributionConfig) {
+        setPgCount(blueprint.distributionConfig.pgCount || 0);
+        setIsianCount(blueprint.distributionConfig.isianCount || 0);
+        setMenjodohkanCount(blueprint.distributionConfig.menjodohkanCount || 0);
+        setUraianCount(blueprint.distributionConfig.uraianCount || 0);
+      }
+
+      saveBlueprint(blueprint);
+      setActiveBlueprint(blueprint);
+      setCurrentStep(2);
+      setSaveSuccessMessage(
+        `Kisi-kisi (${blueprint.items.length} butir soal) berhasil disusun otomatis dari file "${uploadedExamFile.name}" & disimpan ke Bank Kisi-Kisi!`
+      );
+      setTimeout(() => setSaveSuccessMessage(null), 6000);
+    } catch (err) {
+      setUploadErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyusun kisi-kisi dari file soal.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -1448,54 +1652,188 @@ export const EvaluationKisiKisiView: React.FC<
   // RENDER
   // ============================================================
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-4 sm:space-y-5 relative">
+      {/* ====================================================== */}
+      {/* MODAL PEMILIHAN AWAL MODE PENYUSUNAN (BACKGROUND BLUR) */}
+      {/* ====================================================== */}
+      {showModePicker && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="kisi-mode-picker-title"
+        >
+          <div className="w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                  <Sparkles className="w-3 h-3" />
+                  Penyusunan Kisi-Kisi Soal
+                </div>
+                <h2
+                  id="kisi-mode-picker-title"
+                  className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight"
+                >
+                  Pilih Metode Penyusunan Kisi-Kisi
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pilih cara kerja yang paling sesuai dengan kebutuhan Anda hari ini. Anda dapat berganti mode kapan saja.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModePicker(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                title="Tutup popup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Mode Cards */}
+            <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white">
+              {/* Pilihan 1: Manual Input Form */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationMode('manual');
+                  setCurrentStep(1);
+                  setShowModePicker(false);
+                }}
+                className="group text-left p-5 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/40 transition-all cursor-pointer flex flex-col justify-between gap-4 shadow-sm hover:shadow-md"
+              >
+                <div className="space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <ClipboardEdit className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        Input Form Manual
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                      Isi identitas ujian, atur jumlah soal per bentuk (PG, Isian, Uraian), serta susun bab/topik dan bahan ajar secara terstruktur.
+                    </p>
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-emerald-700">
+                  <span>Gunakan Form Manual</span>
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              </button>
+
+              {/* Pilihan 2: Upload Soal (AI Otomatis -> Word) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationMode('upload');
+                  setCurrentStep(1);
+                  setShowModePicker(false);
+                }}
+                className="group text-left p-5 rounded-2xl border-2 border-emerald-200 hover:border-emerald-600 bg-emerald-50/40 hover:bg-emerald-50 transition-all cursor-pointer flex flex-col justify-between gap-4 shadow-sm hover:shadow-md relative"
+              >
+                <span className="absolute top-3.5 right-3.5 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-bold">
+                  Cepat (AI)
+                </span>
+                <div className="space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                    <FileUp className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Upload Soal (PDF / Word)
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                      Unggah dokumen naskah soal yang sudah ada (.pdf / .docx). AI akan membaca setiap butir soal dan menghasilkan file kisi-kisi Word yang rapi &amp; siap edit.
+                    </p>
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-emerald-200/70 flex items-center justify-between text-xs font-bold text-emerald-800">
+                  <span>Upload Dokumen Soal</span>
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Action toolbar ditampilkan hanya pada tahap ekspor; header submenu tidak diulang. */}
       {activeBlueprint && currentStep === 2 && (
-        <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <button
             type="button"
-            onClick={() => setCurrentStep(1)}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
+            onClick={() => setShowModePicker(true)}
+            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Ubah Parameter
+            <Wand2 className="h-3.5 w-3.5" />
+            Ganti Mode / Buat Baru
           </button>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
-          >
-            <Save className="h-3.5 w-3.5" />
-            Simpan
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentStep(1)}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Ubah Parameter
+            </button>
 
-          <button
-            type="button"
-            onClick={handleExportWord}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            Export Word (.docx)
-          </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+            >
+              <Save className="h-3.5 w-3.5" />
+              Simpan
+            </button>
 
-          <button
-            type="button"
-            onClick={handleExport}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Excel (.xlsx)
-          </button>
+            <button
+              type="button"
+              onClick={handleExportWord}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Unduh Word (.docx)
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExport}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Excel (.xlsx)
+            </button>
+          </div>
         </div>
       )}
 
       {/* ====================================================== */}
-      {/* SAVE MESSAGE */}
+      {/* ERROR / SAVE MESSAGE */}
       {/* ====================================================== */}
+      {uploadErrorMessage && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-700 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{uploadErrorMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setUploadErrorMessage(null)}
+            className="text-rose-500 hover:text-rose-700 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {saveSuccessMessage && (
-        <div className="p-3 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-xs font-bold text-emerald-700 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" />
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
 
           <span>
             {saveSuccessMessage}
@@ -1504,9 +1842,360 @@ export const EvaluationKisiKisiView: React.FC<
       )}
 
       {/* ====================================================== */}
-      {/* STEP 1 */}
+      {/* MODE SWITCH BAR (STEP 1) */}
       {/* ====================================================== */}
       {currentStep === 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-600 px-1">
+              Mode Penyusunan:
+            </span>
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationMode('manual');
+                  setUploadErrorMessage(null);
+                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  creationMode === 'manual'
+                    ? 'bg-white text-emerald-800 shadow-sm border border-emerald-200'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ClipboardEdit className="w-3.5 h-3.5" />
+                Input Form Manual
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationMode('upload');
+                  setUploadErrorMessage(null);
+                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  creationMode === 'upload'
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <FileUp className="w-3.5 h-3.5" />
+                Upload Soal (PDF / Word)
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowModePicker(true)}
+            className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer px-2"
+          >
+            Tampilkan Panduan Pilihan Mode
+          </button>
+        </div>
+      )}
+
+      {/* ====================================================== */}
+      {/* STEP 1 - MODE UPLOAD NASKAH SOAL (PDF / WORD) */}
+      {/* ====================================================== */}
+      {currentStep === 1 && creationMode === 'upload' && (
+        <div className="space-y-4">
+          <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <FileUp className="w-4 h-4 text-emerald-700" />
+                  Buat Kisi-Kisi Otomatis dari File Soal (PDF / Word)
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Unggah file soal yang sudah Anda miliki. AI akan membaca setiap butir soal, menyusun indikator &amp; level kognitifnya, lalu menyiapkan dokumen kisi-kisi Word (.docx) yang rapi dan bisa diedit.
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                Format: .pdf, .docx, .doc, .txt
+              </span>
+            </div>
+
+            {/* Dropzone Upload Soal */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingFile(true);
+              }}
+              onDragLeave={() => setIsDraggingFile(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingFile(false);
+                const droppedFile = e.dataTransfer.files?.[0];
+                if (droppedFile) processExamUploadFile(droppedFile);
+              }}
+              onClick={() => uploadFileInputRef.current?.click()}
+              className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
+                isDraggingFile
+                  ? 'border-emerald-500 bg-emerald-50/70'
+                  : uploadedExamFile
+                  ? 'border-emerald-300 bg-emerald-50/40'
+                  : 'border-slate-300 bg-slate-50/70 hover:border-emerald-400 hover:bg-emerald-50/30'
+              }`}
+            >
+              <input
+                ref={uploadFileInputRef}
+                type="file"
+                accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={(e) => {
+                  const selected = e.target.files?.[0];
+                  if (selected) processExamUploadFile(selected);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
+
+              {isParsingUploadFile ? (
+                <div className="flex flex-col items-center gap-2 py-2">
+                  <Loader2 className="w-8 h-8 text-emerald-700 animate-spin" />
+                  <p className="text-xs font-bold text-slate-700">
+                    Sedang membaca dokumen soal...
+                  </p>
+                </div>
+              ) : uploadedExamFile ? (
+                <div className="flex flex-col items-center gap-2.5">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                    <FileText className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">
+                      {uploadedExamFile.name}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {(uploadedExamFile.size / 1024).toFixed(1)} KB •{' '}
+                      {uploadedExamFile.mimeType === 'application/pdf'
+                        ? 'Dokumen PDF siap dianalisis AI'
+                        : `${uploadedExamFile.extractedText?.length || 0} karakter soal berhasil diekstrak`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      Ganti File Soal
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setUploadedExamFile(null);
+                      }}
+                      className="px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2.5">
+                  <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 text-emerald-700 flex items-center justify-center shadow-sm">
+                    <Upload className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-800">
+                      Klik untuk memilih file soal atau seret ke area ini
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Mendukung Naskah Soal PDF (.pdf) atau Microsoft Word (.docx / .doc) maksimal 15 MB
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Pengaturan Metadata & Gaya Kisi-Kisi */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800">
+                    Identitas Kisi-Kisi &amp; Gaya Rumusan AI
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Bisa dideteksi otomatis dari kop soal atau disesuaikan manual oleh guru.
+                  </p>
+                </div>
+
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={uploadAutoDetectMeta}
+                    onChange={(e) => setUploadAutoDetectMeta(e.target.checked)}
+                    className="accent-emerald-700 rounded cursor-pointer"
+                  />
+                  <span>Deteksi Mapel, Kelas &amp; Jenis Ujian Otomatis dari File</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nama Guru Pengampu
+                  </label>
+                  <input
+                    type="text"
+                    value={teacherName}
+                    onChange={(e) => setTeacherName(e.target.value)}
+                    placeholder="Nama Lengkap & Gelar"
+                    className="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tahun Pelajaran
+                  </label>
+                  <input
+                    type="text"
+                    value={schoolYear}
+                    onChange={(e) => setSchoolYear(e.target.value)}
+                    placeholder="2026/2027"
+                    className="w-full bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Gaya Penulisan Indikator Kisi-Kisi
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOutputStyle('concise')}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        outputStyle === 'concise'
+                          ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold'
+                          : 'bg-white border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      Ringkas &amp; Padat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOutputStyle('detailed')}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs transition-all cursor-pointer ${
+                        outputStyle === 'detailed'
+                          ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold'
+                          : 'bg-white border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      Detail &amp; Lengkap
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {!uploadAutoDetectMeta && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Mata Pelajaran
+                    </label>
+                    <select
+                      value={subjectSelect}
+                      onChange={(e) => setSubjectSelect(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none cursor-pointer"
+                    >
+                      {PRESET_SUBJECTS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                    {subjectSelect === 'Lainnya (Ketik Custom...)' && (
+                      <input
+                        type="text"
+                        value={customSubject}
+                        onChange={(e) => setCustomSubject(e.target.value)}
+                        placeholder="Ketik mata pelajaran..."
+                        className="mt-1.5 w-full bg-white border border-emerald-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 outline-none"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Jenjang Kelas
+                    </label>
+                    <select
+                      value={selectedGrade}
+                      onChange={(e) => setSelectedGrade(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none cursor-pointer"
+                    >
+                      {PRESET_GRADES.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Jenis Asesmen
+                    </label>
+                    <select
+                      value={examType}
+                      onChange={(e) => setExamType(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none cursor-pointer"
+                    >
+                      <option value="STS 1 (Sumatif Tengah Semester 1)">STS 1 (Sumatif Tengah Semester 1)</option>
+                      <option value="SAS 1 (Sumatif Akhir Semester 1)">SAS 1 (Sumatif Akhir Semester 1)</option>
+                      <option value="STS 2 (Sumatif Tengah Semester 2)">STS 2 (Sumatif Tengah Semester 2)</option>
+                      <option value="SAT / SAS 2 (Sumatif Akhir Tahun)">SAT / SAS 2 (Sumatif Akhir Tahun)</option>
+                      <option value="Sumatif Harian / Formatif">Sumatif Harian / Formatif</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Semester
+                    </label>
+                    <select
+                      value={semester}
+                      onChange={(e) => setSemester(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium outline-none cursor-pointer"
+                    >
+                      <option value="1 (Ganjil)">1 (Ganjil)</option>
+                      <option value="2 (Genap)">2 (Genap)</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-slate-500">
+                Hasil kisi-kisi akan tampil di tabel pratinjau yang dapat Anda sunting sebelum diunduh sebagai file <b>Word (.docx)</b>.
+              </p>
+
+              <button
+                type="button"
+                disabled={isLoading || isParsingUploadFile || !uploadedExamFile}
+                onClick={handleGenerateFromUploadedExam}
+                className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md shadow-emerald-700/15 flex items-center gap-2 cursor-pointer transition-all disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Sparkles className="w-4 h-4" />
+                )}
+                <span>
+                  {isLoading
+                    ? 'AI Sedang Membaca Soal & Menyusun Kisi-Kisi...'
+                    : 'Analisis Soal & Buat Kisi-Kisi Word'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================== */}
+      {/* STEP 1 - MODE MANUAL INPUT FORM */}
+      {/* ====================================================== */}
+      {currentStep === 1 && creationMode === 'manual' && (
         <div className="space-y-5">
           {/* ================================================== */}
           {/* BLOK 1: IDENTITAS & PARAMETER ASESMEN */}
@@ -2123,7 +2812,7 @@ export const EvaluationKisiKisiView: React.FC<
                                 t.id
                               )
                             }
-                            className="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer shrink-0"
+                            className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all cursor-pointer shrink-0"
                             title="Hapus Bab ini"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -2222,7 +2911,7 @@ export const EvaluationKisiKisiView: React.FC<
                                         subIdx
                                       )
                                     }
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-all cursor-pointer shrink-0"
+                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-all cursor-pointer shrink-0"
                                     title="Hapus baris sub-materi ini"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -2485,7 +3174,7 @@ export const EvaluationKisiKisiView: React.FC<
                                   .value as QuestionForm
                               )
                             }
-                            className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-cyan-300 font-bold outline-none cursor-pointer"
+                            className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-sky-700 font-bold outline-none cursor-pointer"
                           >
                             <option value="PG">
                               Pilihan Ganda
@@ -2538,7 +3227,7 @@ export const EvaluationKisiKisiView: React.FC<
                                 item.id
                               )
                             }
-                            className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer transition-all"
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer transition-all"
                             title="Hapus baris"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2576,7 +3265,7 @@ export const EvaluationKisiKisiView: React.FC<
                       activeBlueprint
                     );
                   }}
-                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-700 to-emerald-700 hover:from-emerald-800 hover:to-emerald-800 text-white font-black text-xs rounded-xl shadow-lg shadow-cyan-600/30 flex items-center gap-2 cursor-pointer transition-all"
+                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-700 to-emerald-700 hover:from-emerald-800 hover:to-emerald-800 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
                 >
                   <span>
                     Lanjut Buat Naskah Soal dari Kisi-Kisi Ini →

@@ -110,6 +110,10 @@ export const EvaluationReviewSoalView: React.FC<
     useState<EvaluationQuestionPackage | null>(null);
   const [showDeleteCopConfirm, setShowDeleteCopConfirm] =
     useState(false);
+  const [noticeBanner, setNoticeBanner] = useState<{
+    type: 'error' | 'info';
+    message: string;
+  } | null>(null);
 // ========================================================
   // LOAD STORAGE
   // ========================================================
@@ -206,9 +210,10 @@ export const EvaluationReviewSoalView: React.FC<
     if (
       !file.type.startsWith('image/')
     ) {
-      window.alert(
-        'Kop soal harus berupa file gambar PNG, JPG, atau JPEG.'
-      );
+      setNoticeBanner({
+        type: 'error',
+        message: 'Kop soal harus berupa file gambar PNG, JPG, atau JPEG.',
+      });
 
       event.target.value = '';
       return;
@@ -218,9 +223,10 @@ export const EvaluationReviewSoalView: React.FC<
       file.size >
       4 * 1024 * 1024
     ) {
-      window.alert(
-        'Ukuran kop terlalu besar. Maksimal 4 MB.'
-      );
+      setNoticeBanner({
+        type: 'error',
+        message: 'Ukuran kop terlalu besar. Maksimal 4 MB.',
+      });
 
       event.target.value = '';
       return;
@@ -247,15 +253,18 @@ export const EvaluationReviewSoalView: React.FC<
         );
 
         setCopImage(result);
+        setNoticeBanner(null);
       } catch (error) {
         console.error(
           'Gagal menyimpan kop:',
           error
         );
 
-        window.alert(
-          'Kop gagal disimpan. Ukuran gambar mungkin terlalu besar untuk penyimpanan browser.'
-        );
+        setNoticeBanner({
+          type: 'error',
+          message:
+            'Kop gagal disimpan. Ukuran gambar mungkin terlalu besar untuk penyimpanan browser.',
+        });
       }
     };
 
@@ -440,6 +449,7 @@ export const EvaluationReviewSoalView: React.FC<
 
   const handleExportWord = async () => {
     if (!selectedPackage) return;
+    setNoticeBanner(null);
     try {
       setIsExportingWord(true);
       await exportQuestionsToWordDocx(selectedPackage, {
@@ -449,7 +459,10 @@ export const EvaluationReviewSoalView: React.FC<
       });
     } catch (error) {
       console.error('Gagal ekspor naskah soal ke Word:', error);
-      window.alert('Gagal mengekspor naskah soal ke format Microsoft Word.');
+      setNoticeBanner({
+        type: 'error',
+        message: 'Gagal mengekspor naskah soal ke format Microsoft Word.',
+      });
     } finally {
       setIsExportingWord(false);
     }
@@ -457,12 +470,16 @@ export const EvaluationReviewSoalView: React.FC<
 
   const handleExportPdf = async () => {
     if (!selectedPackage) return;
+    setNoticeBanner(null);
     try {
       setIsExportingPdf(true);
       await exportQuestionsToPdf(selectedPackage);
     } catch (error) {
       console.error('Gagal ekspor naskah soal ke PDF:', error);
-      window.alert('Gagal mengekspor naskah soal ke format PDF. Pastikan halaman naskah tampil di layar.');
+      setNoticeBanner({
+        type: 'error',
+        message: 'Gagal mengekspor naskah soal ke format PDF. Pastikan halaman naskah tampil di layar.',
+      });
     } finally {
       setIsExportingPdf(false);
     }
@@ -482,21 +499,21 @@ export const EvaluationReviewSoalView: React.FC<
     packages.length === 0
   ) {
     return (
-      <div className="min-h-[420px] flex items-center justify-center">
+      <div className="min-h-[420px] flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
 
         <div className="text-center max-w-md">
 
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4">
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mb-4">
 
-            <FileQuestion className="w-7 h-7 text-indigo-400" />
+            <FileQuestion className="w-7 h-7 text-emerald-700" />
 
           </div>
 
-          <h2 className="text-lg font-black text-white">
+          <h2 className="text-lg font-extrabold text-slate-900">
             Belum Ada Naskah Soal
           </h2>
 
-          <p className="text-sm text-slate-400 mt-2 leading-relaxed">
+          <p className="text-sm text-slate-500 mt-2 leading-relaxed">
             Naskah soal yang sudah
             berhasil dibuat akan
             tersimpan otomatis dan
@@ -539,27 +556,25 @@ export const EvaluationReviewSoalView: React.FC<
     return (
       <div className="space-y-5">
 
-        <div className="relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#120F1C] via-[#171328] to-[#1E1235] border border-amber-500/25 shadow-xl shadow-black/20">
-          <div className="absolute top-0 right-0 w-64 h-32 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
+          <div>
             <div className="flex items-center flex-wrap gap-2.5 mb-2">
-              <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/35 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 Bank Naskah Soal
               </span>
 
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
                   <Eye className="w-4 h-4" />
                 </div>
-                <h2 className="text-base sm:text-lg font-black text-white tracking-wide">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
                   Review & Bank Naskah Soal
                 </h2>
               </div>
             </div>
 
-            <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
+            <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
               Pilih paket naskah soal untuk melihat simulasi naskah siap cetak, menyunting butir soal, menyisipkan gambar, dan mengunduh format Word (.docx) atau PDF (F4).
             </p>
           </div>
@@ -577,29 +592,29 @@ export const EvaluationReviewSoalView: React.FC<
               return (
                 <div
                   key={pkg.id}
-                  className="rounded-2xl border border-slate-700/70 bg-[#111827]/80 hover:border-indigo-500/30 transition-all p-4"
+                  className="rounded-2xl border border-slate-200/90 bg-white hover:border-emerald-300 shadow-sm transition-all p-4"
                 >
 
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 
                     <div className="min-w-0">
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
 
-                        <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
 
-                          <FileQuestion className="w-4 h-4 text-indigo-400" />
+                          <FileQuestion className="w-4 h-4 text-emerald-700" />
 
                         </div>
 
                         <div className="min-w-0">
 
-                          <h3 className="text-sm font-bold text-white truncate">
+                          <h3 className="text-sm font-bold text-slate-900 truncate">
                             {pkg.title ||
                               'Naskah Soal'}
                           </h3>
 
-                          <p className="text-[11px] text-slate-400 mt-0.5">
+                          <p className="text-[11px] text-slate-500 mt-0.5">
                             {pkg.subjectName ||
                               '-'}{' '}
                             •{' '}
@@ -650,7 +665,7 @@ export const EvaluationReviewSoalView: React.FC<
                           ).length;
                           if (needsImgCount > 0) {
                             return (
-                              <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-300 flex items-center gap-1">
+                              <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700 flex items-center gap-1">
                                 <ImageIcon className="w-3 h-3" />
                                 {needsImgCount} Perlu Media
                               </span>
@@ -681,7 +696,7 @@ export const EvaluationReviewSoalView: React.FC<
                             pkg
                           )
                         }
-                        className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                        className="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                         title="Edit butir soal & sisipkan gambar"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -695,7 +710,7 @@ export const EvaluationReviewSoalView: React.FC<
                             pkg
                           )
                         }
-                        className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
+                        className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Lihat Preview
@@ -709,7 +724,7 @@ export const EvaluationReviewSoalView: React.FC<
                             e
                           )
                         }
-                        className="w-10 h-10 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/20 flex items-center justify-center transition-all cursor-pointer"
+                        className="w-10 h-10 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center transition-all cursor-pointer"
                         title="Hapus naskah"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -726,6 +741,51 @@ export const EvaluationReviewSoalView: React.FC<
 
         </div>
 
+        {/* MODAL KONFIRMASI HAPUS NASKAH SOAL PADA LIST */}
+        {packageToDelete && (
+          <div className="fixed inset-0 z-[999] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95">
+              <div className="flex items-center gap-3 text-rose-700">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5 text-rose-600" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">Hapus Naskah Soal?</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <p className="font-bold text-slate-900 truncate">{packageToDelete.title || 'Naskah Soal'}</p>
+                <p className="text-[11px] text-slate-600 mt-1">
+                  {packageToDelete.subjectName} • Kelas {packageToDelete.className} • {packageToDelete.examType}
+                </p>
+                <p className="text-[10px] text-slate-500 mt-0.5">
+                  Total {packageToDelete.questions?.length || 0} butir soal akan dihapus secara permanen dari penyimpanan browser.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPackageToDelete(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer transition-all"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDeletePackage}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Ya, Hapus Naskah
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     );
   }
@@ -737,18 +797,37 @@ export const EvaluationReviewSoalView: React.FC<
   return (
     <div className="space-y-5">
 
+      {noticeBanner && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-3 ${
+            noticeBanner.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-sky-50 border-sky-200 text-sky-800'
+          }`}
+        >
+          <span>{noticeBanner.message}</span>
+          <button
+            type="button"
+            onClick={() => setNoticeBanner(null)}
+            className="font-bold hover:underline cursor-pointer shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
       {/* ====================================================
           TOOLBAR
       ==================================================== */}
 
-      <div className="relative overflow-hidden flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#120F1C] via-[#171328] to-[#1E1235] border border-amber-500/25 shadow-xl shadow-black/20">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
         <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={() => {
               setSelectedPackage(null);
             }}
-            className="group p-2.5 rounded-xl bg-[#141A29]/90 hover:bg-gradient-to-r hover:from-amber-600 hover:to-amber-500 text-slate-300 hover:text-white border border-slate-700/80 hover:border-amber-400/50 transition-all duration-200 cursor-pointer shadow-md shadow-black/20 shrink-0 flex items-center justify-center"
+            className="group p-2.5 rounded-xl bg-slate-100 hover:bg-emerald-700 text-slate-700 hover:text-white border border-slate-200 hover:border-emerald-700 transition-all duration-200 cursor-pointer shrink-0 flex items-center justify-center"
             title="Kembali ke daftar naskah"
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
@@ -756,16 +835,16 @@ export const EvaluationReviewSoalView: React.FC<
 
           <div>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
                 <Eye className="w-4 h-4" />
               </div>
 
-              <h2 className="text-base sm:text-lg font-black text-white tracking-wide">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
                 Preview & Unduh Naskah Soal
               </h2>
             </div>
 
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Simulasi tampilan dokumen format resmi standar F4 sebelum dicetak atau diekspor.
             </p>
           </div>
@@ -780,7 +859,7 @@ export const EvaluationReviewSoalView: React.FC<
                 setEditingPackage(selectedPackage);
               }
             }}
-            className="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
+            className="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
           >
             <Edit3 className="w-3.5 h-3.5" />
             Edit Soal & Sisip Gambar
@@ -794,7 +873,7 @@ export const EvaluationReviewSoalView: React.FC<
                   selectedPackage
                 )
               }
-              className="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm"
             >
               <FileQuestion className="w-3.5 h-3.5" />
               Edit Kisi-kisi
@@ -808,10 +887,10 @@ export const EvaluationReviewSoalView: React.FC<
                 !showSettings
               )
             }
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all border ${
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all border cursor-pointer ${
               showSettings
-                ? 'bg-slate-700 text-white border-slate-600'
-                : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
             }`}
           >
             <Settings2 className="w-3.5 h-3.5" />
@@ -822,7 +901,7 @@ export const EvaluationReviewSoalView: React.FC<
             type="button"
             onClick={handleExportWord}
             disabled={isExportingWord}
-            className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+            className="px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             {isExportingWord ? 'Mengekspor Word...' : 'Unduh Word'}
@@ -832,7 +911,7 @@ export const EvaluationReviewSoalView: React.FC<
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            className="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+            className="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             {isExportingPdf ? 'Mengekspor PDF...' : 'Unduh PDF'}
@@ -841,7 +920,7 @@ export const EvaluationReviewSoalView: React.FC<
           <button
             type="button"
             onClick={() => handleDelete(selectedPackage)}
-            className="px-3 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/20 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+            className="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
             title="Hapus naskah ini"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -853,22 +932,22 @@ export const EvaluationReviewSoalView: React.FC<
       </div>
 
       {/* ====================================================
-          SETTINGS (COMPACT & MODERN)
+          SETTINGS (COMPACT & CLEAN LIGHT)
       ==================================================== */}
 
       {showSettings && (
-        <div className="rounded-2xl border border-slate-700/80 bg-[#0F172A] p-3.5 shadow-xl transition-all">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all">
 
-          <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-800">
+          <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-200">
 
             <div>
 
-              <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Settings2 className="w-3.5 h-3.5 text-indigo-400" />
+              <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Settings2 className="w-3.5 h-3.5 text-emerald-700" />
                 Pengaturan Tampilan Naskah
               </h3>
 
-              <p className="text-[10px] text-slate-400 mt-0.5">
+              <p className="text-[10px] text-slate-500 mt-0.5">
                 Format layout dan kop untuk simulasi cetak & ekspor Word.
               </p>
 
@@ -879,7 +958,7 @@ export const EvaluationReviewSoalView: React.FC<
               onClick={() =>
                 setShowSettings(false)
               }
-              className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -889,19 +968,19 @@ export const EvaluationReviewSoalView: React.FC<
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
 
             {/* KOP SOAL — Diberi ruang lega (5 Kolom) */}
-            <div className="md:col-span-5 rounded-xl border border-slate-700/70 bg-slate-900/60 p-2.5">
+            <div className="md:col-span-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
 
               <div className="flex items-center justify-between mb-2">
 
                 <div className="flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-indigo-400" />
-                  <span className="text-[11px] font-bold text-white">
+                  <ImageIcon className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="text-[11px] font-bold text-slate-800">
                     Kop Soal Sekolah
                   </span>
                 </div>
 
                 {copImage && (
-                  <span className="text-[9px] font-mono text-indigo-300 font-bold bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
+                  <span className="text-[9px] font-mono text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                     Tinggi: {Math.round((settings.headerHeightRatio || 0.20) * 100)}%
                   </span>
                 )}
@@ -912,7 +991,7 @@ export const EvaluationReviewSoalView: React.FC<
                 <div className="space-y-2">
 
                   <div
-                    className="rounded-lg bg-white p-1.5 border border-slate-700 overflow-hidden flex items-center justify-center transition-all"
+                    className="rounded-lg bg-white p-1.5 border border-slate-200 overflow-hidden flex items-center justify-center transition-all"
                     style={{
                       height: `${Math.max(50, Math.min(100, Math.round((settings.headerHeightRatio || 0.20) * 280)))}px`,
                     }}
@@ -926,7 +1005,7 @@ export const EvaluationReviewSoalView: React.FC<
 
                   <div className="flex gap-1.5">
 
-                    <label className="flex-1 cursor-pointer py-1 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[9px] font-bold text-center transition-colors">
+                    <label className="flex-1 cursor-pointer py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold text-center transition-colors">
                       Ganti File
                       <input
                         type="file"
@@ -943,7 +1022,7 @@ export const EvaluationReviewSoalView: React.FC<
                       onClick={
                         handleDeleteCop
                       }
-                      className="py-1 px-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/20 text-[9px] font-bold transition-colors"
+                      className="py-1 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[9px] font-bold transition-colors cursor-pointer"
                     >
                       Hapus Kop
                     </button>
@@ -951,10 +1030,10 @@ export const EvaluationReviewSoalView: React.FC<
                   </div>
 
                   {/* KONTROL TINGGI & PROPORSI KOP UNTUK WORD */}
-                  <div className="pt-1.5 border-t border-slate-800/80 space-y-1">
-                    <div className="flex items-center justify-between text-[9px] text-slate-400">
+                  <div className="pt-1.5 border-t border-slate-200 space-y-1">
+                    <div className="flex items-center justify-between text-[9px] text-slate-500">
                       <span>Sesuaikan Tinggi:</span>
-                      <span className="text-slate-200">
+                      <span className="text-slate-800 font-semibold">
                         {Math.round((settings.headerHeightRatio || 0.20) * 100)}%
                       </span>
                     </div>
@@ -970,7 +1049,7 @@ export const EvaluationReviewSoalView: React.FC<
                           headerHeightRatio: parseFloat(e.target.value),
                         })
                       }
-                      className="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                      className="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-700"
                     />
 
                     <div className="flex justify-between gap-1 pt-0.5">
@@ -985,10 +1064,10 @@ export const EvaluationReviewSoalView: React.FC<
                           onClick={() =>
                             updateSettings({ headerHeightRatio: item.val })
                           }
-                          className={`flex-1 py-0.5 text-[8.5px] rounded font-medium transition-colors ${
+                          className={`flex-1 py-0.5 text-[8.5px] rounded font-medium transition-colors cursor-pointer ${
                             Math.abs((settings.headerHeightRatio || 0.20) - item.val) < 0.02
-                              ? 'bg-indigo-600 text-white font-bold'
-                              : 'bg-slate-800 text-slate-400 hover:text-white'
+                              ? 'bg-emerald-700 text-white font-bold'
+                              : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
                           }`}
                         >
                           {item.label}
@@ -1000,9 +1079,9 @@ export const EvaluationReviewSoalView: React.FC<
                 </div>
               ) : (
                 <label className="block cursor-pointer">
-                  <div className="border border-dashed border-slate-700 hover:border-indigo-500/60 rounded-lg py-3 px-2 text-center transition-all bg-slate-950/40">
-                    <Upload className="w-4 h-4 text-slate-400 mx-auto mb-1" />
-                    <p className="text-[10px] font-bold text-slate-300">
+                  <div className="border border-dashed border-slate-300 hover:border-emerald-500 rounded-lg py-3 px-2 text-center transition-all bg-white">
+                    <Upload className="w-4 h-4 text-slate-500 mx-auto mb-1" />
+                    <p className="text-[10px] font-bold text-slate-700">
                       Upload File Kop
                     </p>
                     <p className="text-[8.5px] text-slate-500 mt-0.5">
@@ -1026,20 +1105,20 @@ export const EvaluationReviewSoalView: React.FC<
             <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
 
               {/* LAYOUT PG */}
-              <div className="rounded-xl border border-slate-700/70 bg-slate-900/60 p-2.5 flex flex-col justify-between">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-1.5 mb-2">
-                    <ClipboardList className="w-3.5 h-3.5 text-purple-400" />
-                    <span className="text-[11px] font-bold text-white">
+                    <ClipboardList className="w-3.5 h-3.5 text-sky-700" />
+                    <span className="text-[11px] font-bold text-slate-800">
                       Layout PG
                     </span>
                   </div>
-                  <p className="text-[9px] text-slate-400 leading-tight mb-2">
+                  <p className="text-[9px] text-slate-500 leading-tight mb-2">
                     Tampilan butir soal pilihan ganda.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 bg-slate-950/60 p-0.5 rounded-lg border border-slate-800">
+                <div className="grid grid-cols-2 gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
                   <button
                     type="button"
                     onClick={() =>
@@ -1047,10 +1126,10 @@ export const EvaluationReviewSoalView: React.FC<
                         previewLayout: 'two-column',
                       })
                     }
-                    className={`py-1 text-[9px] font-bold rounded-md transition-all ${
+                    className={`py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${
                       settings.previewLayout === 'two-column'
-                        ? 'bg-purple-600 text-white shadow'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-emerald-700 text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     2 Kolom
@@ -1062,10 +1141,10 @@ export const EvaluationReviewSoalView: React.FC<
                         previewLayout: 'one-column',
                       })
                     }
-                    className={`py-1 text-[9px] font-bold rounded-md transition-all ${
+                    className={`py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${
                       settings.previewLayout === 'one-column'
-                        ? 'bg-purple-600 text-white shadow'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-emerald-700 text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     1 Kolom
@@ -1074,20 +1153,20 @@ export const EvaluationReviewSoalView: React.FC<
               </div>
 
               {/* UKURAN FONT */}
-              <div className="rounded-xl border border-slate-700/70 bg-slate-900/60 p-2.5 flex flex-col justify-between">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-1.5 mb-2">
-                    <FileText className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-[11px] font-bold text-white">
+                    <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                    <span className="text-[11px] font-bold text-slate-800">
                       Ukuran Font
                     </span>
                   </div>
-                  <p className="text-[9px] text-slate-400 leading-tight mb-2">
+                  <p className="text-[9px] text-slate-500 leading-tight mb-2">
                     Standar 11pt atau 12pt.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-4 gap-1 bg-slate-950/60 p-0.5 rounded-lg border border-slate-800">
+                <div className="grid grid-cols-4 gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
                   {[10, 11, 12, 13].map((size) => (
                     <button
                       key={size}
@@ -1095,10 +1174,10 @@ export const EvaluationReviewSoalView: React.FC<
                       onClick={() =>
                         updateSettings({ fontSize: size })
                       }
-                      className={`py-1 text-[9px] font-bold rounded-md transition-all ${
+                      className={`py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${
                         settings.fontSize === size
-                          ? 'bg-emerald-600 text-white shadow'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-emerald-700 text-white shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {size}
@@ -1108,10 +1187,10 @@ export const EvaluationReviewSoalView: React.FC<
               </div>
 
               {/* ELEMEN NASKAH TOGGLES */}
-              <div className="rounded-xl border border-slate-700/70 bg-slate-900/60 p-2.5 space-y-1.5">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
                 <div className="flex items-center gap-1.5 mb-1.5">
-                  <Settings2 className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="text-[11px] font-bold text-white">
+                  <Settings2 className="w-3.5 h-3.5 text-amber-600" />
+                  <span className="text-[11px] font-bold text-slate-800">
                     Elemen
                   </span>
                 </div>
@@ -1152,7 +1231,7 @@ export const EvaluationReviewSoalView: React.FC<
           PREVIEW
       ==================================================== */}
 
-      <div className="rounded-2xl border border-slate-700/70 bg-[#090D16] p-3 sm:p-5">
+      <div className="rounded-2xl border border-slate-200 bg-slate-100/90 p-3 sm:p-5">
 
         <div className="flex items-center justify-between mb-4">
 
@@ -1162,7 +1241,7 @@ export const EvaluationReviewSoalView: React.FC<
               Simulasi Dokumen
             </p>
 
-            <p className="text-xs text-slate-300 mt-1">
+            <p className="text-xs text-slate-700 font-medium mt-1">
               {previewPages} halaman • scroll ke bawah untuk melihat seluruh naskah
             </p>
 
@@ -1667,22 +1746,21 @@ export const EvaluationReviewSoalView: React.FC<
           INFO
       ==================================================== */}
 
-      <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-4 py-3">
+      <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
 
         <div className="flex items-start gap-3">
 
-          <Eye className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+          <Eye className="w-4 h-4 text-sky-700 mt-0.5 shrink-0" />
 
           <div>
 
-            <p className="text-xs font-bold text-indigo-300">
+            <p className="text-xs font-bold text-sky-900">
               Preview mengikuti konsep dokumen Word
             </p>
 
-            <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+            <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
               Preview ini menjadi acuan
-              tampilan naskah sebelum fitur
-              export Word diaktifkan.
+              tampilan naskah standar F4 sebelum diekspor ke format Word atau PDF.
             </p>
 
           </div>
@@ -1695,21 +1773,21 @@ export const EvaluationReviewSoalView: React.FC<
 
       {/* MODAL KONFIRMASI HAPUS NASKAH SOAL */}
       {packageToDelete && (
-        <div className="fixed inset-0 z-[999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-rose-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center gap-3 text-rose-400">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0">
-                <Trash2 className="w-5 h-5 text-rose-400" />
+        <div className="fixed inset-0 z-[999] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center gap-3 text-rose-700">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-base font-black text-white">Hapus Naskah Soal?</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Tindakan ini tidak dapat dibatalkan.</p>
+                <h3 className="text-base font-extrabold text-slate-900">Hapus Naskah Soal?</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Tindakan ini tidak dapat dibatalkan.</p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#090D16] border border-[#222B3D] text-xs">
-              <p className="font-bold text-white truncate">{packageToDelete.title || 'Naskah Soal'}</p>
-              <p className="text-[11px] text-slate-400 mt-1">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <p className="font-bold text-slate-900 truncate">{packageToDelete.title || 'Naskah Soal'}</p>
+              <p className="text-[11px] text-slate-600 mt-1">
                 {packageToDelete.subjectName} • Kelas {packageToDelete.className} • {packageToDelete.examType}
               </p>
               <p className="text-[10px] text-slate-500 mt-0.5">
@@ -1721,14 +1799,14 @@ export const EvaluationReviewSoalView: React.FC<
               <button
                 type="button"
                 onClick={() => setPackageToDelete(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer transition-all"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer transition-all"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={confirmDeletePackage}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-rose-600/30 cursor-pointer transition-all"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Ya, Hapus Naskah
@@ -1740,15 +1818,15 @@ export const EvaluationReviewSoalView: React.FC<
 
       {/* MODAL KONFIRMASI HAPUS KOP */}
       {showDeleteCopConfirm && (
-        <div className="fixed inset-0 z-[999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121622] border border-rose-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center gap-3 text-rose-400">
-              <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0">
-                <Trash2 className="w-4 h-4 text-rose-400" />
+        <div className="fixed inset-0 z-[999] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center gap-3 text-rose-700">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-white">Hapus Kop Soal?</h3>
-                <p className="text-[11px] text-slate-400">Gambar kop sekolah akan dihapus.</p>
+                <h3 className="text-sm font-extrabold text-slate-900">Hapus Kop Soal?</h3>
+                <p className="text-[11px] text-slate-500">Gambar kop sekolah akan dihapus.</p>
               </div>
             </div>
 
@@ -1756,14 +1834,14 @@ export const EvaluationReviewSoalView: React.FC<
               <button
                 type="button"
                 onClick={() => setShowDeleteCopConfirm(false)}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer transition-all"
+                className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer transition-all"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteCop}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
               >
                 Hapus Kop
               </button>
@@ -1903,9 +1981,9 @@ const StatBadge: React.FC<{
   label,
   value,
 }) => (
-  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-[10px] font-bold text-slate-300">
+  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700">
 
-    <span className="text-indigo-300">
+    <span className="text-emerald-700 font-extrabold">
       {value}
     </span>
 
@@ -1931,7 +2009,7 @@ const ToggleRow: React.FC<{
 }) => (
   <div className="flex items-center justify-between gap-3">
 
-    <span className="text-[10px] font-semibold text-slate-300">
+    <span className="text-[10px] font-semibold text-slate-700">
       {label}
     </span>
 
@@ -1940,15 +2018,15 @@ const ToggleRow: React.FC<{
       onClick={() =>
         onChange(!checked)
       }
-      className={`relative w-9 h-5 rounded-full transition-all ${
+      className={`relative w-9 h-5 rounded-full transition-all cursor-pointer ${
         checked
-          ? 'bg-indigo-600'
-          : 'bg-slate-700'
+          ? 'bg-emerald-700'
+          : 'bg-slate-300'
       }`}
     >
 
       <span
-        className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${
+        className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${
           checked
             ? 'left-[18px]'
             : 'left-0.5'

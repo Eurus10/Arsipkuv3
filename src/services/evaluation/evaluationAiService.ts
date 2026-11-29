@@ -30,6 +30,22 @@ interface GenerateBlueprintParams {
   outputStyle?: 'concise' | 'detailed';
 }
 
+export interface GenerateBlueprintFromExamParams {
+  examFile: {
+    name: string;
+    mimeType: string;
+    base64Data?: string;
+    extractedText?: string;
+  };
+  subjectName?: string;
+  className?: string;
+  semester?: string;
+  schoolYear?: string;
+  examType?: string;
+  teacherName?: string;
+  outputStyle?: 'concise' | 'detailed';
+}
+
 interface GenerateQuestionsParams {
   subjectName: string;
   className: string;
@@ -897,6 +913,128 @@ export async function generateBlueprintWithAi(
   return createFallbackBlueprint(
     params
   );
+}
+
+/**
+ * 1B. AI GENERATOR KISI-KISI DARI UPLOAD NASKAH SOAL (PDF / WORD)
+ */
+export async function generateBlueprintFromExamFile(
+  params: GenerateBlueprintFromExamParams
+): Promise<EvaluationBlueprint> {
+  const response = await fetch('/api/evaluation/generate-blueprint-from-exam', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(params),
+  });
+
+  if (!response.ok) {
+    let errText = 'Gagal menghubungi server pembuat kisi-kisi.';
+    try {
+      const errData = await response.json();
+      if (errData?.message) errText = errData.message;
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(errText);
+  }
+
+  const data = await response.json();
+  if (data?.status !== 'success' || !Array.isArray(data?.items) || data.items.length === 0) {
+    throw new Error(
+      data?.message ||
+        'AI tidak dapat mengekstrak butir soal dari file tersebut. Pastikan isi dokumen soal terbaca jelas.'
+    );
+  }
+
+  const detected = data.detectedMetadata || {};
+  const finalSubject = (params.subjectName || detected.subjectName || 'Mata Pelajaran').trim();
+  const finalClass = (params.className || detected.className || 'Kelas 1').trim();
+  const finalSemester = (params.semester || detected.semester || '1 (Ganjil)').trim();
+  const finalSchoolYear = (params.schoolYear || detected.schoolYear || '2026/2027').trim();
+  const finalExamType = (params.examType || detected.examType || 'Asesmen Sumatif').trim();
+  const finalTeacher = (params.teacherName || '').trim();
+
+  const normalizedItems: EvaluationBlueprintItem[] = data.items.map((item: any, idx: number) => {
+    const qForm = normalizeQuestionForm(item?.questionForm);
+    const cog = (['C1', 'C2', 'C3', 'C4', 'C5', 'C6'].includes(String(item?.cognitiveLevel || '').toUpperCase())
+      ? String(item.cognitiveLevel).toUpperCase()
+      : 'C2') as CognitiveLevel;
+    return {
+      id: item?.id || `item_upload_${Date.now()}_${idx + 1}`,
+      number: idx + 1,
+      section:
+        item?.section ||
+        (qForm === 'PG' ? 'A' : qForm === 'ISIAN' ? 'B' : qForm === 'MENJODOHKAN' ? 'C' : 'D'),
+      sectionNumber: Number(item?.sectionNumber) || idx + 1,
+      sectionLabel:
+        item?.sectionLabel ||
+        (qForm === 'PG'
+          ? 'Bagian A: Pilihan Ganda'
+          : qForm === 'ISIAN'
+          ? 'Bagian B: Isian Singkat'
+          : qForm === 'MENJODOHKAN'
+          ? 'Bagian C: Menjodohkan'
+          : 'Bagian D: Uraian / Essay'),
+      material: String(item?.material || finalSubject).trim(),
+      curriculumGoal: String(item?.curriculumGoal || '-').trim(),
+      indicator: String(item?.indicator || 'Peserta didik mampu memahami konsep sesuai butir soal.').trim(),
+      cognitiveLevel: cog,
+      questionForm: qForm,
+      questionNumber: String(item?.questionNumber || idx + 1).trim(),
+    };
+  });
+
+  const pgCount = normalizedItems.filter((i) => i.questionForm === 'PG').length;
+  const isianCount = normalizedItems.filter((i) => i.questionForm === 'ISIAN').length;
+  const menjodohkanCount = normalizedItems.filter((i) => i.questionForm === 'MENJODOHKAN').length;
+  const uraianCount = normalizedItems.filter((i) => i.questionForm === 'URAIAN' || i.questionForm === 'ESSAY').length;
+
+  const uniqueMaterials = Array.from(
+    new Set(normalizedItems.map((i) => i.material).filter((m) => Boolean(m && m.trim())))
+  );
+
+  const topics: EvaluationTopicItem[] =
+    uniqueMaterials.length > 0
+      ? uniqueMaterials.map((mat, i) => ({
+          id: `topic_upload_${Date.now()}_${i + 1}`,
+          title: mat,
+          subTopics: '',
+        }))
+      : [
+          {
+            id: `topic_upload_${Date.now()}_1`,
+            title: `Materi ${finalSubject}`,
+            subTopics: '',
+          },
+        ];
+
+  return {
+    id: `bp_${Date.now()}`,
+    title: `Kisi-Kisi ${finalSubject} ${finalClass} - ${finalExamType}`,
+    subjectName: finalSubject,
+    className: finalClass,
+    semester: finalSemester,
+    schoolYear: finalSchoolYear,
+    examType: finalExamType,
+    teacherName: finalTeacher,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    materialContextSummary:
+      detected.detectedSummary || uniqueMaterials.join(', ') || `Diekstrak dari ${params.examFile.name}`,
+    topics,
+    outputStyle: params.outputStyle || 'concise',
+    distributionConfig: {
+      pgCount,
+      pgOptions: 'A-D',
+      isianCount,
+      menjodohkanCount,
+      uraianCount,
+      outputStyle: params.outputStyle || 'concise',
+    },
+    items: normalizedItems,
+  };
 }
 
 /* ============================================================

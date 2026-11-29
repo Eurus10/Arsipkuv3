@@ -18,6 +18,8 @@ import {
   SectionType,
   TabStopType,
   TabStopPosition,
+  ShadingType,
+  VerticalAlign,
 } from 'docx';
 import {
   EvaluationBlueprint,
@@ -1316,30 +1318,58 @@ export async function exportBlueprintToWordDocx(
   blueprint: EvaluationBlueprint
 ): Promise<void> {
   const docChildren: any[] = [];
+  const items = Array.isArray(blueprint.items) ? blueprint.items : [];
 
-  // Judul Utama Langsung Kisi-Kisi Soal (Tanpa Kop Surat Yayasan/Sekolah)
+  // Hitung ringkasan bentuk soal
+  const pgCount = items.filter((i) => i.questionForm === 'PG').length;
+  const isianCount = items.filter((i) => i.questionForm === 'ISIAN').length;
+  const menjodohkanCount = items.filter((i) => i.questionForm === 'MENJODOHKAN').length;
+  const uraianCount = items.filter((i) => i.questionForm === 'URAIAN' || i.questionForm === 'ESSAY').length;
+  const formParts = [
+    pgCount > 0 ? `Pilihan Ganda: ${pgCount}` : '',
+    isianCount > 0 ? `Isian: ${isianCount}` : '',
+    menjodohkanCount > 0 ? `Menjodohkan: ${menjodohkanCount}` : '',
+    uraianCount > 0 ? `Uraian: ${uraianCount}` : '',
+  ].filter(Boolean);
+
+  // Judul Utama Rapi & Formal (100% dapat diedit di Word)
   docChildren.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { before: 0, after: 40 },
       children: [
         new TextRun({
-          text: `KISI-KISI SOAL EVALUASI PEMBELAJARAN`,
+          text: 'KISI-KISI PENULISAN SOAL EVALUASI PEMBELAJARAN',
           font: 'Arial',
           size: 26,
           bold: true,
+          color: '0F172A',
         }),
       ],
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 0, after: 120 },
+      spacing: { before: 0, after: 40 },
+      children: [
+        new TextRun({
+          text: `${(blueprint.examType || 'ASESMEN SUMATIF').toUpperCase()}`,
+          font: 'Arial',
+          size: 21,
+          bold: true,
+          color: '047857',
+        }),
+      ],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 0, after: 180 },
       children: [
         new TextRun({
           text: `TAHUN PELAJARAN ${blueprint.schoolYear || '2026/2027'}`,
           font: 'Arial',
-          size: 20,
+          size: 19,
           bold: true,
+          color: '334155',
         }),
       ],
     })
@@ -1350,7 +1380,7 @@ export async function exportBlueprintToWordDocx(
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
       top: { style: BorderStyle.NONE, size: 0, color: 'auto' },
-      bottom: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+      bottom: { style: BorderStyle.SINGLE, size: 6, color: 'CBD5E1' },
       left: { style: BorderStyle.NONE, size: 0, color: 'auto' },
       right: { style: BorderStyle.NONE, size: 0, color: 'auto' },
       insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
@@ -1360,48 +1390,59 @@ export async function exportBlueprintToWordDocx(
       new TableRow({
         children: [
           new TableCell({
-            width: { size: 20, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: 'Mata Pelajaran', font: 'Arial', size: 19, bold: true })] })],
+            width: { size: 19, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 40, left: 0, right: 40 },
+            children: [new Paragraph({ children: [new TextRun({ text: 'Mata Pelajaran', font: 'Arial', size: 19, bold: true, color: '1E293B' })] })],
           }),
           new TableCell({
-            width: { size: 30, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.subjectName}`, font: 'Arial', size: 19 })] })],
+            width: { size: 31, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 40, left: 0, right: 40 },
+            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.subjectName || '-'}`, font: 'Arial', size: 19, color: '0F172A' })] })],
           }),
           new TableCell({
-            width: { size: 20, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: 'Kelas / Semester', font: 'Arial', size: 19, bold: true })] })],
+            width: { size: 19, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 40, left: 0, right: 40 },
+            children: [new Paragraph({ children: [new TextRun({ text: 'Kelas / Semester', font: 'Arial', size: 19, bold: true, color: '1E293B' })] })],
           }),
           new TableCell({
-            width: { size: 30, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.className} / ${blueprint.semester}`, font: 'Arial', size: 19 })] })],
+            width: { size: 31, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 40, left: 0, right: 0 },
+            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.className || '-'} / ${blueprint.semester || '-'}`, font: 'Arial', size: 19, color: '0F172A' })] })],
           }),
         ],
       }),
       new TableRow({
         children: [
           new TableCell({
-            width: { size: 20, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: 'Jenis Asesmen', font: 'Arial', size: 19, bold: true })] })],
+            width: { size: 19, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 90, left: 0, right: 40 },
+            children: [new Paragraph({ children: [new TextRun({ text: 'Guru Pengampu', font: 'Arial', size: 19, bold: true, color: '1E293B' })] })],
           }),
           new TableCell({
-            width: { size: 30, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.examType}`, font: 'Arial', size: 19 })] })],
+            width: { size: 31, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 90, left: 0, right: 40 },
+            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.teacherName || '-'}`, font: 'Arial', size: 19, color: '0F172A' })] })],
           }),
           new TableCell({
-            width: { size: 20, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: 'Guru Pengampu', font: 'Arial', size: 19, bold: true })] })],
+            width: { size: 19, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 90, left: 0, right: 40 },
+            children: [new Paragraph({ children: [new TextRun({ text: 'Jumlah Soal', font: 'Arial', size: 19, bold: true, color: '1E293B' })] })],
           }),
           new TableCell({
-            width: { size: 30, type: WidthType.PERCENTAGE },
-            margins: { top: 30, bottom: 30, left: 0, right: 20 },
-            children: [new Paragraph({ children: [new TextRun({ text: `: ${blueprint.teacherName || '-'}`, font: 'Arial', size: 19 })] })],
+            width: { size: 31, type: WidthType.PERCENTAGE },
+            margins: { top: 40, bottom: 90, left: 0, right: 0 },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: `: ${items.length} Butir${formParts.length > 0 ? ` (${formParts.join(', ')})` : ''}`,
+                    font: 'Arial',
+                    size: 18,
+                    color: '0F172A',
+                  }),
+                ],
+              }),
+            ],
           }),
         ],
       }),
@@ -1409,89 +1450,133 @@ export async function exportBlueprintToWordDocx(
   });
 
   docChildren.push(identityTable);
-  docChildren.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
+  docChildren.push(new Paragraph({ spacing: { after: 140 }, children: [] }));
 
-  // Header Tabel Kisi-Kisi
+  const headerCellShading = {
+    type: ShadingType.CLEAR,
+    color: 'auto',
+    fill: 'ECFDF5',
+  };
+
+  // Header Tabel Kisi-Kisi (berulang otomatis jika multi-halaman)
   const tableRows: TableRow[] = [
     new TableRow({
+      tableHeader: true,
+      cantSplit: true,
       children: [
         new TableCell({
-          width: { size: 6, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 40, right: 40 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'No', font: 'Arial', size: 17, bold: true })] })],
+          width: { size: 5, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 40, right: 40 },
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'No', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
+        }),
+        new TableCell({
+          width: { size: 20, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 70, right: 70 },
+          children: [new Paragraph({ children: [new TextRun({ text: 'Materi Pokok / Bab', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
         }),
         new TableCell({
           width: { size: 22, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 60, right: 60 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'Materi Pokok / Bab', font: 'Arial', size: 17, bold: true })] })],
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 70, right: 70 },
+          children: [new Paragraph({ children: [new TextRun({ text: 'Capaian Pembelajaran (CP/TP)', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
         }),
         new TableCell({
-          width: { size: 22, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 60, right: 60 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'Capaian Pembelajaran (CP/TP)', font: 'Arial', size: 17, bold: true })] })],
+          width: { size: 29, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 70, right: 70 },
+          children: [new Paragraph({ children: [new TextRun({ text: 'Indikator Soal', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
         }),
         new TableCell({
-          width: { size: 26, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 60, right: 60 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'Indikator Soal', font: 'Arial', size: 17, bold: true })] })],
+          width: { size: 7, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 40, right: 40 },
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Level', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
+        }),
+        new TableCell({
+          width: { size: 9, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 40, right: 40 },
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Bentuk', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
         }),
         new TableCell({
           width: { size: 8, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 40, right: 40 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'Level', font: 'Arial', size: 17, bold: true })] })],
-        }),
-        new TableCell({
-          width: { size: 10, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 40, right: 40 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'Bentuk', font: 'Arial', size: 17, bold: true })] })],
-        }),
-        new TableCell({
-          width: { size: 8, type: WidthType.PERCENTAGE },
-          margins: { top: 60, bottom: 60, left: 40, right: 40 },
-          children: [new Paragraph({ children: [new TextRun({ text: 'No. Naskah', font: 'Arial', size: 17, bold: true })] })],
+          verticalAlign: VerticalAlign.CENTER,
+          shading: headerCellShading,
+          margins: { top: 80, bottom: 80, left: 40, right: 40 },
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'No. Soal', font: 'Arial', size: 17, bold: true, color: '065F46' })] })],
         }),
       ],
     }),
   ];
 
-  blueprint.items.forEach((item, idx) => {
+  items.forEach((item, idx) => {
+    const zebraFill = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+    const rowShading = {
+      type: ShadingType.CLEAR,
+      color: 'auto',
+      fill: zebraFill,
+    };
+
     tableRows.push(
       new TableRow({
+        cantSplit: true,
         children: [
           new TableCell({
-            width: { size: 6, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 40, right: 40 },
-            children: [new Paragraph({ children: [new TextRun({ text: `${idx + 1}`, font: 'Arial', size: 16 })] })],
+            width: { size: 5, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 40, right: 40 },
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${idx + 1}`, font: 'Arial', size: 16, color: '334155' })] })],
+          }),
+          new TableCell({
+            width: { size: 20, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 70, right: 70 },
+            children: [new Paragraph({ children: [new TextRun({ text: item.material || '-', font: 'Arial', size: 16, bold: true, color: '0F172A' })] })],
           }),
           new TableCell({
             width: { size: 22, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 60, right: 60 },
-            children: [new Paragraph({ children: [new TextRun({ text: item.material, font: 'Arial', size: 16 })] })],
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 70, right: 70 },
+            children: [new Paragraph({ children: [new TextRun({ text: item.curriculumGoal || '-', font: 'Arial', size: 16, color: '334155' })] })],
           }),
           new TableCell({
-            width: { size: 22, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 60, right: 60 },
-            children: [new Paragraph({ children: [new TextRun({ text: item.curriculumGoal || '-', font: 'Arial', size: 16 })] })],
+            width: { size: 29, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 70, right: 70 },
+            children: [new Paragraph({ children: [new TextRun({ text: item.indicator || '-', font: 'Arial', size: 16, color: '0F172A' })] })],
           }),
           new TableCell({
-            width: { size: 26, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 60, right: 60 },
-            children: [new Paragraph({ children: [new TextRun({ text: item.indicator, font: 'Arial', size: 16 })] })],
+            width: { size: 7, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 40, right: 40 },
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: item.cognitiveLevel || 'C2', font: 'Arial', size: 16, bold: true, color: '047857' })] })],
+          }),
+          new TableCell({
+            width: { size: 9, type: WidthType.PERCENTAGE },
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 40, right: 40 },
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: item.questionForm || 'PG', font: 'Arial', size: 16, color: '1E293B' })] })],
           }),
           new TableCell({
             width: { size: 8, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 40, right: 40 },
-            children: [new Paragraph({ children: [new TextRun({ text: item.cognitiveLevel, font: 'Arial', size: 16 })] })],
-          }),
-          new TableCell({
-            width: { size: 10, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 40, right: 40 },
-            children: [new Paragraph({ children: [new TextRun({ text: item.questionForm, font: 'Arial', size: 16 })] })],
-          }),
-          new TableCell({
-            width: { size: 8, type: WidthType.PERCENTAGE },
-            margins: { top: 40, bottom: 40, left: 40, right: 40 },
-            children: [new Paragraph({ children: [new TextRun({ text: item.questionNumber, font: 'Arial', size: 16, bold: true })] })],
+            verticalAlign: VerticalAlign.TOP,
+            shading: rowShading,
+            margins: { top: 60, bottom: 60, left: 40, right: 40 },
+            children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: item.questionNumber || `${idx + 1}`, font: 'Arial', size: 16, bold: true, color: '0F172A' })] })],
           }),
         ],
       })
@@ -1501,17 +1586,66 @@ export async function exportBlueprintToWordDocx(
   const table = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
-      top: { style: BorderStyle.SINGLE, size: 4, color: '888888' },
-      bottom: { style: BorderStyle.SINGLE, size: 4, color: '888888' },
-      left: { style: BorderStyle.SINGLE, size: 4, color: '888888' },
-      right: { style: BorderStyle.SINGLE, size: 4, color: '888888' },
-      insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: 'DDDDDD' },
-      insideVertical: { style: BorderStyle.SINGLE, size: 4, color: 'DDDDDD' },
+      top: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' },
+      bottom: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' },
+      left: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' },
+      right: { style: BorderStyle.SINGLE, size: 6, color: '94A3B8' },
+      insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+      insideVertical: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
     },
     rows: tableRows,
   });
 
   docChildren.push(table);
+
+  // Blok Tanda Tangan Rapi (dapat diedit langsung di Word)
+  docChildren.push(new Paragraph({ spacing: { after: 220 }, children: [] }));
+  docChildren.push(
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: {
+        top: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        bottom: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        left: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        right: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+        insideVertical: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+      },
+      rows: [
+        new TableRow({
+          cantSplit: true,
+          children: [
+            new TableCell({
+              width: { size: 55, type: WidthType.PERCENTAGE },
+              children: [
+                new Paragraph({ children: [new TextRun({ text: 'Mengetahui,', font: 'Arial', size: 18, color: '334155' })] }),
+                new Paragraph({ spacing: { after: 500 }, children: [new TextRun({ text: 'Kepala Sekolah / Wakil Kurikulum', font: 'Arial', size: 18, bold: true, color: '0F172A' })] }),
+                new Paragraph({ children: [new TextRun({ text: '( .................................................... )', font: 'Arial', size: 18, color: '334155' })] }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 45, type: WidthType.PERCENTAGE },
+              children: [
+                new Paragraph({ children: [new TextRun({ text: 'Tigaraksa, ....................................', font: 'Arial', size: 18, color: '334155' })] }),
+                new Paragraph({ spacing: { after: 500 }, children: [new TextRun({ text: 'Guru Pengampu Mata Pelajaran', font: 'Arial', size: 18, bold: true, color: '0F172A' })] }),
+                new Paragraph({
+                  children: [
+                    new TextRun({
+                      text: blueprint.teacherName ? blueprint.teacherName : '( .................................................... )',
+                      font: 'Arial',
+                      size: 18,
+                      bold: Boolean(blueprint.teacherName),
+                      color: '0F172A',
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+  );
 
   const doc = new Document({
     sections: [
@@ -1519,10 +1653,10 @@ export async function exportBlueprintToWordDocx(
         properties: {
           page: {
             margin: {
-              top: 1000,
-              right: 1000,
-              bottom: 1000,
-              left: 1000,
+              top: 900,
+              right: 900,
+              bottom: 900,
+              left: 900,
             },
           },
         },
@@ -1532,8 +1666,10 @@ export async function exportBlueprintToWordDocx(
   });
 
   const blob = await Packer.toBlob(doc);
-  const safeName = blueprint.subjectName.replace(/[^a-zA-Z0-9_-]/g, '_');
-  const fileName = `Kisi_Kisi_${safeName}_${blueprint.className}_${blueprint.examType}.docx`;
+  const safeName = (blueprint.subjectName || 'Kisi_Kisi').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeClass = (blueprint.className || 'Kelas').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeExam = (blueprint.examType || 'Ujian').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const fileName = `Kisi_Kisi_${safeName}_${safeClass}_${safeExam}.docx`;
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

@@ -36,6 +36,7 @@ export const EvaluationReviewView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reviewResult, setReviewResult] = useState<EvaluationReviewResult | null>(null);
   const [savedReviews, setSavedReviews] = useState<EvaluationReviewResult[]>(() => getStoredReviews());
 
@@ -226,12 +227,13 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
 
   const handleExportWord = async () => {
     if (!reviewResult || isExportingWord) return;
+    setErrorMessage(null);
     try {
       setIsExportingWord(true);
       await exportReviewResultToWord(reviewResult);
     } catch (err) {
       console.error('Failed to export review to Word:', err);
-      alert('Gagal mengekspor laporan ke format Word. Pastikan data lengkap.');
+      setErrorMessage('Gagal mengekspor laporan ke format Word. Pastikan data lengkap.');
     } finally {
       setIsExportingWord(false);
     }
@@ -239,12 +241,13 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
 
   const handleExportExcel = () => {
     if (!reviewResult || isExportingExcel) return;
+    setErrorMessage(null);
     try {
       setIsExportingExcel(true);
       exportReviewResultToExcel(reviewResult);
     } catch (err) {
       console.error('Failed to export review to Excel:', err);
-      alert('Gagal mengekspor laporan ke format Excel.');
+      setErrorMessage('Gagal mengekspor laporan ke format Excel.');
     } finally {
       setIsExportingExcel(false);
     }
@@ -253,38 +256,36 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
   return (
     <div className="space-y-6">
       {/* Header Info */}
-      <div className="relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#0C151B] via-[#101F25] to-[#151D2A] border border-emerald-500/25 shadow-xl shadow-black/20">
-        <div className="absolute top-0 right-0 w-64 h-32 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
+        <div>
           <div className="flex items-center flex-wrap gap-2.5 mb-2">
-            <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              Sub Menu 3
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+              Langkah 05 • Hasil & Diagnosa
             </span>
 
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                 <Brain className="w-4 h-4" />
               </div>
-              <h2 className="text-base sm:text-lg font-black text-white tracking-wide">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
                 AI Review & Interpretasi Pedagogis Hasil Ujian
               </h2>
             </div>
           </div>
 
-          <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
-            Membaca file <strong className="text-slate-200">Naskah Soal</strong> + <strong className="text-slate-200">File Hasil Analisis Excel</strong> secara otomatis untuk menghasilkan diagnosa butir soal, pemetaan materi yang perlu diperkuat, dan rekomendasi tindak lanjut guru.
+          <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
+            Membaca file <strong className="text-slate-900">Naskah Soal</strong> + <strong className="text-slate-900">File Hasil Analisis Excel</strong> secara otomatis untuk menghasilkan diagnosa butir soal, pemetaan materi yang perlu diperkuat, dan rekomendasi tindak lanjut guru.
           </p>
         </div>
 
         {reviewResult && (
-          <div className="relative flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleExportWord}
               disabled={isExportingWord}
-              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-md shadow-emerald-600/30"
+              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm"
               title="Unduh Laporan Format Word"
             >
               <FileText className="w-3.5 h-3.5" />
@@ -295,7 +296,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
               type="button"
               onClick={handleExportExcel}
               disabled={isExportingExcel}
-              className="px-3.5 py-2 bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-md shadow-teal-600/30"
+              className="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm"
               title="Unduh Laporan Format Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -305,7 +306,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
             <button
               type="button"
               onClick={() => setReviewResult(null)}
-              className="px-3 py-2 bg-slate-800/90 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-slate-700/80 transition-all shrink-0"
+              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-slate-200 transition-all shrink-0"
               title="Analisis file lain"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -315,37 +316,53 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
         )}
       </div>
 
+      {errorMessage && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
       {/* FORM INPUT UPLOAD JIKA BELUM ADA REVIEW */}
       {!reviewResult && (
         <div className="space-y-5">
           {/* 2 Sumber Upload: FILE 1 (Soal) + FILE 2 (Hasil Analisis) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* FILE 1: Naskah Soal */}
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] flex flex-col justify-between space-y-4">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 text-[11px] font-black flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-black flex items-center justify-center">
                     1
                   </span>
-                  <h4 className="text-xs font-black text-white">Naskah Soal Ujian (Word / Bank Soal)</h4>
+                  <h4 className="text-xs font-extrabold text-slate-900">Naskah Soal Ujian (Word / Bank Soal)</h4>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   Pilih Naskah Soal yang tersimpan di aplikasi atau unggah dokumen Word (.docx) / Teks (.txt) untuk analisis stimulus materi.
                 </p>
               </div>
 
               <div className="pt-2 space-y-2">
                 {examFile ? (
-                  <div className="p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 space-y-2">
+                  <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs text-cyan-300 font-bold truncate">
-                        <FileText className="w-4 h-4 shrink-0" />
+                      <div className="flex items-center gap-2 text-xs text-sky-800 font-bold truncate">
+                        <FileText className="w-4 h-4 shrink-0 text-sky-700" />
                         <span className="truncate">{examFile.name}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setExamFile(null)}
-                        className="text-[11px] text-rose-400 hover:underline ml-2 shrink-0 cursor-pointer font-medium"
+                        className="text-[11px] text-rose-600 hover:underline ml-2 shrink-0 cursor-pointer font-semibold"
                       >
                         Ganti
                       </button>
@@ -357,10 +374,10 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                       return (
                         <div className={`text-[10px] font-bold flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${
                           hasText
-                            ? 'bg-emerald-950/50 text-emerald-300 border-emerald-500/30'
-                            : 'bg-amber-950/50 text-amber-300 border-amber-500/30'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
                         }`}>
-                          <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${hasText ? 'text-emerald-400' : 'text-amber-400'}`} />
+                          <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${hasText ? 'text-emerald-600' : 'text-amber-600'}`} />
                           <span>
                             {hasText
                               ? `Naskah Berhasil Dibaca: Terdeteksi ${parCount} Paragraf Teks Soal (${examFile.text.length} Karakter)`
@@ -375,7 +392,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                     {/* Opsi 1: Bank Soal Internal */}
                     {getStoredQuestionPackages().length > 0 && (
                       <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-cyan-300 uppercase tracking-wider block">
+                        <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">
                           Atau Pilih dari Bank Naskah Internal:
                         </label>
                         <select
@@ -386,7 +403,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                             const found = pkgs.find((p) => p.id === selectedId);
                             if (found) handleSelectPackageFromBank(found);
                           }}
-                          className="w-full py-2 px-3 rounded-xl bg-[#090D16] border border-cyan-500/40 text-cyan-200 text-xs font-bold focus:outline-none focus:border-cyan-400 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 cursor-pointer"
                           defaultValue=""
                         >
                           <option value="" disabled>-- Pilih Naskah Soal Tersimpan --</option>
@@ -403,13 +420,13 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                     <button
                       type="button"
                       onClick={() => examInputRef.current?.click()}
-                      className="w-full py-3 rounded-xl border border-dashed border-cyan-500/40 hover:border-cyan-400 bg-cyan-950/20 text-cyan-300 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all"
+                      className="w-full py-3.5 rounded-xl border border-dashed border-sky-300 hover:border-sky-500 bg-sky-50/70 hover:bg-sky-50 text-sky-700 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all"
                     >
                       <div className="flex items-center gap-1.5">
                         <Upload className="w-4 h-4" />
                         <span>Unggah Berkas Word (.docx / .txt)</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-normal">
+                      <span className="text-[10px] text-slate-500 font-normal">
                         Dukungan otomatis pembaca XML Word & pembersihan data
                       </span>
                     </button>
@@ -426,30 +443,30 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
             </div>
 
             {/* FILE 2: Hasil Analisis Excel */}
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] flex flex-col justify-between space-y-4">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-col justify-between space-y-4">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-black flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-black flex items-center justify-center">
                     2
                   </span>
-                  <h4 className="text-xs font-black text-white">Upload Hasil Analisis (Excel)</h4>
+                  <h4 className="text-xs font-extrabold text-slate-900">Upload Hasil Analisis (Excel)</h4>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   Unggah file Excel hasil analisis evaluasi pembelajaran SDIT Al Fikri. Mata pelajaran, kelas, dan statistik nilai akan terbaca otomatis.
                 </p>
               </div>
 
               <div className="pt-2">
                 {analysisFile ? (
-                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs text-emerald-300 font-bold truncate">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs text-emerald-800 font-bold truncate">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                       <span className="truncate">{analysisFile.name}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setAnalysisFile(null)}
-                      className="text-[11px] text-rose-400 hover:underline ml-2 shrink-0 cursor-pointer"
+                      className="text-[11px] text-rose-600 hover:underline ml-2 shrink-0 cursor-pointer font-semibold"
                     >
                       Ganti
                     </button>
@@ -458,7 +475,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                   <button
                     type="button"
                     onClick={() => analysisInputRef.current?.click()}
-                    className="w-full py-4 rounded-xl border border-dashed border-emerald-500/40 hover:border-emerald-400 bg-emerald-950/20 text-emerald-300 text-xs font-bold flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all"
+                    className="w-full py-4 rounded-xl border border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/70 hover:bg-emerald-50 text-emerald-700 text-xs font-bold flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all"
                   >
                     <Upload className="w-4 h-4" />
                     <span>Pilih Berkas Excel Analisis</span>
@@ -477,22 +494,22 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
 
           {/* PREVIEW & VERIFIKASI IDENTITAS TERDETEKSI */}
           {analysisFile && (
-            <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
+            <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                     <Info className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-white">Verifikasi Identitas Berkas Analisis</h4>
-                    <p className="text-[11px] text-slate-400">Sesuaikan Mata Pelajaran & Kelas di bawah ini jika terdeteksi berbeda.</p>
+                    <h4 className="text-xs font-bold text-slate-900">Verifikasi Identitas Berkas Analisis</h4>
+                    <p className="text-[11px] text-slate-600">Sesuaikan Mata Pelajaran & Kelas di bawah ini jika terdeteksi berbeda.</p>
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block mb-1">Mata Pelajaran</label>
+                  <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block mb-1">Mata Pelajaran</label>
                   <input
                     type="text"
                     value={analysisFile.summary.subjectName}
@@ -503,13 +520,13 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                         summary: { ...analysisFile.summary, subjectName: val }
                       });
                     }}
-                    className="w-full px-3 py-1.5 rounded-xl bg-[#090D16] border border-emerald-500/40 text-emerald-200 text-xs font-bold focus:outline-none focus:border-emerald-400"
+                    className="w-full px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-slate-800 text-xs font-bold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                     placeholder="contoh: Pendidikan Pancasila / PKn"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block mb-1">Kelas</label>
+                  <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block mb-1">Kelas</label>
                   <input
                     type="text"
                     value={analysisFile.summary.className}
@@ -520,13 +537,13 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                         summary: { ...analysisFile.summary, className: val }
                       });
                     }}
-                    className="w-full px-3 py-1.5 rounded-xl bg-[#090D16] border border-emerald-500/40 text-emerald-200 text-xs font-bold focus:outline-none focus:border-emerald-400"
+                    className="w-full px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-slate-800 text-xs font-bold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                     placeholder="contoh: 5B"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block mb-1">Jenis Ujian</label>
+                  <label className="text-[10px] font-bold text-slate-700 uppercase tracking-wider block mb-1">Jenis Ujian</label>
                   <input
                     type="text"
                     value={analysisFile.summary.examType}
@@ -537,15 +554,15 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                         summary: { ...analysisFile.summary, examType: val }
                       });
                     }}
-                    className="w-full px-3 py-1.5 rounded-xl bg-[#090D16] border border-emerald-500/40 text-emerald-200 text-xs font-bold focus:outline-none focus:border-emerald-400"
+                    className="w-full px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-slate-800 text-xs font-bold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                     placeholder="contoh: SAS 1 (Sumatif Akhir Semester)"
                   />
                 </div>
               </div>
 
-              <div className="text-[11px] text-slate-400 pt-2 border-t border-emerald-500/15 flex flex-wrap items-center justify-between gap-2">
-                <span>Terdeteksi: <b className="text-emerald-300">{analysisFile.summary.totalStudents}</b> Siswa • Rata-rata: <b className="text-emerald-300">{analysisFile.summary.averageScore}</b> • Ketuntasan: <b className="text-emerald-300">{analysisFile.summary.passPercentage}%</b></span>
-                <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <div className="text-[11px] text-slate-600 pt-2 border-t border-emerald-200/80 flex flex-wrap items-center justify-between gap-2">
+                <span>Terdeteksi: <b className="text-emerald-800">{analysisFile.summary.totalStudents}</b> Siswa • Rata-rata: <b className="text-emerald-800">{analysisFile.summary.averageScore}</b> • Ketuntasan: <b className="text-emerald-800">{analysisFile.summary.passPercentage}%</b></span>
+                <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Isolasi Berkas Aktif (Pemrosesan Berkas Terkini)
                 </span>
               </div>
@@ -577,9 +594,9 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                 });
                 setReviewResult(SAMPLE_PAI_REVIEW_RESULT);
               }}
-              className="px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer transition-all shadow-sm"
+              className="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer transition-all shadow-sm"
             >
-              <Sparkles className="w-4 h-4 text-amber-400" />
+              <Sparkles className="w-4 h-4 text-amber-600" />
               <span>Muat Contoh Diagnosa PAI (STS 1 Kelas 2A)</span>
             </button>
 
@@ -587,7 +604,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
               type="button"
               disabled={!analysisFile || isLoading}
               onClick={handleRunReview}
-              className="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-600/30 flex items-center gap-2 cursor-pointer transition-all ml-auto"
+              className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-black text-xs rounded-xl shadow-md shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all ml-auto disabled:cursor-not-allowed"
             >
               <Sparkles className="w-4 h-4 animate-spin-slow" />
               <span>{isLoading ? 'AI Sedang Menganalisis & Mendiagnosa...' : 'Review & Interpretasi Hasil Ujian AI'}</span>
@@ -596,9 +613,9 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
 
           {/* Riwayat Hasil Review */}
           {savedReviews.length > 0 && (
-            <div className="p-5 rounded-2xl bg-[#0B0F19] border border-[#1E2638] space-y-3">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-black text-slate-300 uppercase tracking-wider">
+                <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider">
                   Riwayat Review Hasil Ujian Tersimpan ({savedReviews.length})
                 </h4>
               </div>
@@ -606,11 +623,11 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                 {savedReviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="p-3.5 rounded-xl bg-[#111724] border border-[#232C3F] hover:border-emerald-500/50 flex flex-col justify-between space-y-2 transition-all group"
+                    className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 hover:border-emerald-300 hover:bg-white flex flex-col justify-between space-y-2 transition-all group"
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {rev.className} • {rev.examType}
                         </span>
                         <button
@@ -623,23 +640,23 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                               setReviewResult(null);
                             }
                           }}
-                          className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-rose-500/10 cursor-pointer transition-all"
+                          className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer transition-all"
                           title="Hapus dari riwayat"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <h5 className="font-bold text-xs text-white mt-1.5 line-clamp-1">{rev.subjectName}</h5>
-                      <p className="text-[11px] text-slate-400 line-clamp-2 mt-1">
+                      <h5 className="font-bold text-xs text-slate-900 mt-1.5 line-clamp-1">{rev.subjectName}</h5>
+                      <p className="text-[11px] text-slate-600 line-clamp-2 mt-1">
                         {rev.summary.generalConclusion}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-[11px]">
-                      <span className="text-emerald-400 font-bold">Ketuntasan: {rev.summary.passPercentage}%</span>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-[11px]">
+                      <span className="text-emerald-700 font-bold">Ketuntasan: {rev.summary.passPercentage}%</span>
                       <button
                         type="button"
                         onClick={() => setReviewResult(rev)}
-                        className="text-indigo-400 hover:text-indigo-300 font-bold cursor-pointer"
+                        className="text-sky-700 hover:text-sky-800 font-bold cursor-pointer"
                       >
                         Buka Laporan →
                       </button>
@@ -656,22 +673,22 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
       {reviewResult && (
         <div className="space-y-5">
           {/* Header Identitas Hasil Review */}
-          <div className="p-4 rounded-2xl bg-[#121622] border border-[#232C3F] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                 <Brain className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-white">{reviewResult.subjectName}</h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                  <h3 className="text-sm font-bold text-slate-900">{reviewResult.subjectName}</h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Kelas {reviewResult.className}
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
                     {reviewResult.examType}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Dianalisis pada: {new Date(reviewResult.analyzedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
               </div>
@@ -682,7 +699,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                 type="button"
                 onClick={handleExportWord}
                 disabled={isExportingWord}
-                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                className="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
               >
                 <FileText className="w-3.5 h-3.5" />
                 {isExportingWord ? 'Mengekspor...' : 'Word'}
@@ -691,7 +708,7 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                 type="button"
                 onClick={handleExportExcel}
                 disabled={isExportingExcel}
-                className="px-3 py-2 bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                className="px-3 py-2 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 {isExportingExcel ? 'Mengekspor...' : 'Excel'}
@@ -700,54 +717,54 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
           </div>
 
           {/* 1. Ringkasan Hasil */}
-          <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-4">
-            <h3 className="text-xs font-black text-emerald-300 uppercase tracking-wider flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" />
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-4">
+            <h3 className="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-700" />
               1. Ringkasan Capaian Hasil Ujian
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-center">
-                <span className="text-[10px] text-slate-400">Total Siswa</span>
-                <p className="text-base font-black text-white mt-0.5">{reviewResult.summary.totalStudents}</p>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                <span className="text-[10px] font-semibold text-slate-500">Total Siswa</span>
+                <p className="text-base font-black text-slate-900 mt-0.5">{reviewResult.summary.totalStudents}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-center">
-                <span className="text-[10px] text-slate-400">Rata-Rata Nilai</span>
-                <p className="text-base font-black text-cyan-400 mt-0.5">{reviewResult.summary.averageScore}</p>
+              <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 text-center">
+                <span className="text-[10px] font-semibold text-slate-600">Rata-Rata Nilai</span>
+                <p className="text-base font-black text-sky-700 mt-0.5">{reviewResult.summary.averageScore}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-center">
-                <span className="text-[10px] text-slate-400">Nilai Tertinggi</span>
-                <p className="text-base font-black text-emerald-400 mt-0.5">{Math.round(reviewResult.summary.highestScore)}</p>
+              <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center">
+                <span className="text-[10px] font-semibold text-slate-600">Nilai Tertinggi</span>
+                <p className="text-base font-black text-emerald-700 mt-0.5">{Math.round(reviewResult.summary.highestScore)}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-center">
-                <span className="text-[10px] text-slate-400">Nilai Terendah</span>
-                <p className="text-base font-black text-rose-400 mt-0.5">{Math.round(reviewResult.summary.lowestScore)}</p>
+              <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-center">
+                <span className="text-[10px] font-semibold text-slate-600">Nilai Terendah</span>
+                <p className="text-base font-black text-rose-600 mt-0.5">{Math.round(reviewResult.summary.lowestScore)}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-center col-span-2 sm:col-span-1">
-                <span className="text-[10px] text-slate-400">% Ketuntasan</span>
-                <p className="text-base font-black text-indigo-400 mt-0.5">{reviewResult.summary.passPercentage}%</p>
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center col-span-2 sm:col-span-1">
+                <span className="text-[10px] font-semibold text-slate-600">% Ketuntasan</span>
+                <p className="text-base font-black text-emerald-800 mt-0.5">{reviewResult.summary.passPercentage}%</p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#0E1422] border border-slate-800 text-xs text-slate-200 leading-relaxed">
-              <b>Kesimpulan Umum:</b> {reviewResult.summary.generalConclusion}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <b className="text-slate-900">Kesimpulan Umum:</b> {reviewResult.summary.generalConclusion}
             </div>
           </div>
 
           {/* 2. Diagnosa AI Butir Soal Pilihan Ganda (PG) */}
-          <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-3">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-black text-rose-400 uppercase tracking-wider flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4" />
+              <h3 className="text-xs font-black text-rose-700 uppercase tracking-wider flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
                 2. Diagnosa Pedagogis AI Butir Soal Pilihan Ganda (PG)
               </h3>
-              <span className="text-[10px] text-slate-400 font-medium">
+              <span className="text-[10px] text-slate-500 font-medium">
                 Kutipan Soal Harfiah & Diagnosa AI Mendalam Khusus PG
               </span>
             </div>
 
             {(!reviewResult.attentionQuestions || reviewResult.attentionQuestions.length === 0) ? (
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 text-center">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">
                 Semua butir soal Pilihan Ganda memiliki tingkat ketercapaian yang baik.
               </div>
             ) : (
@@ -757,36 +774,42 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                     key={q.questionNumber}
                     className={`p-3.5 rounded-xl border flex flex-col justify-between space-y-2 ${
                       q.priority === 'HIGH'
-                        ? 'bg-rose-950/20 border-rose-500/30 text-rose-200'
+                        ? 'bg-rose-50/70 border-rose-200 text-slate-800'
                         : q.priority === 'MEDIUM'
-                        ? 'bg-amber-950/20 border-amber-500/30 text-amber-200'
-                        : 'bg-emerald-950/20 border-emerald-500/30 text-emerald-200'
+                        ? 'bg-amber-50/70 border-amber-200 text-slate-800'
+                        : 'bg-emerald-50/70 border-emerald-200 text-slate-800'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-black text-white px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
+                          <span className="text-xs font-black text-slate-900 px-2 py-0.5 rounded bg-white border border-slate-200">
                             {q.sectionLabel || `PG No. ${q.questionNumber}`}
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-black/40">
-                          {q.priority === 'HIGH' ? '🔴 Prioritas Tinggi' : q.priority === 'MEDIUM' ? '🟡 Perlu Penguatan' : '🟢 Sudah Baik'} ({q.successRate ?? '-'}%)
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                          q.priority === 'HIGH'
+                            ? 'bg-rose-100 text-rose-800 border-rose-200'
+                            : q.priority === 'MEDIUM'
+                            ? 'bg-amber-100 text-amber-800 border-amber-200'
+                            : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                        }`}>
+                          {q.priority === 'HIGH' ? 'Prioritas Tinggi' : q.priority === 'MEDIUM' ? 'Perlu Penguatan' : 'Sudah Baik'} ({q.successRate ?? '-'}%)
                         </span>
                       </div>
 
                       {q.questionText && (
-                        <div className="p-2.5 rounded-xl bg-black/50 border border-amber-500/30 text-xs font-bold text-amber-200 mb-2 leading-relaxed shadow-inner">
-                          📝 "{q.questionText}"
+                        <div className="p-2.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-slate-800 mb-2 leading-relaxed">
+                          "{q.questionText}"
                         </div>
                       )}
 
-                      <p className="text-xs font-semibold text-slate-100"><b>Materi:</b> {q.material}</p>
-                      {q.indicator && <p className="text-[11px] text-slate-300 italic mt-0.5"><b>Indikator:</b> {q.indicator}</p>}
-                      <p className="text-xs font-medium text-slate-200 mt-1.5"><b>Diagnosa AI:</b> {q.diagnosticNote}</p>
+                      <p className="text-xs text-slate-800"><b>Materi:</b> {q.material}</p>
+                      {q.indicator && <p className="text-[11px] text-slate-600 italic mt-0.5"><b>Indikator:</b> {q.indicator}</p>}
+                      <p className="text-xs text-slate-700 mt-1.5"><b>Diagnosa AI:</b> {q.diagnosticNote}</p>
                     </div>
-                    <div className="pt-2 border-t border-white/10 text-[11px] text-slate-300">
-                      <b>Langkah Guru:</b> {q.recommendedAction}
+                    <div className="pt-2 border-t border-slate-200/80 text-[11px] text-slate-700">
+                      <b className="text-slate-900">Langkah Guru:</b> {q.recommendedAction}
                     </div>
                   </div>
                 ))}
@@ -796,13 +819,13 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
 
           {/* Resume Ringkas Soal Non-PG (Isian, Menjodohkan, & Uraian) - Prioritas Maks 8 */}
           {reviewResult.nonPgSummary && reviewResult.nonPgSummary.length > 0 && (
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-3">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-black text-cyan-400 uppercase tracking-wider flex items-center gap-2">
-                  <FileSpreadsheet className="w-4 h-4" />
+                <h3 className="text-xs font-black text-sky-800 uppercase tracking-wider flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4 text-sky-700" />
                   Prioritas Resume Kesalahan Soal Non-PG (Isian, Menjodohkan & Uraian)
                 </h3>
-                <span className="text-[10px] text-slate-400 font-medium">
+                <span className="text-[10px] text-slate-500 font-medium">
                   Maksimal 8 Butir Soal Paling Banyak Salah (4 Kiri, 4 Kanan)
                 </span>
               </div>
@@ -813,29 +836,29 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
                     key={idx}
                     className={`p-3 rounded-xl border flex items-center justify-between ${
                       item.status === 'HIGH'
-                        ? 'bg-rose-950/20 border-rose-500/30 text-rose-200'
+                        ? 'bg-rose-50/70 border-rose-200 text-slate-800'
                         : item.status === 'MEDIUM'
-                        ? 'bg-amber-950/20 border-amber-500/30 text-amber-200'
-                        : 'bg-emerald-950/20 border-emerald-500/30 text-emerald-200'
+                        ? 'bg-amber-50/70 border-amber-200 text-slate-800'
+                        : 'bg-emerald-50/70 border-emerald-200 text-slate-800'
                     }`}
                   >
                     <div className="space-y-0.5">
-                      <span className="text-xs font-black text-white px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
+                      <span className="text-xs font-black text-slate-900 px-2 py-0.5 rounded bg-white border border-slate-200">
                         {item.sectionLabel}
                       </span>
-                      <div className="text-[11px] font-medium text-slate-300 pt-1">
+                      <div className="text-[11px] font-medium text-slate-600 pt-1">
                         {item.incorrectCount} dari {item.totalStudents} siswa salah (Ketuntasan {item.successRate}%)
                       </div>
                     </div>
                     <div className="text-right shrink-0 ml-2">
-                      <span className={`text-[10px] font-bold px-2 py-1 rounded-lg ${
+                      <span className={`text-[10px] font-bold px-2 py-1 rounded-lg border ${
                         item.status === 'HIGH'
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          ? 'bg-rose-100 text-rose-800 border-rose-200'
                           : item.status === 'MEDIUM'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          ? 'bg-amber-100 text-amber-800 border-amber-200'
+                          : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                       }`}>
-                        {item.status === 'HIGH' ? '🔴 Perlu Remedial' : item.status === 'MEDIUM' ? '🟡 Cukup' : '🟢 Tuntas'}
+                        {item.status === 'HIGH' ? 'Perlu Remedial' : item.status === 'MEDIUM' ? 'Cukup' : 'Tuntas'}
                       </span>
                     </div>
                   </div>
@@ -847,28 +870,28 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
           {/* 3 & 4. Materi Penguatan & Indikator */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* 3. Materi yang Perlu Penguatan */}
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-3">
-              <h3 className="text-xs font-black text-amber-300 uppercase tracking-wider flex items-center gap-2">
-                <Target className="w-4 h-4" />
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+              <h3 className="text-xs font-black text-amber-800 uppercase tracking-wider flex items-center gap-2">
+                <Target className="w-4 h-4 text-amber-600" />
                 3. Materi yang Perlu Diperkuat
               </h3>
               {(!reviewResult.materialsNeedingReinforcement || reviewResult.materialsNeedingReinforcement.length === 0) ? (
-                <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-xs text-slate-400">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
                   Tidak ada materi yang memerlukan remedial khusus.
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   {reviewResult.materialsNeedingReinforcement.map((m, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-xs space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-amber-300">{m.material}</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                    <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-slate-900">{m.material}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
                           {m.status === 'HIGH' ? 'Prioritas' : 'Perlu Penguatan'}
                         </span>
                       </div>
-                      <p className="text-slate-300 text-[11px]">{m.observation}</p>
-                      <p className="text-indigo-300 text-[11px] font-medium pt-1">
-                        💡 <b>Saran:</b> {m.actionableAdvice}
+                      <p className="text-slate-600 text-[11px]">{m.observation}</p>
+                      <p className="text-emerald-700 text-[11px] font-medium pt-1">
+                        <b>Saran:</b> {m.actionableAdvice}
                       </p>
                     </div>
                   ))}
@@ -877,21 +900,21 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
             </div>
 
             {/* 4. Indikator yang Perlu Dibimbing */}
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-3">
-              <h3 className="text-xs font-black text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-                <ListOrdered className="w-4 h-4" />
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+              <h3 className="text-xs font-black text-sky-800 uppercase tracking-wider flex items-center gap-2">
+                <ListOrdered className="w-4 h-4 text-sky-700" />
                 4. Indikator yang Perlu Bimbingan
               </h3>
               {(!reviewResult.indicatorsNeedingGuidance || reviewResult.indicatorsNeedingGuidance.length === 0) ? (
-                <div className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-xs text-slate-400">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
                   Seluruh indikator soal telah tercapai dengan baik.
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   {reviewResult.indicatorsNeedingGuidance.map((ind, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-[#090D16] border border-[#222B3D] text-xs space-y-1">
-                      <span className="font-bold text-cyan-300">{ind.indicator}</span>
-                      <p className="text-slate-300 text-[11px]">{ind.note}</p>
+                    <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                      <span className="font-bold text-sky-800">{ind.indicator}</span>
+                      <p className="text-slate-600 text-[11px]">{ind.note}</p>
                     </div>
                   ))}
                 </div>
@@ -902,17 +925,17 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
           {/* 5 & 6. Temuan Penting & Rekomendasi Tindak Lanjut */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* 5. Temuan Pola Kesalahan */}
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-3">
-              <h3 className="text-xs font-black text-purple-300 uppercase tracking-wider">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+              <h3 className="text-xs font-black text-violet-800 uppercase tracking-wider">
                 5. Temuan Penting Pola Kesalahan
               </h3>
               {(!reviewResult.keyFindings || reviewResult.keyFindings.length === 0) ? (
-                <p className="text-xs text-slate-400">Pola pengerjaan siswa stabil dan merata.</p>
+                <p className="text-xs text-slate-500">Pola pengerjaan siswa stabil dan merata.</p>
               ) : (
-                <ul className="space-y-2 text-xs text-slate-300">
+                <ul className="space-y-2 text-xs text-slate-700">
                   {reviewResult.keyFindings.map((f, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="text-purple-400 font-bold">•</span>
+                      <span className="text-violet-600 font-bold">•</span>
                       <span>{f}</span>
                     </li>
                   ))}
@@ -921,17 +944,17 @@ Materi: ${q.material || '-'}`).join('\n\n')}`;
             </div>
 
             {/* 6. Rekomendasi Tindak Lanjut Guru */}
-            <div className="p-5 rounded-2xl bg-[#121622] border border-[#232C3F] space-y-3">
-              <h3 className="text-xs font-black text-emerald-300 uppercase tracking-wider">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3">
+              <h3 className="text-xs font-black text-emerald-800 uppercase tracking-wider">
                 6. Rekomendasi Tindak Lanjut Guru
               </h3>
               {(!reviewResult.followUpRecommendations || reviewResult.followUpRecommendations.length === 0) ? (
-                <p className="text-xs text-slate-400">Pertahankan alur pembelajaran reguler.</p>
+                <p className="text-xs text-slate-500">Pertahankan alur pembelajaran reguler.</p>
               ) : (
-                <ul className="space-y-2 text-xs text-slate-300">
+                <ul className="space-y-2 text-xs text-slate-700">
                   {reviewResult.followUpRecommendations.map((r, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <ArrowRight className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                       <span>{r}</span>
                     </li>
                   ))}
