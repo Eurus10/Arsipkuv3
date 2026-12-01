@@ -213,19 +213,19 @@ export const DEFAULT_RAPOR_SUBJECTS: RaporSubject[] = [
 ];
 
 export const DEFAULT_CLASS_TEACHERS: Record<string, TeacherProfile> = {
-  '1A': { name: 'Siti Aminah, S.Pd.I.', nip: '198904122015032001' },
-  '1B': { name: 'Nurul Hidayah, S.Pd.', nip: '199108252016042002' },
-  '2A': { name: 'Dewi Lestari, S.Pd.', nip: '198703152012012003' },
-  '2B': { name: 'Fitri Handayani, S.Pd.', nip: '199011082017052004' },
-  '2C': { name: 'Eka Rahmawati, S.Pd.I.', nip: '199201192018022005' },
-  '3A': { name: 'Bambang Supriyadi, S.Pd.', nip: '198507202010011006' },
-  '3B': { name: 'Rina Maryana, S.Pd.', nip: '198812042014032007' },
-  '3C': { name: 'Agus Setiawan, S.Pd.', nip: '198606112011021008' },
-  '4A': { name: 'Ahmad Fauzi, S.Pd.', nip: '198805122014021003' },
-  '4B': { name: 'Tri Wahyuni, S.Pd.', nip: '198909182015012009' },
-  '5A': { name: 'Hendra Gunawan, M.Pd.', nip: '198302142009021010' },
-  '5B': { name: 'Sri Mulyani, S.Pd.', nip: '198704222013042011' },
-  '6A': { name: 'Dedi Kurniawan, S.Pd.', nip: '198401302008011012' },
+  '1A': { name: 'Yeni Astriani, S.Pd.', nip: '198904122015032001' },
+  '1B': { name: 'Okta Novita Amalia, S.Pd.', nip: '199108252016042002' },
+  '2A': { name: 'Sarpiati, S.Pd.', nip: '198703152012012003' },
+  '2B': { name: 'Murhasanah, S.Pd.', nip: '199011082017052004' },
+  '2C': { name: 'Nesi Apriyanti, S.Pd.I.', nip: '199201192018022005' },
+  '3A': { name: 'Siti Munaorh, S.Pd.', nip: '198507202010011006' },
+  '3B': { name: 'Lia Suryana, S.Pd.', nip: '198812042014032007' },
+  '3C': { name: 'Andini Apriliani, S.Pd.', nip: '198606112011021008' },
+  '4A': { name: 'Teti Lesmiati, S.Pd.', nip: '198805122014021003' },
+  '4B': { name: 'Khofifah Indah Mulyani, S.Pd.', nip: '198909182015012009' },
+  '5A': { name: 'Siti Masitoh, S.Pd.', nip: '198302142009021010' },
+  '5B': { name: 'Nadiya Handayani, S.Pd.', nip: '198704222013042011' },
+  '6A': { name: 'Siti Maemanah, S.Pd.I', nip: '198401302008011012' },
   '6B': { name: 'Rini, S.Pd.', nip: '198610052010032013' },
 };
 
