@@ -50,6 +50,19 @@ export interface AttendanceSubmissionItem {
 const LOCAL_STORAGE_KEY = 'sdit_attendance_submissions_v1';
 const FIRESTORE_COLLECTION = 'attendance_submissions';
 
+type AttendanceSubscriber = (items: AttendanceSubmissionItem[]) => void;
+const attendanceSubscribers = new Set<AttendanceSubscriber>();
+
+function notifyAttendanceSubscribers(items: AttendanceSubmissionItem[]): void {
+  attendanceSubscribers.forEach((cb) => {
+    try {
+      cb(items);
+    } catch (e) {
+      console.warn('Error in attendance subscriber callback:', e);
+    }
+  });
+}
+
 function cleanObjectForFirestore(obj: any): any {
   if (obj === null || obj === undefined) return null;
   if (Array.isArray(obj)) return obj.map(cleanObjectForFirestore);
@@ -141,6 +154,7 @@ export async function sendAttendanceSubmission(
 export function subscribeToAttendanceSubmissions(
   callback: (items: AttendanceSubmissionItem[]) => void
 ): () => void {
+  attendanceSubscribers.add(callback);
   // Initial immediate local delivery
   callback(getLocalAttendanceSubmissions());
 
@@ -172,7 +186,7 @@ export function subscribeToAttendanceSubmissions(
         );
 
         saveLocalAttendanceSubmissions(mergedList);
-        callback(mergedList);
+        notifyAttendanceSubscribers(mergedList);
       },
       (err) => {
         console.warn('Firestore attendance subscription warning:', err);
@@ -180,10 +194,15 @@ export function subscribeToAttendanceSubmissions(
       }
     );
 
-    return unsubscribe;
+    return () => {
+      attendanceSubscribers.delete(callback);
+      unsubscribe();
+    };
   } catch (err) {
     console.error('Failed to setup attendance submissions listener:', err);
-    return () => {};
+    return () => {
+      attendanceSubscribers.delete(callback);
+    };
   }
 }
 
@@ -195,10 +214,24 @@ export async function updateAttendanceSubmissionStatus(
   status: AttendanceSubmissionStatus,
   adminNote?: string
 ): Promise<void> {
-  const currentLocal = getLocalAttendanceSubmissions();
+  const previousLocal = getLocalAttendanceSubmissions();
+  const currentLocal = previousLocal.map((item) => ({ ...item }));
   const target = currentLocal.find((s) => s.id === id);
   const now = new Date().toISOString();
 
+  // 1. Update Firestore terlebih dahulu agar status benar-benar tersimpan di cloud
+  const docRef = doc(db, FIRESTORE_COLLECTION, id);
+  const updateData: Record<string, any> = {
+    status,
+    updatedAt: now,
+    ...(status === 'telah_diprint' ? { printedAt: now } : {}),
+    ...(status === 'menunggu' ? { printedAt: null } : {}),
+  };
+  if (adminNote !== undefined) {
+    updateData.adminNote = adminNote;
+  }
+
+  // Optimistic local update
   if (target) {
     target.status = status;
     target.updatedAt = now;
@@ -210,46 +243,41 @@ export async function updateAttendanceSubmissionStatus(
     if (adminNote !== undefined) {
       target.adminNote = adminNote;
     }
-    saveLocalAttendanceSubmissions([...currentLocal]);
-
-    // Send notification to teacher if printed or revised
-    if (target.teacherName && (status === 'telah_diprint' || status === 'revisi')) {
-      try {
-        await sendTeacherNotification({
-          type: status === 'telah_diprint' ? 'print' : 'revision',
-          title:
-            status === 'telah_diprint'
-              ? `🖨️ Rekap Absensi ${target.className} Telah Dicetak`
-              : `⚠️ Catatan Revisi Rekap Absensi ${target.className}`,
-          message:
-            status === 'telah_diprint'
-              ? `Alhamdulillah, rekap absensi periode ${target.periodLabel} untuk ${target.className} telah selesai dicetak fisik oleh Pak Zaki.`
-              : adminNote || `Mohon cek kembali data presensi ${target.className} untuk periode ${target.periodLabel}.`,
-          teacherId: target.teacherId,
-          teacherName: target.teacherName,
-          className: target.className,
-          submissionId: target.id,
-        });
-      } catch (notifErr) {
-        console.warn('Failed to send teacher notification for attendance:', notifErr);
-      }
-    }
+    saveLocalAttendanceSubmissions(currentLocal);
+    notifyAttendanceSubscribers(currentLocal);
   }
 
   try {
-    const docRef = doc(db, FIRESTORE_COLLECTION, id);
-    const updateData: Record<string, any> = {
-      status,
-      updatedAt: now,
-      ...(status === 'telah_diprint' ? { printedAt: now } : {}),
-      ...(status === 'menunggu' ? { printedAt: null } : {}),
-    };
-    if (adminNote !== undefined) {
-      updateData.adminNote = adminNote;
-    }
     await setDoc(docRef, updateData, { merge: true });
   } catch (err) {
-    console.warn('Firestore attendance status update error:', err);
+    // Rollback optimistic local update jika gagal menulis ke Firestore
+    saveLocalAttendanceSubmissions(previousLocal);
+    notifyAttendanceSubscribers(previousLocal);
+    console.error('Firestore attendance status update error:', err);
+    throw err;
+  }
+
+  // 2. Send notification to teacher if printed or revised (non-blocking if fails)
+  if (target?.teacherName && (status === 'telah_diprint' || status === 'revisi')) {
+    try {
+      await sendTeacherNotification({
+        type: status === 'telah_diprint' ? 'print' : 'revision',
+        title:
+          status === 'telah_diprint'
+            ? `🖨️ Rekap Absensi ${target.className} Telah Dicetak`
+            : `⚠️ Catatan Revisi Rekap Absensi ${target.className}`,
+        message:
+          status === 'telah_diprint'
+            ? `Alhamdulillah, rekap absensi periode ${target.periodLabel} untuk ${target.className} telah selesai dicetak fisik oleh Pak Zaki.`
+            : adminNote || `Mohon cek kembali data presensi ${target.className} untuk periode ${target.periodLabel}.`,
+        teacherId: target.teacherId,
+        teacherName: target.teacherName,
+        className: target.className,
+        submissionId: target.id,
+      });
+    } catch (notifErr) {
+      console.warn('Failed to send teacher notification for attendance:', notifErr);
+    }
   }
 }
 

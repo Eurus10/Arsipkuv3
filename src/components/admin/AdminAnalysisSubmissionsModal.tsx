@@ -169,6 +169,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
   // User feedback toasts
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
   const [actionWarningMsg, setActionWarningMsg] = useState<string | null>(null);
+  const [updatingDocId, setUpdatingDocId] = useState<string | null>(null);
 
   // Subscriptions
   useEffect(() => {
@@ -319,6 +320,8 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
 
   // Handlers for Marking Printed
   const handleMarkAsPrinted = async (doc: UnifiedDocumentItem) => {
+    if (updatingDocId === doc.id) return;
+    setUpdatingDocId(doc.id);
     try {
       if (doc.sourceType === 'analisis' && doc.rawAnalysis) {
         await updateAnalysisSubmissionStatus(doc.rawAnalysis.id, 'telah_diprint');
@@ -328,14 +331,18 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
         setActionSuccessMsg(`Rekap absensi Kelas ${doc.className} berhasil ditandai Sudah Dicetak.`);
       }
       setTimeout(() => setActionSuccessMsg(null), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to mark as printed:', err);
-      setActionWarningMsg('Gagal memperbarui status cetak dokumen.');
-      setTimeout(() => setActionWarningMsg(null), 4000);
+      setActionWarningMsg(err?.message || 'Gagal memperbarui status cetak dokumen ke server.');
+      setTimeout(() => setActionWarningMsg(null), 5000);
+    } finally {
+      setUpdatingDocId(null);
     }
   };
 
   const handleRevertToUnprinted = async (doc: UnifiedDocumentItem) => {
+    if (updatingDocId === doc.id) return;
+    setUpdatingDocId(doc.id);
     try {
       if (doc.sourceType === 'analisis' && doc.rawAnalysis) {
         await updateAnalysisSubmissionStatus(doc.rawAnalysis.id, 'menunggu');
@@ -345,8 +352,12 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
         setActionSuccessMsg(`Rekap absensi Kelas ${doc.className} dikembalikan ke antrean Belum Dicetak.`);
       }
       setTimeout(() => setActionSuccessMsg(null), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to revert status:', err);
+      setActionWarningMsg(err?.message || 'Gagal mengembalikan status cetak dokumen.');
+      setTimeout(() => setActionWarningMsg(null), 5000);
+    } finally {
+      setUpdatingDocId(null);
     }
   };
 
@@ -994,21 +1005,27 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                             {!doc.isPrinted ? (
                               <button
                                 type="button"
+                                disabled={updatingDocId === doc.id}
                                 onClick={() => handleMarkAsPrinted(doc)}
-                                className="px-3.5 py-1.5 rounded-xl bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
+                                className="px-3.5 py-1.5 rounded-xl bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-wait"
                                 title="Tandai dokumen selesai dicetak (otomatis pindah ke bawah antrean)"
                               >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Tandai Cetak</span>
+                                {updatingDocId === doc.id ? (
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                )}
+                                <span>{updatingDocId === doc.id ? 'Menyimpan...' : 'Tandai Cetak'}</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
+                                disabled={updatingDocId === doc.id}
                                 onClick={() => handleRevertToUnprinted(doc)}
-                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-all cursor-pointer shadow-2xs"
+                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-all cursor-pointer shadow-2xs disabled:opacity-60"
                                 title="Kembalikan status ke Belum Dicetak"
                               >
-                                <RotateCcw className="w-3.5 h-3.5" />
+                                <RotateCcw className={`w-3.5 h-3.5 ${updatingDocId === doc.id ? 'animate-spin' : ''}`} />
                               </button>
                             )}
 

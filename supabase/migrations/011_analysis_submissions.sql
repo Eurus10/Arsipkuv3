@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS public.analysis_submissions (
     first_submitted_at TIMESTAMPTZ DEFAULT now(),
     submitted_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now(),
+    printed_at TIMESTAMPTZ,
     is_revision_resubmitted BOOLEAN DEFAULT false,
     last_revision_resubmitted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT now()
@@ -64,6 +65,7 @@ ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS payload JSONB D
 ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS first_submitted_at TIMESTAMPTZ DEFAULT now();
 ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ DEFAULT now();
 ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
+ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS printed_at TIMESTAMPTZ;
 ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS is_revision_resubmitted BOOLEAN DEFAULT false;
 ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS last_revision_resubmitted_at TIMESTAMPTZ;
 ALTER TABLE public.analysis_submissions ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now();

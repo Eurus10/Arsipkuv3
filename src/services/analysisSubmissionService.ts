@@ -228,6 +228,7 @@ export function fromSupabaseAnalysisRow(row: any): AnalysisSubmissionItem {
     firstSubmittedAt: row.first_submitted_at || undefined,
     submittedAt: row.submitted_at || new Date().toISOString(),
     updatedAt: row.updated_at || undefined,
+    ...(row.printed_at ? { printedAt: row.printed_at } : {}),
     isRevisionResubmitted: Boolean(row.is_revision_resubmitted),
     lastRevisionResubmittedAt: row.last_revision_resubmitted_at || undefined,
   };
@@ -351,6 +352,10 @@ export async function fetchSubmissionsFromSupabase(force: boolean = false): Prom
         if (existing?.payload && Object.keys(existing.payload).length > 0) {
           item.payload = existing.payload;
         }
+        // Pertahankan printedAt jika kolom printed_at belum tersedia di tabel Supabase
+        if (!item.printedAt && (item.status === 'telah_diprint' || item.status === 'disetujui')) {
+          item.printedAt = existing?.printedAt || item.updatedAt;
+        }
         return item;
       });
 
@@ -456,6 +461,51 @@ async function safeUpsertSubmissions(
 }
 
 /**
+ * Update berkas setoran di Supabase dengan toleransi otomatis jika ada kolom yang belum dibuat di database
+ * (misal kolom printed_at belum ditambahkan via SQL Editor) agar update status TIDAK gagal diam-diam.
+ */
+async function safeUpdateSubmission(
+  id: string,
+  updates: Record<string, any>
+): Promise<{ error?: any; omittedColumns?: string[] }> {
+  const currentUpdates: Record<string, any> = { ...updates };
+  const omittedColumns: string[] = [];
+  const maxRetries = 10;
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    if (Object.keys(currentUpdates).length === 0) {
+      return { omittedColumns: omittedColumns.length > 0 ? omittedColumns : undefined };
+    }
+
+    const { error } = await supabase
+      .from(SUPABASE_TABLE)
+      .update(currentUpdates)
+      .eq('id', id);
+
+    if (!error) {
+      return { omittedColumns: omittedColumns.length > 0 ? omittedColumns : undefined };
+    }
+
+    const match = error.message?.match(/Could not find the '([^']+)' column/i);
+    if (match && match[1]) {
+      const missingCol = match[1];
+      console.warn(
+        `[Supabase] Kolom '${missingCol}' belum terdaftar di tabel Supabase. Melanjutkan update tanpa kolom '${missingCol}'...`
+      );
+      if (!omittedColumns.includes(missingCol)) {
+        omittedColumns.push(missingCol);
+      }
+      delete currentUpdates[missingCol];
+      continue;
+    }
+
+    return { error, omittedColumns };
+  }
+
+  return { error: new Error('Percobaan pembaruan ke Supabase melebihi batas toleransi.') };
+}
+
+/**
  * Push all local cache submissions to Supabase (Emergency rescue & auto-migration)
  */
 export async function syncLocalSubmissionsToSupabase(): Promise<{ total: number; pushed: number; error?: string; omittedColumns?: string[] }> {
@@ -513,7 +563,7 @@ export async function syncFirestoreToSupabase(): Promise<{ total: number; pushed
     }
 
     const rows = items.map(toSupabaseAnalysisRow);
-    const { error } = await supabase.from(SUPABASE_TABLE).upsert(rows, { onConflict: 'id' });
+    const { error } = await safeUpsertSubmissions(rows);
 
     if (error) {
       return { total: items.length, pushed: 0, error: error.message };
@@ -555,6 +605,9 @@ function handleRealtimeSubmissionEvent(eventPayload: any) {
         // Pertahankan payload dari lokal jika payload baru tidak disertakan dalam event
         if (existing?.payload && (!incoming.payload || Object.keys(incoming.payload).length === 0)) {
           incoming.payload = existing.payload;
+        }
+        if (!incoming.printedAt && (incoming.status === 'telah_diprint' || incoming.status === 'disetujui')) {
+          incoming.printedAt = existing?.printedAt || incoming.updatedAt;
         }
         updated = [...local];
         updated[existingIndex] = { ...existing, ...incoming };
@@ -978,18 +1031,14 @@ export async function updateSingleSubjectStatus(
 
   // Update in Supabase
   if (isSupabaseConfigured()) {
-    try {
-      await supabase
-        .from(SUPABASE_TABLE)
-        .update({
-          status: overallStatus,
-          subject_statuses: updatedStatuses,
-          updated_at: now,
-          messages: updatedMessages,
-        })
-        .eq('id', submissionId);
-    } catch (err) {
-      console.warn('[Supabase] Warning updating single subject status:', err);
+    const { error } = await safeUpdateSubmission(submissionId, {
+      status: overallStatus,
+      subject_statuses: updatedStatuses,
+      updated_at: now,
+      messages: updatedMessages,
+    });
+    if (error) {
+      console.warn('[Supabase] Warning updating single subject status:', error);
     }
   }
 
@@ -1106,20 +1155,21 @@ export async function updateAnalysisSubmissionStatus(
     }
   }
 
-  // Update in Supabase
+  // Update in Supabase (gunakan safeUpdateSubmission agar tidak gagal jika kolom printed_at belum ada)
   if (isSupabaseConfigured()) {
-    try {
-      const updateData: Record<string, any> = {
-        status,
-        updated_at: now,
-        ...(status === 'telah_diprint' ? { printed_at: now } : {}),
-        ...(updatedSubjectStatuses ? { subject_statuses: updatedSubjectStatuses } : {}),
-        ...(adminNote !== undefined ? { admin_note: adminNote } : {}),
-        ...(newMessages.length > 0 ? { messages: newMessages } : {}),
-      };
-      await supabase.from(SUPABASE_TABLE).update(updateData).eq('id', id);
-    } catch (err) {
-      console.warn('[Supabase] Warning updating submission status:', err);
+    const updateData: Record<string, any> = {
+      status,
+      updated_at: now,
+      ...(status === 'telah_diprint' ? { printed_at: now } : {}),
+      ...(status === 'menunggu' ? { printed_at: null } : {}),
+      ...(updatedSubjectStatuses ? { subject_statuses: updatedSubjectStatuses } : {}),
+      ...(adminNote !== undefined ? { admin_note: adminNote } : {}),
+      ...(newMessages.length > 0 ? { messages: newMessages } : {}),
+    };
+    const { error } = await safeUpdateSubmission(id, updateData);
+    if (error) {
+      console.error('[Supabase] Error updating submission status:', error);
+      throw new Error(error.message || 'Gagal memperbarui status dokumen di Supabase.');
     }
   }
 
