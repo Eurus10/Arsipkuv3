@@ -183,3 +183,19 @@ input[type="number"].no-spin-button {
 .print-preview-office p {
   margin: 0 0 7px;
 }
+
+@media print {
+  body.printing-daftar-nilai > *:not(.daftar-nilai-print-portal) {
+    display: none !important;
+  }
+
+  body.printing-daftar-nilai > .daftar-nilai-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 8mm !important;
+  }
+}
+
