@@ -102,6 +102,75 @@ service cloud.firestore {
         && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
+    function isValidGradeSubmission(submissionId) {
+      let data = request.resource.data;
+      return submissionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && submissionId.size() > 0 && submissionId.size() <= 140
+        && data.keys().hasOnly([
+          'id',
+          'classId',
+          'className',
+          'semester',
+          'schoolYear',
+          'teacherName',
+          'teacherId',
+          'teacherKey',
+          'teacherRoleTitle',
+          'headmasterName',
+          'kktp',
+          'targetSubjects',
+          'totalStudents',
+          'passedStudents',
+          'failedStudents',
+          'overallAverage',
+          'teacherNote',
+          'adminNote',
+          'status',
+          'submittedAt',
+          'updatedAt',
+          'printedAt',
+          'subjects',
+          'studentSnapshots'
+        ])
+        && data.keys().hasAll([
+          'id',
+          'classId',
+          'className',
+          'semester',
+          'schoolYear',
+          'teacherName',
+          'teacherKey',
+          'kktp',
+          'targetSubjects',
+          'status',
+          'subjects'
+        ])
+        && data.id is string && data.id == submissionId
+        && data.classId is string && data.classId.size() > 0 && data.classId.size() <= 40
+        && data.className is string && data.className.size() > 0 && data.className.size() <= 60
+        && data.semester is string && data.semester.size() > 0 && data.semester.size() <= 30
+        && data.schoolYear is string && data.schoolYear.size() > 0 && data.schoolYear.size() <= 30
+        && data.teacherName is string && data.teacherName.size() > 0 && data.teacherName.size() <= 120
+        && data.teacherKey is string && data.teacherKey.size() > 0 && data.teacherKey.size() <= 80
+        && data.kktp is number && data.kktp >= 0 && data.kktp <= 100
+        && data.targetSubjects is list && data.targetSubjects.size() > 0 && data.targetSubjects.size() <= 20
+        && data.subjects is list && data.subjects.size() > 0 && data.subjects.size() <= 20
+        && data.status is string && data.status in ['menunggu', 'telah_diprint', 'disetujui', 'revisi']
+        && (!('teacherId' in data) || data.teacherId == null || (data.teacherId is string && data.teacherId.size() <= 80))
+        && (!('teacherRoleTitle' in data) || (data.teacherRoleTitle is string && data.teacherRoleTitle.size() <= 80))
+        && (!('headmasterName' in data) || (data.headmasterName is string && data.headmasterName.size() <= 120))
+        && (!('totalStudents' in data) || (data.totalStudents is number && data.totalStudents >= 0 && data.totalStudents <= 150))
+        && (!('passedStudents' in data) || (data.passedStudents is number && data.passedStudents >= 0 && data.passedStudents <= 150))
+        && (!('failedStudents' in data) || (data.failedStudents is number && data.failedStudents >= 0 && data.failedStudents <= 150))
+        && (!('overallAverage' in data) || (data.overallAverage is number && data.overallAverage >= 0 && data.overallAverage <= 100))
+        && (!('teacherNote' in data) || data.teacherNote == null || (data.teacherNote is string && data.teacherNote.size() <= 500))
+        && (!('adminNote' in data) || data.adminNote == null || (data.adminNote is string && data.adminNote.size() <= 500))
+        && (!('submittedAt' in data) || (data.submittedAt is string && data.submittedAt.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('printedAt' in data) || data.printedAt == null || (data.printedAt is string && data.printedAt.size() <= 64))
+        && (!('studentSnapshots' in data) || (data.studentSnapshots is list && data.studentSnapshots.size() <= 150));
+    }
+
     // ===============================================================
     // Tracking Soal (Strict Public Read-Only, Verified Admin Write)
     // ===============================================================
@@ -164,6 +233,11 @@ service cloud.firestore {
     }
     match /access_tokens/{tokenId} {
       allow read, write: if true;
+    }
+    match /grade_submissions/{submissionId} {
+      allow read: if true;
+      allow create, update: if isValidGradeSubmission(submissionId);
+      allow delete: if submissionId.matches('^[a-zA-Z0-9_\\-]+$');
     }
   }
 }

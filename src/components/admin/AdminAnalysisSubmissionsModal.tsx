@@ -79,7 +79,24 @@ import {
   updateAttendanceSubmissionStatus,
   deleteAttendanceSubmission,
 } from '../../services/attendanceSubmissionService';
-import { exportGrafikKehadiranToExcel } from '../../services/administrasiExcelService';
+import {
+  GradeSubmissionItem,
+  subscribeToGradeSubmissions,
+  updateGradeSubmissionStatus,
+  deleteGradeSubmission,
+} from '../../services/gradeSubmissionService';
+import {
+  exportGrafikKehadiranToExcel,
+  exportDaftarNilaiRekapSemuaMapelToExcel,
+  type NilaiStudentRow,
+  type RekapSemuaMapelSubjectSheet,
+  type RekapSemuaMapelStudentRow,
+} from '../../services/administrasiExcelService';
+import {
+  calculateStudentAverageScore,
+  evaluatePassStatus,
+  normalizeClassId,
+} from '../../services/administrasi/daftarNilaiStorageService';
 
 interface AdminAnalysisSubmissionsModalProps {
   isOpen: boolean;
@@ -88,7 +105,7 @@ interface AdminAnalysisSubmissionsModalProps {
 
 export interface UnifiedDocumentItem {
   id: string;
-  sourceType: 'analisis' | 'absensi';
+  sourceType: 'analisis' | 'absensi' | 'nilai';
   title: string;
   subtitle: string;
   classId: string;
@@ -101,6 +118,7 @@ export interface UnifiedDocumentItem {
   examType?: string;
   rawAnalysis?: AnalysisSubmissionItem;
   rawAttendance?: AttendanceSubmissionItem;
+  rawGrade?: GradeSubmissionItem;
 }
 
 function formatDateTime(isoString?: string): string {
@@ -127,10 +145,11 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
   // Raw Data Submissions
   const [analysisSubmissions, setAnalysisSubmissions] = useState<AnalysisSubmissionItem[]>([]);
   const [attendanceSubmissions, setAttendanceSubmissions] = useState<AttendanceSubmissionItem[]>([]);
+  const [gradeSubmissions, setGradeSubmissions] = useState<GradeSubmissionItem[]>([]);
 
   // Filter States
   const [statusFilter, setStatusFilter] = useState<'all' | 'unprinted' | 'printed'>('all');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'analisis' | 'absensi'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'analisis' | 'absensi' | 'nilai'>('all');
   const [schoolYearFilter, setSchoolYearFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -180,9 +199,13 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
     const unsubAttendance = subscribeToAttendanceSubmissions((items) => {
       setAttendanceSubmissions(items);
     });
+    const unsubGrade = subscribeToGradeSubmissions((items) => {
+      setGradeSubmissions(items);
+    });
     return () => {
       unsubAnalysis();
       unsubAttendance();
+      unsubGrade();
     };
   }, [isOpen]);
 
@@ -245,8 +268,34 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       });
     });
 
+    // 3. Process Daftar Nilai / Legger
+    gradeSubmissions.forEach((sub) => {
+      const isPrinted = sub.status === 'telah_diprint' || sub.status === 'disetujui';
+      const printedAt = sub.printedAt || (isPrinted ? sub.updatedAt : undefined);
+      const subjectLabel =
+        sub.targetSubjects.length === 1
+          ? sub.targetSubjects[0]
+          : `${sub.targetSubjects.length} Mapel`;
+      const subtitle = `${subjectLabel} · ${sub.teacherRoleTitle || 'Guru'} · Sem. ${sub.semester}`;
+
+      list.push({
+        id: sub.id,
+        sourceType: 'nilai',
+        title: 'Daftar Nilai',
+        subtitle,
+        classId: sub.classId,
+        className: sub.className,
+        teacherName: sub.teacherName || 'Guru Pengampu',
+        submittedAt: sub.submittedAt || sub.updatedAt || new Date().toISOString(),
+        printedAt,
+        isPrinted,
+        schoolYear: sub.schoolYear || '2026-2027',
+        rawGrade: sub,
+      });
+    });
+
     return list;
-  }, [analysisSubmissions, attendanceSubmissions]);
+  }, [analysisSubmissions, attendanceSubmissions, gradeSubmissions]);
 
   // Distinct School Years for dropdown filter
   const distinctSchoolYears = useMemo(() => {
@@ -329,6 +378,9 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       } else if (doc.sourceType === 'absensi' && doc.rawAttendance) {
         await updateAttendanceSubmissionStatus(doc.rawAttendance.id, 'telah_diprint');
         setActionSuccessMsg(`Rekap absensi Kelas ${doc.className} berhasil ditandai Sudah Dicetak.`);
+      } else if (doc.sourceType === 'nilai' && doc.rawGrade) {
+        await updateGradeSubmissionStatus(doc.rawGrade.id, 'telah_diprint');
+        setActionSuccessMsg(`Daftar Nilai ${doc.className} berhasil ditandai Sudah Dicetak.`);
       }
       setTimeout(() => setActionSuccessMsg(null), 3000);
     } catch (err: any) {
@@ -350,6 +402,9 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       } else if (doc.sourceType === 'absensi' && doc.rawAttendance) {
         await updateAttendanceSubmissionStatus(doc.rawAttendance.id, 'menunggu');
         setActionSuccessMsg(`Rekap absensi Kelas ${doc.className} dikembalikan ke antrean Belum Dicetak.`);
+      } else if (doc.sourceType === 'nilai' && doc.rawGrade) {
+        await updateGradeSubmissionStatus(doc.rawGrade.id, 'menunggu');
+        setActionSuccessMsg(`Daftar Nilai ${doc.className} dikembalikan ke antrean Belum Dicetak.`);
       }
       setTimeout(() => setActionSuccessMsg(null), 3000);
     } catch (err: any) {
@@ -477,11 +532,128 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
     }
   };
 
+  const handleDownloadGradeSubmission = (sub: GradeSubmissionItem) => {
+    try {
+      const fallbackStudents = getStoredStudentsLocal()
+        .filter((s) => normalizeClassId(s.classId) === normalizeClassId(sub.classId))
+        .map((s) => ({ id: s.id, name: s.name, classId: s.classId }));
+      const students =
+        sub.studentSnapshots && sub.studentSnapshots.length > 0
+          ? sub.studentSnapshots
+          : fallbackStudents;
+
+      const kktp = sub.kktp || 75;
+      const subjectSheets: RekapSemuaMapelSubjectSheet[] = (sub.subjects || []).map((subj) => {
+        const rows: NilaiStudentRow[] = students.map((st, idx) => {
+          const sc = subj.scores?.[st.id] || {};
+          const avg = calculateStudentAverageScore(sc, subj.numChapters || 4);
+          const formatifScores: (number | string)[] = [];
+          for (let i = 0; i < (subj.numChapters || 4); i++) {
+            formatifScores.push(sc.formatif?.[i] ?? '');
+          }
+          return {
+            no: idx + 1,
+            nama: st.name,
+            formatifScores,
+            sts: sc.sts ?? '',
+            sas: sc.sas ?? '',
+            nilaiRataRata: avg,
+          };
+        });
+        return {
+          subjectName: subj.subjectName,
+          numChapters: subj.numChapters || 4,
+          kktp: subj.kktp || kktp,
+          students: rows,
+        };
+      });
+
+      const recapRows: RekapSemuaMapelStudentRow[] = students.map((st, idx) => {
+        const subjectAverages: Record<string, number | ''> = {};
+        const validAvgs: number[] = [];
+        let passedCount = 0;
+        let failedCount = 0;
+        let incompleteCount = 0;
+        const failedNotes: string[] = [];
+
+        (sub.subjects || []).forEach((subj) => {
+          const avg = calculateStudentAverageScore(subj.scores?.[st.id], subj.numChapters || 4);
+          subjectAverages[subj.subjectName] = avg;
+          const status = evaluatePassStatus(avg, subj.kktp || kktp);
+          if (avg !== '') {
+            validAvgs.push(Number(avg));
+            if (status === 'lulus') passedCount++;
+            else if (status === 'belum_lulus') {
+              failedCount++;
+              failedNotes.push(`${subj.subjectName} (${avg})`);
+            }
+          } else {
+            incompleteCount++;
+          }
+        });
+
+        let statusLabel: RekapSemuaMapelStudentRow['statusLabel'] = 'BELUM LENGKAP';
+        if ((sub.subjects || []).length > 0) {
+          if (failedCount > 0) statusLabel = 'BELUM LULUS';
+          else if (incompleteCount === 0 && passedCount === (sub.subjects || []).length) {
+            statusLabel = 'LULUS';
+          }
+        }
+
+        const overallAverage =
+          validAvgs.length > 0
+            ? Math.round((validAvgs.reduce((a, b) => a + b, 0) / validAvgs.length) * 10) / 10
+            : '';
+
+        return {
+          no: idx + 1,
+          nama: st.name,
+          subjectAverages,
+          overallAverage,
+          passedCount,
+          failedCount,
+          statusLabel,
+          failedSubjectsNote: failedNotes.join(', '),
+        };
+      });
+
+      const isHomeroomRole = /WALI\s*KELAS|GURU\s*KELAS/i.test(sub.teacherRoleTitle || '');
+
+      exportDaftarNilaiRekapSemuaMapelToExcel({
+        schoolName: 'SDIT AL FIKRI',
+        npsn: '102280302038 / 20614083',
+        classLevel: sub.classId,
+        semester: sub.semester,
+        schoolYear: sub.schoolYear,
+        kktp,
+        dateStr: new Date(sub.submittedAt || sub.updatedAt).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        }),
+        headmasterName: sub.headmasterName || 'H. M. HALIM MUSTOMI, S.Pd.',
+        teacherName: sub.teacherName || 'Guru Pengampu',
+        teacherRoleLabel: isHomeroomRole ? 'GURU KELAS' : 'GURU MATA PELAJARAN',
+        subjects: subjectSheets,
+        recapRows,
+      });
+
+      setActionSuccessMsg(`File Excel Daftar Nilai ${sub.className} berhasil diunduh.`);
+      setTimeout(() => setActionSuccessMsg(null), 3000);
+    } catch (err) {
+      console.error('Failed to export grade submission Excel:', err);
+      setActionWarningMsg('Gagal mengunduh file Excel Daftar Nilai.');
+      setTimeout(() => setActionWarningMsg(null), 4000);
+    }
+  };
+
   const handleDownloadDoc = (doc: UnifiedDocumentItem) => {
     if (doc.sourceType === 'analisis' && doc.rawAnalysis) {
       void handleDownloadAnalysis(doc.rawAnalysis);
     } else if (doc.sourceType === 'absensi' && doc.rawAttendance) {
       void handleDownloadAttendance(doc.rawAttendance);
+    } else if (doc.sourceType === 'nilai' && doc.rawGrade) {
+      handleDownloadGradeSubmission(doc.rawGrade);
     }
   };
 
@@ -493,8 +665,10 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
     try {
       if (doc.sourceType === 'analisis') {
         await deleteAnalysisSubmission(doc.id);
-      } else {
+      } else if (doc.sourceType === 'absensi') {
         await deleteAttendanceSubmission(doc.id);
+      } else if (doc.sourceType === 'nilai') {
+        await deleteGradeSubmission(doc.id);
       }
       setActionSuccessMsg('Dokumen berhasil dihapus dari antrean.');
       setTimeout(() => setActionSuccessMsg(null), 2500);
@@ -824,6 +998,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
               <option value="all">Semua Jenis Dokumen</option>
               <option value="analisis">Analisis Nilai Saja</option>
               <option value="absensi">Rekap Absensi Saja</option>
+              <option value="nilai">Daftar Nilai Saja</option>
             </select>
           </div>
 
@@ -900,6 +1075,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                   paginatedDocuments.map((doc, idx) => {
                     const rowNumber = (currentPage - 1) * ITEMS_PER_PAGE + idx + 1;
                     const isAttendance = doc.sourceType === 'absensi';
+                    const isGradeBook = doc.sourceType === 'nilai';
 
                     return (
                       <tr
@@ -916,13 +1092,19 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                         {/* Dokumen: Icon + Title + Subtitle */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
-                            <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-xs ${
-                              isAttendance
-                                ? 'bg-rose-50 border-rose-200 text-rose-500'
-                                : 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                            }`}>
+                            <div
+                              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-xs ${
+                                isAttendance
+                                  ? 'bg-rose-50 border-rose-200 text-rose-500'
+                                  : isGradeBook
+                                  ? 'bg-sky-50 border-sky-200 text-sky-600'
+                                  : 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                              }`}
+                            >
                               {isAttendance ? (
                                 <FileText className="w-4 h-4 stroke-[2]" />
+                              ) : isGradeBook ? (
+                                <BookOpen className="w-4 h-4 stroke-[2]" />
                               ) : (
                                 <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
                               )}
@@ -934,6 +1116,11 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                               <p className="text-[11px] text-slate-500 font-medium truncate">
                                 {doc.subtitle}
                               </p>
+                              {isGradeBook && doc.rawGrade?.teacherNote && (
+                                <p className="text-[10px] text-sky-700 font-medium truncate mt-0.5">
+                                  Catatan: {doc.rawGrade.teacherNote}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </td>

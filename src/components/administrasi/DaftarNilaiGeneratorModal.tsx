@@ -18,6 +18,12 @@ import {
   CheckCircle2,
   Trash2,
   AlertTriangle,
+  ListChecks,
+  BarChart3,
+  Send,
+  Lock,
+  Plus,
+  RefreshCw,
 } from 'lucide-react';
 import {
   getStoredStudentsLocal,
@@ -28,11 +34,16 @@ import { getActiveTeacherSession } from '../../services/teacherStorage';
 import { DEFAULT_CLASS_TEACHERS } from '../../types/raporSts';
 import {
   exportDaftarNilaiToExcel,
+  exportDaftarNilaiRekapSemuaMapelToExcel,
   type NilaiStudentRow,
+  type RekapSemuaMapelSubjectSheet,
+  type RekapSemuaMapelStudentRow,
 } from '../../services/administrasiExcelService';
 import {
   DEFAULT_DAFTAR_NILAI_SUBJECTS,
+  DEFAULT_KKTP,
   normalizeClassId,
+  normalizeSubjectKey,
   buildDaftarNilaiDraftId,
   sanitizeScoreInput,
   calculateStudentAverageScore,
@@ -45,9 +56,25 @@ import {
   deleteDaftarNilaiDraft,
   getLastDaftarNilaiContext,
   saveLastDaftarNilaiContext,
+  resolveTeacherScopeKey,
+  isHomeroomTeacherForClass,
+  buildTargetPlanId,
+  getTargetSubjectPlan,
+  saveTargetSubjectPlan,
+  getFilledSubjectsInClass,
+  evaluatePassStatus,
+  buildClassMultiSubjectRecap,
   type StudentScoreData,
   type DaftarNilaiDraft,
 } from '../../services/administrasi/daftarNilaiStorageService';
+import {
+  buildGradeSubmissionId,
+  sendGradeSubmission,
+  subscribeToGradeSubmissions,
+  extractExternalSubjectDraftsForClass,
+  type GradeSubmissionItem,
+  type GradeSubmissionSubjectSnapshot,
+} from '../../services/gradeSubmissionService';
 import {
   DaftarNilaiImportModal,
   type DaftarNilaiImportPayload,
@@ -59,7 +86,7 @@ interface DaftarNilaiGeneratorModalProps {
   studentsList: Student[];
 }
 
-type ViewMode = 'cards' | 'column' | 'table';
+type ViewMode = 'cards' | 'column' | 'table' | 'recap';
 type CardFilter = 'all' | 'incomplete' | 'complete';
 
 const SCHOOL_YEAR_OPTIONS = ['2024-2025', '2025-2026', '2026-2027', '2027-2028'];
@@ -164,22 +191,48 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const [schoolYear, setSchoolYear] = useState(initialCtx?.schoolYear || '2026-2027');
   const [numChapters, setNumChapters] = useState<number>(4);
   const [headmasterName, setHeadmasterName] = useState('H. M. HALIM MUSTOMI, S.Pd.');
+  const activeTeacherSession = useMemo(() => getActiveTeacherSession(), [isOpen]);
 
-  const resolveDefaultTeacherForClass = useCallback((cls: string): string => {
-    const norm = normalizeClassId(cls);
-    const activeTeacher = getActiveTeacherSession();
-    if (activeTeacher?.name && norm && activeTeacher.roleTitle?.toUpperCase().includes(norm)) {
-      return activeTeacher.name;
-    }
-    return DEFAULT_CLASS_TEACHERS[norm]?.name || activeTeacher?.name || 'GURU KELAS';
-  }, []);
+  const resolveDefaultTeacherForClass = useCallback(
+    (cls: string): string => {
+      const norm = normalizeClassId(cls);
+      const activeTeacher = activeTeacherSession || getActiveTeacherSession();
+      if (activeTeacher?.name) {
+        return activeTeacher.name;
+      }
+      return DEFAULT_CLASS_TEACHERS[norm]?.name || 'GURU KELAS';
+    },
+    [activeTeacherSession]
+  );
 
   const [teacherName, setTeacherName] = useState(() =>
     resolveDefaultTeacherForClass(initialCtx?.classId || '2C')
   );
 
+  const isHomeroom = useMemo(
+    () => isHomeroomTeacherForClass(activeTeacherSession, selectedClass),
+    [activeTeacherSession, selectedClass]
+  );
+  const teacherScopeKey = useMemo(
+    () => resolveTeacherScopeKey(activeTeacherSession, teacherName),
+    [activeTeacherSession, teacherName]
+  );
+  const teacherRoleLabel = useMemo(() => {
+    if (selectedClass === 'Semua Kelas') return 'GURU PENGAMPU';
+    return isHomeroom ? 'GURU KELAS' : 'GURU MATA PELAJARAN';
+  }, [isHomeroom, selectedClass]);
+
   // Scores map: { studentId -> StudentScoreData }
   const [scores, setScores] = useState<Record<string, StudentScoreData>>({});
+
+  // Target subjects checklist & KKTP state (persisted per TP + Semester + Class + Teacher)
+  const [kktp, setKktp] = useState<number>(DEFAULT_KKTP);
+  const [targetSubjects, setTargetSubjects] = useState<string[]>(() => [
+    initialCtx?.subjectName || 'Pendidikan Pancasila',
+  ]);
+  const [customTargetInput, setCustomTargetInput] = useState('');
+  const [includeExternalSync, setIncludeExternalSync] = useState<boolean>(true);
+  const [gradeSubmissions, setGradeSubmissions] = useState<GradeSubmissionItem[]>([]);
 
   // UI View & Navigation state
   const [viewMode, setViewMode] = useState<ViewMode>(() =>
@@ -194,15 +247,30 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const [savedDrafts, setSavedDrafts] = useState<DaftarNilaiDraft[]>(() => getAllDaftarNilaiDrafts());
   const [saveNotice, setSaveNotice] = useState<string>('');
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [isDraftsModalOpen, setIsDraftsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
+  const [isSendModalOpen, setIsSendModalOpen] = useState(false);
+  const [teacherNote, setTeacherNote] = useState('');
+  const [isSendingToAdmin, setIsSendingToAdmin] = useState(false);
 
   // Prevent auto-save immediately while hydrating a newly switched context
   const isHydratingRef = useRef(false);
+  const isTargetHydratingRef = useRef(false);
   const skipNextTeacherResetRef = useRef(false);
   const columnInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const tableInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  // Subscribe to grade submissions (sync status + external teacher mapel drafts)
+  useEffect(() => {
+    if (!isOpen) return;
+    const unsub = subscribeToGradeSubmissions((items) => {
+      setGradeSubmissions(items);
+    });
+    return () => unsub();
+  }, [isOpen]);
 
   const availableClasses = useMemo(() => {
     const standard = [
@@ -238,7 +306,71 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     [schoolYear, semester, selectedClass, subjectName]
   );
 
-  // Hydrate context when (schoolYear, semester, selectedClass, subjectName) changes
+  // Hydrate Target Subject Plan & KKTP per (schoolYear, semester, selectedClass, teacherScopeKey)
+  useEffect(() => {
+    if (!isOpen) return;
+    isTargetHydratingRef.current = true;
+
+    const existingPlan = getTargetSubjectPlan({
+      schoolYear,
+      semester,
+      classId: selectedClass,
+      teacherKey: teacherScopeKey,
+    });
+
+    if (existingPlan) {
+      setTargetSubjects(
+        existingPlan.targetSubjects.length > 0 ? existingPlan.targetSubjects : [subjectName]
+      );
+      setKktp(
+        typeof existingPlan.kktp === 'number' && existingPlan.kktp > 0
+          ? existingPlan.kktp
+          : DEFAULT_KKTP
+      );
+    } else {
+      const filled = getFilledSubjectsInClass({
+        schoolYear,
+        semester,
+        classId: selectedClass,
+      });
+      if (isHomeroom && filled.length > 0) {
+        const merged = Array.from(new Set([...filled, subjectName].filter(Boolean)));
+        setTargetSubjects(merged);
+      } else {
+        setTargetSubjects([subjectName].filter(Boolean));
+      }
+      setKktp(DEFAULT_KKTP);
+    }
+
+    const timer = window.setTimeout(() => {
+      isTargetHydratingRef.current = false;
+    }, 60);
+
+    return () => window.clearTimeout(timer);
+  }, [isOpen, schoolYear, semester, selectedClass, teacherScopeKey, isHomeroom]);
+
+  // Persist Target Subject Plan & KKTP changes
+  useEffect(() => {
+    if (!isOpen || isTargetHydratingRef.current) return;
+    const planId = buildTargetPlanId({
+      schoolYear,
+      semester,
+      classId: selectedClass,
+      teacherKey: teacherScopeKey,
+    });
+    saveTargetSubjectPlan({
+      id: planId,
+      schoolYear,
+      semester,
+      classId: selectedClass,
+      teacherKey: teacherScopeKey,
+      targetSubjects,
+      kktp: Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [isOpen, schoolYear, semester, selectedClass, teacherScopeKey, targetSubjects, kktp]);
+
+  // Hydrate draft context when (schoolYear, semester, selectedClass, subjectName) changes
   useEffect(() => {
     if (!isOpen) return;
     isHydratingRef.current = true;
@@ -255,7 +387,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       setScores(existing.scores || {});
       setNumChapters(existing.numChapters || 4);
       setHeadmasterName(existing.headmasterName || 'H. M. HALIM MUSTOMI, S.Pd.');
-      setTeacherName(existing.teacherName || resolveDefaultTeacherForClass(selectedClass));
+      if (activeTeacherSession?.name) {
+        setTeacherName(activeTeacherSession.name);
+      } else {
+        setTeacherName(existing.teacherName || resolveDefaultTeacherForClass(selectedClass));
+      }
       const d = new Date(existing.updatedAt);
       const timeStr = !isNaN(d.getTime())
         ? d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
@@ -275,7 +411,16 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     }, 50);
 
     return () => window.clearTimeout(timer);
-  }, [isOpen, currentDraftId, schoolYear, semester, selectedClass, subjectName, resolveDefaultTeacherForClass]);
+  }, [
+    isOpen,
+    currentDraftId,
+    schoolYear,
+    semester,
+    selectedClass,
+    subjectName,
+    activeTeacherSession,
+    resolveDefaultTeacherForClass,
+  ]);
 
   // Keep activeColumnKey valid when numChapters shrinks
   useEffect(() => {
@@ -303,6 +448,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         classId: selectedClass,
         subjectName: subjectName.trim() || 'Mata Pelajaran',
         numChapters,
+        kktp,
         headmasterName,
         teacherName,
         scores,
@@ -322,6 +468,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     selectedClass,
     subjectName,
     numChapters,
+    kktp,
     headmasterName,
     teacherName,
     scores,
@@ -335,6 +482,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       classId: selectedClass,
       subjectName: subjectName.trim() || 'Mata Pelajaran',
       numChapters,
+      kktp,
       headmasterName,
       teacherName,
       scores,
@@ -348,9 +496,15 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
   useEffect(() => {
     if (!statusBanner) return;
-    const t = window.setTimeout(() => setStatusBanner(null), 4000);
+    const t = window.setTimeout(() => setStatusBanner(null), 4500);
     return () => window.clearTimeout(t);
   }, [statusBanner]);
+
+  useEffect(() => {
+    if (!errorBanner) return;
+    const t = window.setTimeout(() => setErrorBanner(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [errorBanner]);
 
   const handleFormatifChange = (studentId: string, chapIdx: number, rawVal: string) => {
     const parsed = sanitizeScoreInput(rawVal);
@@ -413,6 +567,123 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     [scores, numChapters, filteredStudents]
   );
 
+  // External teacher submissions for the same class/semester/TP (so Walas can merge Guru Mapel scores)
+  const externalDraftsMap = useMemo(() => {
+    if (!isHomeroom || !includeExternalSync || selectedClass === 'Semua Kelas') return undefined;
+    return extractExternalSubjectDraftsForClass({
+      submissions: gradeSubmissions,
+      classId: selectedClass,
+      semester,
+      schoolYear,
+      currentTeacherName: teacherName,
+      currentTeacherKey: teacherScopeKey,
+    });
+  }, [
+    isHomeroom,
+    includeExternalSync,
+    gradeSubmissions,
+    selectedClass,
+    semester,
+    schoolYear,
+    teacherName,
+    teacherScopeKey,
+  ]);
+
+  const externalSyncCount = useMemo(
+    () => (externalDraftsMap ? Object.keys(externalDraftsMap).length : 0),
+    [externalDraftsMap]
+  );
+
+  // Live Multi-Subject Recap across all checked target subjects
+  const classRecap = useMemo(
+    () =>
+      buildClassMultiSubjectRecap({
+        schoolYear,
+        semester,
+        classId: selectedClass,
+        targetSubjects,
+        kktp: Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP,
+        students: filteredStudents,
+        liveOverride: {
+          subjectName,
+          numChapters,
+          scores,
+        },
+        externalDraftsMap,
+      }),
+    [
+      schoolYear,
+      semester,
+      selectedClass,
+      targetSubjects,
+      kktp,
+      filteredStudents,
+      subjectName,
+      numChapters,
+      scores,
+      externalDraftsMap,
+      savedDrafts,
+    ]
+  );
+
+  const filledSubjectsInClass = useMemo(
+    () => getFilledSubjectsInClass({ schoolYear, semester, classId: selectedClass }),
+    [schoolYear, semester, selectedClass, savedDrafts, scores]
+  );
+
+  const currentSubmissionId = useMemo(
+    () =>
+      buildGradeSubmissionId({
+        schoolYear,
+        semester,
+        classId: selectedClass,
+        teacherKey: teacherScopeKey,
+      }),
+    [schoolYear, semester, selectedClass, teacherScopeKey]
+  );
+
+  const existingGradeSubmission = useMemo(
+    () => gradeSubmissions.find((s) => s.id === currentSubmissionId) || null,
+    [gradeSubmissions, currentSubmissionId]
+  );
+
+  const canSendToPakZaki =
+    selectedClass !== 'Semua Kelas' &&
+    filteredStudents.length > 0 &&
+    classRecap.allTargetsComplete;
+
+  const isCurrentSubjectInTarget = useMemo(() => {
+    const activeKey = normalizeSubjectKey(subjectName);
+    return targetSubjects.some((s) => normalizeSubjectKey(s) === activeKey);
+  }, [targetSubjects, subjectName]);
+
+  const handleToggleTargetSubject = (subj: string) => {
+    const subjKey = normalizeSubjectKey(subj);
+    setTargetSubjects((prev) => {
+      const exists = prev.some((s) => normalizeSubjectKey(s) === subjKey);
+      if (exists) {
+        if (prev.length <= 1) return prev; // Keep at least 1 checked subject
+        return prev.filter((s) => normalizeSubjectKey(s) !== subjKey);
+      }
+      return [...prev, subj];
+    });
+  };
+
+  const handleAddCustomTargetSubject = () => {
+    const clean = customTargetInput.trim();
+    if (!clean) return;
+    const key = normalizeSubjectKey(clean);
+    if (!targetSubjects.some((s) => normalizeSubjectKey(s) === key)) {
+      setTargetSubjects((prev) => [...prev, clean]);
+    }
+    setCustomTargetInput('');
+  };
+
+  const handleSwitchSubjectDirect = (subj: string) => {
+    setSubjectName(subj);
+    setIsCustomSubject(!DEFAULT_DAFTAR_NILAI_SUBJECTS.includes(subj));
+  };
+
   // Filtered list for Cards and Per-Kolom views
   const displayedStudentsForMobile = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -429,14 +700,24 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       });
   }, [filteredStudents, searchQuery, viewMode, cardFilter, scores, numChapters]);
 
+  const filteredRecapRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return classRecap.rows;
+    return classRecap.rows.filter((r) => r.student.name.toLowerCase().includes(q));
+  }, [classRecap.rows, searchQuery]);
+
   const activeColumnFilledCount = useMemo(() => {
     let count = 0;
     filteredStudents.forEach((st) => {
-      const val = getScoreByColumnKey(st.id, activeColumnKey);
+      const val = getScoreByColumnKey(studentIdOrSafe(st.id), activeColumnKey);
       if (val !== '') count++;
     });
     return count;
   }, [filteredStudents, scores, activeColumnKey]);
+
+  function studentIdOrSafe(id: string) {
+    return id;
+  }
 
   const handleOpenSavedDraft = (draft: DaftarNilaiDraft) => {
     skipNextTeacherResetRef.current = true;
@@ -528,6 +809,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   };
 
   const handleExportExcel = () => {
+    const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
     const rows: NilaiStudentRow[] = filteredStudents.map((st, idx) => {
       const sc = scores[st.id] || {};
       const avg = calculateStudentAverageScore(sc, numChapters);
@@ -556,7 +838,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       schoolYear,
       headmasterName,
       teacherName,
+      teacherRoleLabel,
       numChapters,
+      kktp: effectiveKktp,
       dateStr: new Date().toLocaleDateString('id-ID', {
         day: 'numeric',
         month: 'long',
@@ -564,6 +848,157 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       }),
       students: rows,
     });
+  };
+
+  const handleExportAllSubjectsExcel = () => {
+    const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
+    const subjectSheets: RekapSemuaMapelSubjectSheet[] = classRecap.subjectSummaries.map((sum) => {
+      const rows: NilaiStudentRow[] = filteredStudents.map((st, idx) => {
+        const sc = sum.scores[st.id] || {};
+        const avg = calculateStudentAverageScore(sc, sum.numChapters);
+        const formatifScores: (number | string)[] = [];
+        for (let i = 0; i < sum.numChapters; i++) {
+          formatifScores.push(sc.formatif?.[i] ?? '');
+        }
+        return {
+          no: idx + 1,
+          nama: st.name,
+          formatifScores,
+          sts: sc.sts ?? '',
+          sas: sc.sas ?? '',
+          nilaiRataRata: avg,
+        };
+      });
+      return {
+        subjectName: sum.subjectName,
+        numChapters: sum.numChapters,
+        kktp: effectiveKktp,
+        students: rows,
+      };
+    });
+
+    const recapRows: RekapSemuaMapelStudentRow[] = classRecap.rows.map((row) => {
+      const subjectAverages: Record<string, number | ''> = {};
+      classRecap.targetSubjects.forEach((subj) => {
+        subjectAverages[subj] = row.subjectResults[subj]?.average ?? '';
+      });
+
+      const statusLabel =
+        row.overallStatus === 'lulus'
+          ? 'LULUS'
+          : row.overallStatus === 'belum_lulus'
+          ? 'BELUM LULUS'
+          : 'BELUM LENGKAP';
+
+      return {
+        no: row.no,
+        nama: row.student.name,
+        subjectAverages,
+        overallAverage: row.overallAverage,
+        passedCount: row.passedSubjectCount,
+        failedCount: row.failedSubjectCount,
+        statusLabel,
+        failedSubjectsNote: row.failedSubjectNames.join(', '),
+      };
+    });
+
+    exportDaftarNilaiRekapSemuaMapelToExcel({
+      schoolName: 'SDIT AL FIKRI',
+      npsn: '102280302038 / 20614083',
+      classLevel: selectedClass,
+      semester,
+      schoolYear,
+      kktp: effectiveKktp,
+      dateStr: new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+      headmasterName,
+      teacherName,
+      teacherRoleLabel,
+      subjects: subjectSheets,
+      recapRows,
+    });
+  };
+
+  const handleConfirmSendToAdmin = async () => {
+    if (!canSendToPakZaki || isSendingToAdmin) return;
+    setIsSendingToAdmin(true);
+    setErrorBanner(null);
+
+    try {
+      const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
+      const subjectsPayload: GradeSubmissionSubjectSnapshot[] = classRecap.subjectSummaries.map(
+        (sum) => {
+          const sanitizedScores: Record<string, StudentScoreData> = {};
+          filteredStudents.forEach((st) => {
+            if (sum.scores[st.id]) {
+              sanitizedScores[st.id] = sum.scores[st.id];
+            }
+          });
+          return {
+            subjectName: sum.subjectName,
+            numChapters: sum.numChapters,
+            kktp: effectiveKktp,
+            averageScore: typeof sum.classAverage === 'number' ? sum.classAverage : 0,
+            passedCount: sum.passedCount,
+            failedCount: sum.failedCount,
+            completeStudents: sum.completeStudents,
+            scores: sanitizedScores,
+            teacherName: sum.sourceLabel
+              ? sum.sourceLabel.replace(/^Sinkron:\s*/i, '')
+              : teacherName,
+          };
+        }
+      );
+
+      await sendGradeSubmission({
+        classId: selectedClass,
+        className: `Kelas ${selectedClass}`,
+        semester,
+        schoolYear,
+        teacherName: teacherName.trim() || 'Guru Pengampu',
+        teacherId: activeTeacherSession?.id,
+        teacherKey: teacherScopeKey,
+        teacherRoleTitle:
+          selectedClass === 'Semua Kelas'
+            ? 'Guru Pengampu'
+            : isHomeroom
+            ? `Wali Kelas ${selectedClass}`
+            : 'Guru Mata Pelajaran',
+        headmasterName,
+        kktp: effectiveKktp,
+        targetSubjects: classRecap.targetSubjects,
+        totalStudents: filteredStudents.length,
+        passedStudents: classRecap.totalPassedStudents,
+        failedStudents: classRecap.totalFailedStudents,
+        overallAverage:
+          typeof classRecap.classOverallAverage === 'number'
+            ? classRecap.classOverallAverage
+            : 0,
+        teacherNote: teacherNote.trim() || undefined,
+        subjects: subjectsPayload,
+        studentSnapshots: filteredStudents.map((st) => ({
+          id: st.id,
+          name: st.name,
+          classId: st.classId,
+        })),
+      });
+
+      setIsSendModalOpen(false);
+      setTeacherNote('');
+      setStatusBanner(
+        `Daftar Nilai Kelas ${selectedClass} (${classRecap.targetSubjects.length} mapel) berhasil dikirim ke Pusat Setoran Pak Zaki.`
+      );
+    } catch (err) {
+      console.error('Failed to send grade submission:', err);
+      setErrorBanner(
+        'Gagal mengirim ke server. Periksa koneksi internet Anda lalu coba kirim ulang.'
+      );
+    } finally {
+      setIsSendingToAdmin(false);
+    }
   };
 
   const handlePrint = () => {
@@ -580,6 +1015,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   };
 
   if (!isOpen) return null;
+
+  const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
 
   const formattedDateToday = new Date().toLocaleDateString('id-ID', {
     day: 'numeric',
@@ -603,11 +1040,24 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 <Calculator className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                  Daftar Nilai / Legger Kurikulum
-                </h2>
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                    Daftar Nilai / Legger Kurikulum
+                  </h2>
+                  {selectedClass !== 'Semua Kelas' && (
+                    <span
+                      className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                        isHomeroom
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-sky-50 border-sky-200 text-sky-800'
+                      }`}
+                    >
+                      {isHomeroom ? `Wali Kelas ${selectedClass}` : 'Guru Mapel Lintas Kelas'}
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-500 truncate tabular-nums">
-                  {saveNotice || 'Siap mencatat nilai'} · Kelas {selectedClass} · {filteredStudents.length} siswa
+                  {saveNotice || 'Siap mencatat nilai'} · Kelas {selectedClass} · {filteredStudents.length} siswa · KKTP {effectiveKktp}
                 </p>
               </div>
             </div>
@@ -648,6 +1098,22 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 type="button"
                 onClick={() => setStatusBanner(null)}
                 className="text-emerald-700 hover:text-emerald-900 font-bold cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+
+          {errorBanner && (
+            <div className="px-4 sm:px-6 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-900 text-xs font-medium flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{errorBanner}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setErrorBanner(null)}
+                className="text-rose-700 hover:text-rose-900 font-bold cursor-pointer"
               >
                 Tutup
               </button>
@@ -806,8 +1272,27 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </select>
                 </div>
 
+                {/* KKTP */}
+                <div className="md:col-span-2 lg:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    KKTP (Kelulusan)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={kktp}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      setKktp(Math.min(100, Math.max(1, val)));
+                    }}
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
+                  />
+                </div>
+
                 {/* Kepala Sekolah */}
-                <div className="md:col-span-3 lg:col-span-6">
+                <div className="md:col-span-2 lg:col-span-5">
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Kepala Sekolah
                   </label>
@@ -819,10 +1304,10 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   />
                 </div>
 
-                {/* Guru Kelas */}
-                <div className="md:col-span-3 lg:col-span-6">
+                {/* Wali Kelas / Guru Mata Pelajaran */}
+                <div className="md:col-span-2 lg:col-span-5">
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Guru Kelas
+                    {isHomeroom ? 'Wali Kelas / Guru Kelas' : 'Guru Mata Pelajaran'}
                   </label>
                   <input
                     type="text"
@@ -834,14 +1319,90 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               </div>
             </div>
 
+            {/* Target Mapel Checklist & Quick Progress Status Strip */}
+            <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setIsTargetModalOpen(true)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer tabular-nums"
+                >
+                  <ListChecks className="w-4 h-4" />
+                  <span>Target Mapel ({targetSubjects.length})</span>
+                </button>
+                <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                  Siap setor:{' '}
+                  <b className={classRecap.allTargetsComplete ? 'text-emerald-700' : 'text-amber-700'}>
+                    {classRecap.completedTargetsCount}/{targetSubjects.length} mapel lengkap
+                  </b>
+                </span>
+                {!isCurrentSubjectInTarget && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleTargetSubject(subjectName)}
+                    className="min-h-[30px] px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Centang &ldquo;{subjectName}&rdquo; ke Target</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {classRecap.subjectSummaries.map((sum) => {
+                  const isActive =
+                    normalizeSubjectKey(sum.subjectName) === normalizeSubjectKey(subjectName);
+                  return (
+                    <button
+                      key={sum.subjectName}
+                      type="button"
+                      onClick={() => handleSwitchSubjectDirect(sum.subjectName)}
+                      title={`${sum.subjectName} — ${sum.completeStudents}/${sum.totalStudents} siswa lengkap`}
+                      className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer tabular-nums ${
+                        isActive
+                          ? 'bg-slate-900 border-slate-900 text-white'
+                          : sum.isComplete
+                          ? 'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50'
+                          : sum.filledCells > 0
+                          ? 'bg-white border-amber-200 text-amber-800 hover:bg-amber-50'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          sum.isComplete
+                            ? 'bg-emerald-500'
+                            : sum.filledCells > 0
+                            ? 'bg-amber-500'
+                            : 'bg-slate-300'
+                        }`}
+                      />
+                      <span className="max-w-[140px] truncate">{sum.subjectName}</span>
+                      <span
+                        className={`text-[10px] font-bold ${
+                          isActive
+                            ? 'text-slate-300'
+                            : sum.isComplete
+                            ? 'text-emerald-600'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {sum.completeStudents}/{sum.totalStudents}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Mode Switcher + Secondary Action Toolbar */}
             <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 bg-white">
               {/* View Mode Switcher */}
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 overflow-x-auto max-w-full">
                 <button
                   type="button"
                   onClick={() => setViewMode('cards')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
                     viewMode === 'cards'
                       ? 'bg-white text-emerald-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -853,7 +1414,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 <button
                   type="button"
                   onClick={() => setViewMode('column')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
                     viewMode === 'column'
                       ? 'bg-white text-emerald-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -865,7 +1426,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
                     viewMode === 'table'
                       ? 'bg-white text-emerald-700 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -873,6 +1434,18 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 >
                   <Table2 className="w-3.5 h-3.5" />
                   <span>Tabel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('recap')}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                    viewMode === 'recap'
+                      ? 'bg-white text-emerald-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>Rekap Mapel</span>
                 </button>
               </div>
 
@@ -979,6 +1552,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           const sc = scores[student.id] || {};
                           const avg = calculateStudentAverageScore(sc, numChapters);
                           const stProgress = countStudentFilledFields(sc, numChapters);
+                          const passStatus = evaluatePassStatus(avg, effectiveKktp);
 
                           return (
                             <div
@@ -1000,17 +1574,34 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                   </p>
                                 </div>
 
-                                <div className="text-right shrink-0">
-                                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                                    Rata-Rata
-                                  </span>
-                                  <span
-                                    className={`text-base font-extrabold tabular-nums ${
-                                      avg !== '' ? 'text-emerald-700' : 'text-slate-300'
-                                    }`}
-                                  >
-                                    {avg !== '' ? avg : '-'}
-                                  </span>
+                                <div className="text-right shrink-0 flex items-center gap-2">
+                                  {passStatus !== 'belum_lengkap' && (
+                                    <span
+                                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                                        passStatus === 'lulus'
+                                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                          : 'bg-rose-50 border-rose-200 text-rose-700'
+                                      }`}
+                                    >
+                                      {passStatus === 'lulus' ? 'Tuntas' : 'Belum Tuntas'}
+                                    </span>
+                                  )}
+                                  <div>
+                                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                                      Rata-Rata
+                                    </span>
+                                    <span
+                                      className={`text-base font-extrabold tabular-nums ${
+                                        passStatus === 'belum_lulus'
+                                          ? 'text-rose-700'
+                                          : avg !== ''
+                                          ? 'text-emerald-700'
+                                          : 'text-slate-300'
+                                      }`}
+                                    >
+                                      {avg !== '' ? avg : '-'}
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
 
@@ -1116,6 +1707,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       {displayedStudentsForMobile.map(({ student, no }, listIdx) => {
                         const val = getScoreByColumnKey(student.id, activeColumnKey);
                         const avg = calculateStudentAverageScore(scores[student.id], numChapters);
+                        const passStatus = evaluatePassStatus(avg, effectiveKktp);
                         return (
                           <div
                             key={student.id}
@@ -1128,8 +1720,19 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                 </span>
                                 {student.name}
                               </p>
-                              <p className="text-[11px] text-slate-500 tabular-nums">
-                                Rata-rata keseluruhan: <b className="text-slate-800">{avg !== '' ? avg : '-'}</b>
+                              <p className="text-[11px] text-slate-500 tabular-nums flex items-center gap-1.5 flex-wrap">
+                                <span>
+                                  Rata-rata: <b className="text-slate-800">{avg !== '' ? avg : '-'}</b>
+                                </span>
+                                {passStatus !== 'belum_lengkap' && (
+                                  <span
+                                    className={`font-bold ${
+                                      passStatus === 'lulus' ? 'text-emerald-700' : 'text-rose-700'
+                                    }`}
+                                  >
+                                    · {passStatus === 'lulus' ? 'Tuntas' : 'Belum Tuntas'}
+                                  </span>
+                                )}
                               </p>
                             </div>
 
@@ -1206,16 +1809,16 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           <span className="font-bold text-slate-900 tabular-nums">{schoolYear}</span>
                         </div>
                         <div className="grid grid-cols-[148px_10px_1fr] items-baseline">
-                          <span className="font-semibold text-slate-600">KECAMATAN / KAB.</span>
+                          <span className="font-semibold text-slate-600">KKTP KETUNTASAN</span>
                           <span className="font-semibold text-slate-400">:</span>
-                          <span className="font-bold text-slate-900">TIGARAKSA / TANGERANG</span>
+                          <span className="font-bold text-emerald-800 tabular-nums">{effectiveKktp}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Sticky Scrollable Spreadsheet Table with Constrained Name Column */}
                     <div className="overflow-x-auto border border-slate-300 rounded-xl">
-                      <table className="w-full min-w-[740px] table-fixed border-collapse text-xs">
+                      <table className="w-full min-w-[820px] table-fixed border-collapse text-xs">
                         <colgroup>
                           <col className="w-10" />
                           <col className="w-[210px]" />
@@ -1225,6 +1828,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           <col />
                           <col />
                           <col className="w-24" />
+                          <col className="w-28" />
                         </colgroup>
                         <thead>
                           <tr className="bg-slate-100 text-slate-900 font-bold">
@@ -1254,9 +1858,15 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                             </th>
                             <th
                               rowSpan={2}
-                              className="border-b border-slate-300 px-2 py-2 text-center bg-sky-100/90 text-sky-950"
+                              className="border-b border-r border-slate-300 px-2 py-2 text-center bg-sky-100/90 text-sky-950"
                             >
                               RATA-RATA
+                            </th>
+                            <th
+                              rowSpan={2}
+                              className="border-b border-slate-300 px-2 py-2 text-center bg-slate-100 text-slate-800"
+                            >
+                              STATUS
                             </th>
                           </tr>
 
@@ -1281,6 +1891,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           {filteredStudents.map((st, idx) => {
                             const sc = scores[st.id] || {};
                             const avg = calculateStudentAverageScore(sc, numChapters);
+                            const passStatus = evaluatePassStatus(avg, effectiveKktp);
 
                             const moveVertical = (colKey: string, delta: number) => {
                               const nextKey = `${idx + delta}:${colKey}`;
@@ -1367,8 +1978,28 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                   />
                                 </td>
 
-                                <td className="text-center font-extrabold text-sky-900 bg-sky-50/70 py-1.5 px-2 tabular-nums">
+                                <td
+                                  className={`border-r border-slate-200 text-center font-extrabold py-1.5 px-2 tabular-nums ${
+                                    passStatus === 'belum_lulus'
+                                      ? 'text-rose-700 bg-rose-50/70'
+                                      : 'text-sky-900 bg-sky-50/70'
+                                  }`}
+                                >
                                   {avg !== '' ? avg : '-'}
+                                </td>
+
+                                <td className="text-center py-1.5 px-2">
+                                  {passStatus === 'lulus' ? (
+                                    <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                                      Tuntas
+                                    </span>
+                                  ) : passStatus === 'belum_lulus' ? (
+                                    <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">
+                                      Belum Tuntas
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400 text-[11px]">-</span>
+                                  )}
                                 </td>
                               </tr>
                             );
@@ -1387,10 +2018,282 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       </div>
                       <div>
                         <p>TIGARAKSA, {formattedDateToday}</p>
-                        <p className="font-bold">GURU KELAS</p>
+                        <p className="font-bold">{teacherRoleLabel}</p>
                         <div className="h-14" />
                         <p className="font-bold underline">{teacherName}</p>
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* VIEW 4: REKAP SEMUA MAPEL & KELULUSAN */}
+                {viewMode === 'recap' && (
+                  <div className="space-y-4">
+                    {/* External Teacher Sync Info Banner (for Wali Kelas) */}
+                    {isHomeroom && externalSyncCount > 0 && (
+                      <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="text-sky-900">
+                          <p className="font-bold">
+                            Tersedia {externalSyncCount} nilai kiriman guru mata pelajaran untuk Kelas {selectedClass}
+                          </p>
+                          <p className="text-sky-700 mt-0.5">
+                            Nilai dari guru mapel lintas kelas otomatis digabung ke tabel rekap kelulusan ini.
+                          </p>
+                        </div>
+                        <label className="inline-flex items-center gap-2 font-semibold text-sky-900 shrink-0 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={includeExternalSync}
+                            onChange={(e) => setIncludeExternalSync(e.target.checked)}
+                            className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                          />
+                          <span>Sertakan di Rekap</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* KPI Cards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+                        <p className="text-[11px] font-semibold text-slate-500">Mapel Target Lengkap</p>
+                        <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+                          {classRecap.completedTargetsCount}/{targetSubjects.length}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-emerald-200 rounded-2xl p-3.5">
+                        <p className="text-[11px] font-semibold text-emerald-700">Siswa Lulus Semua Mapel</p>
+                        <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
+                          {classRecap.totalPassedStudents}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-rose-200 rounded-2xl p-3.5">
+                        <p className="text-[11px] font-semibold text-rose-700">Perlu Remedial (&lt; {effectiveKktp})</p>
+                        <p className="text-xl sm:text-2xl font-extrabold text-rose-700 mt-1 tabular-nums">
+                          {classRecap.totalFailedStudents}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
+                        <p className="text-[11px] font-semibold text-slate-500">Rata-Rata Kelas</p>
+                        <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+                          {classRecap.classOverallAverage !== '' ? classRecap.classOverallAverage : '-'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Recap Toolbar */}
+                    <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="relative flex-1">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Cari nama siswa di rekap..."
+                          className="w-full min-h-[40px] pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-xs font-medium text-slate-900 outline-none"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setIsTargetModalOpen(true)}
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ListChecks className="w-4 h-4 text-emerald-700" />
+                          <span>Atur Target Mapel</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleExportAllSubjectsExcel}
+                          className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>Download Rekap Semua Mapel (.xlsx)</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Desktop Matrix Table */}
+                    <div className="hidden md:block bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-xs">
+                          <thead>
+                            <tr className="bg-slate-100 text-slate-900 font-bold border-b border-slate-300">
+                              <th className="sticky left-0 z-20 bg-slate-100 border-r border-slate-300 px-2.5 py-2.5 w-10 text-center">
+                                NO
+                              </th>
+                              <th className="sticky left-10 z-20 bg-slate-100 border-r border-slate-300 px-3 py-2.5 w-[200px] min-w-[200px] max-w-[200px] text-left shadow-[2px_0_4px_-2px_rgba(15,23,42,0.12)]">
+                                NAMA PESERTA DIDIK
+                              </th>
+                              {classRecap.subjectSummaries.map((sum) => (
+                                <th
+                                  key={sum.subjectName}
+                                  className="border-r border-slate-200 px-2.5 py-2 min-w-[110px] text-center align-top"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSwitchSubjectDirect(sum.subjectName)}
+                                    className="hover:text-emerald-700 font-bold text-[11px] leading-tight block w-full cursor-pointer"
+                                    title="Klik untuk mengisi nilai mapel ini"
+                                  >
+                                    {sum.subjectName}
+                                  </button>
+                                  <span className="block text-[10px] font-normal text-slate-500 mt-0.5 tabular-nums">
+                                    {sum.completeStudents}/{sum.totalStudents} lengkap
+                                  </span>
+                                </th>
+                              ))}
+                              <th className="border-r border-slate-200 px-2.5 py-2.5 w-20 text-center bg-sky-50 text-sky-950">
+                                RATA-RATA
+                              </th>
+                              <th className="border-r border-slate-200 px-2.5 py-2.5 w-28 text-center">
+                                KELULUSAN
+                              </th>
+                              <th className="px-3 py-2.5 min-w-[170px] text-left">
+                                MAPEL BELUM TUNTAS
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {filteredRecapRows.map((row) => (
+                              <tr key={row.student.id} className="group hover:bg-slate-50">
+                                <td className="sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 px-2 py-2 text-center text-slate-500 tabular-nums">
+                                  {row.no}
+                                </td>
+                                <td
+                                  className="sticky left-10 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 px-3 py-2 font-semibold text-slate-900 truncate max-w-[200px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]"
+                                  title={row.student.name}
+                                >
+                                  {row.student.name}
+                                </td>
+                                {classRecap.targetSubjects.map((subj) => {
+                                  const res = row.subjectResults[subj];
+                                  const avg = res?.average ?? '';
+                                  const isFail = res?.status === 'belum_lulus';
+                                  return (
+                                    <td
+                                      key={subj}
+                                      className={`border-r border-slate-200 px-2 py-2 text-center font-bold tabular-nums ${
+                                        isFail
+                                          ? 'text-rose-700 bg-rose-50/70'
+                                          : avg !== ''
+                                          ? 'text-slate-900'
+                                          : 'text-slate-300'
+                                      }`}
+                                    >
+                                      {avg !== '' ? avg : '-'}
+                                    </td>
+                                  );
+                                })}
+                                <td className="border-r border-slate-200 px-2 py-2 text-center font-extrabold text-sky-900 bg-sky-50/60 tabular-nums">
+                                  {row.overallAverage !== '' ? row.overallAverage : '-'}
+                                </td>
+                                <td className="border-r border-slate-200 px-2 py-2 text-center">
+                                  {row.overallStatus === 'lulus' ? (
+                                    <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                                      LULUS
+                                    </span>
+                                  ) : row.overallStatus === 'belum_lulus' ? (
+                                    <span className="inline-block px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">
+                                      BELUM LULUS
+                                    </span>
+                                  ) : (
+                                    <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold">
+                                      BELUM LENGKAP
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-3 py-2 text-[11px] text-rose-700 font-medium">
+                                  {row.failedSubjectNames.length > 0
+                                    ? row.failedSubjectNames.join(', ')
+                                    : <span className="text-slate-400">-</span>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Mobile Recap Cards */}
+                    <div className="md:hidden space-y-2.5">
+                      {filteredRecapRows.map((row) => (
+                        <div
+                          key={row.student.id}
+                          className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-900 truncate">
+                                <span className="text-xs text-slate-400 tabular-nums mr-1.5">
+                                  {String(row.no).padStart(2, '0')}
+                                </span>
+                                {row.student.name}
+                              </p>
+                              <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                                Rata-rata akhir:{' '}
+                                <b className="text-slate-900">
+                                  {row.overallAverage !== '' ? row.overallAverage : '-'}
+                                </b>
+                              </p>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border shrink-0 ${
+                                row.overallStatus === 'lulus'
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                  : row.overallStatus === 'belum_lulus'
+                                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                                  : 'bg-slate-100 border-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {row.overallStatus === 'lulus'
+                                ? 'LULUS'
+                                : row.overallStatus === 'belum_lulus'
+                                ? 'BELUM LULUS'
+                                : 'BELUM LENGKAP'}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {classRecap.targetSubjects.map((subj) => {
+                              const res = row.subjectResults[subj];
+                              const avg = res?.average ?? '';
+                              const isFail = res?.status === 'belum_lulus';
+                              return (
+                                <button
+                                  key={subj}
+                                  type="button"
+                                  onClick={() => handleSwitchSubjectDirect(subj)}
+                                  className={`px-2.5 py-1.5 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer ${
+                                    isFail
+                                      ? 'bg-rose-50/70 border-rose-200 text-rose-900'
+                                      : 'bg-slate-50 border-slate-200 text-slate-800'
+                                  }`}
+                                >
+                                  <span className="text-[11px] font-medium truncate">{subj}</span>
+                                  <span
+                                    className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                                      isFail
+                                        ? 'text-rose-700'
+                                        : avg !== ''
+                                        ? 'text-emerald-700'
+                                        : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {avg !== '' ? avg : '-'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {row.failedSubjectNames.length > 0 && (
+                            <p className="text-[11px] font-semibold text-rose-700">
+                              Perlu perbaikan: {row.failedSubjectNames.join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -1399,15 +2302,33 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
           </div>
 
           {/* Modal Actions Footer */}
-          <footer className="px-4 sm:px-6 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-            <div className="text-xs text-slate-500 hidden sm:block tabular-nums">
-              {draftStats.completeStudents}/{filteredStudents.length} siswa lengkap · Otomatis tersimpan di browser
+          <footer className="px-4 sm:px-6 py-3 bg-white border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
+            <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 tabular-nums">
+              <span>
+                Target:{' '}
+                <b className="text-slate-800">
+                  {classRecap.completedTargetsCount}/{targetSubjects.length} mapel lengkap
+                </b>
+              </span>
+              {existingGradeSubmission && (
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px]">
+                  {existingGradeSubmission.status === 'telah_diprint'
+                    ? 'Sudah Dicetak Pak Zaki'
+                    : 'Sudah Terkirim ke Pak Zaki'}
+                </span>
+              )}
+              {!canSendToPakZaki && selectedClass !== 'Semua Kelas' && (
+                <span className="text-[11px] text-amber-700 font-medium">
+                  Lengkapi seluruh mapel target agar tombol Kirim ke Pak Zaki aktif.
+                </span>
+              )}
             </div>
-            <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={handlePrint}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 flex-1 sm:flex-initial cursor-pointer"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Cetak / PDF</span>
@@ -1415,10 +2336,34 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               <button
                 type="button"
                 onClick={handleExportExcel}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 flex-1 sm:flex-initial cursor-pointer"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Excel (.xlsx)</span>
+                <span>Excel Mapel Ini</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportAllSubjectsExcel}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-emerald-700" />
+                <span>Excel Rekap Semua Mapel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSendModalOpen(true)}
+                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  canSendToPakZaki
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-slate-100 border border-slate-300 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {canSendToPakZaki ? (
+                  <Send className="w-4 h-4" />
+                ) : (
+                  <Lock className="w-4 h-4 text-amber-600" />
+                )}
+                <span>Kirim ke Pak Zaki</span>
               </button>
             </div>
           </footer>
@@ -1549,6 +2494,299 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         </div>
       )}
 
+      {/* Target Subject Checklist Modal */}
+      {isTargetModalOpen && (
+        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                  Pilih Target Mata Pelajaran — Kelas {selectedClass}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Centang mapel yang Anda ampu di Kelas {selectedClass}. Hanya mapel tercentang yang dihitung pada rekap dan menjadi syarat Kirim ke Pak Zaki.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTargetModalOpen(false)}
+                aria-label="Tutup target mapel"
+                className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTargetSubjects(
+                      Array.from(new Set([...DEFAULT_DAFTAR_NILAI_SUBJECTS.slice(0, 7)]))
+                    )
+                  }
+                  className="min-h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Pilih Mapel Umum (7 Mapel)
+                </button>
+                {filledSubjectsInClass.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTargetSubjects([...filledSubjectsInClass])}
+                    className="min-h-[34px] px-3 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 cursor-pointer"
+                  >
+                    Pilih yang Sudah Diisi ({filledSubjectsInClass.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setTargetSubjects([subjectName])}
+                  className="min-h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  Hanya Mapel Aktif Saja
+                </button>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+                {Array.from(
+                  new Set([
+                    ...DEFAULT_DAFTAR_NILAI_SUBJECTS,
+                    ...targetSubjects,
+                    ...filledSubjectsInClass,
+                    subjectName,
+                  ])
+                )
+                  .filter(Boolean)
+                  .map((subj) => {
+                    const subjKey = normalizeSubjectKey(subj);
+                    const checked = targetSubjects.some((s) => normalizeSubjectKey(s) === subjKey);
+                    const isFilled = filledSubjectsInClass.some(
+                      (s) => normalizeSubjectKey(s) === subjKey
+                    );
+                    return (
+                      <label
+                        key={subj}
+                        className="px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleToggleTargetSubject(subj)}
+                            className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
+                          />
+                          <span className="text-xs font-semibold text-slate-900 truncate">
+                            {subj}
+                          </span>
+                        </div>
+                        {isFilled && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0">
+                            Sudah ada nilai
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customTargetInput}
+                  onChange={(e) => setCustomTargetInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCustomTargetSubject();
+                    }
+                  }}
+                  placeholder="Tambah nama mapel khusus lainnya..."
+                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustomTargetSubject}
+                  className="min-h-[40px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Tambah
+                </button>
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
+              <span className="text-xs text-slate-600 tabular-nums">
+                Terpilih: <b className="text-slate-900">{targetSubjects.length} mata pelajaran</b>
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsTargetModalOpen(false)}
+                className="min-h-[40px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Kirim ke Pak Zaki Modal (Blocked until 100% of checked target subjects are complete) */}
+      {isSendModalOpen && (
+        <div className="fixed inset-0 z-[82] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                    canSendToPakZaki
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : 'bg-amber-50 border-amber-200 text-amber-700'
+                  }`}
+                >
+                  {canSendToPakZaki ? <Send className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    {canSendToPakZaki
+                      ? 'Kirim Daftar Nilai ke Pak Zaki'
+                      : 'Syarat Kirim ke Pak Zaki Belum Lengkap'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Kelas {selectedClass} · Semester {semester} · TP {schoolYear}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSendModalOpen(false)}
+                className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 bg-slate-50 space-y-3.5 text-xs">
+              {selectedClass === 'Semua Kelas' ? (
+                <div className="bg-white border border-amber-200 rounded-xl p-4 text-amber-900">
+                  Silakan pilih salah satu kelas spesifik terlebih dahulu (mis. <b>Kelas 6A</b> atau{' '}
+                  <b>Kelas 5A</b>) sebelum mengirim setoran ke Pusat Setoran Pak Zaki.
+                </div>
+              ) : filteredStudents.length === 0 ? (
+                <div className="bg-white border border-amber-200 rounded-xl p-4 text-amber-900">
+                  Tidak ada daftar siswa untuk Kelas {selectedClass}.
+                </div>
+              ) : !canSendToPakZaki ? (
+                <>
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-amber-900">
+                    Nilai hanya dapat dikirim ke Pak Zaki jika seluruh kolom penilaian pada semua mapel target sudah terisi lengkap (100%).
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+                    {classRecap.subjectSummaries.map((sum) => (
+                      <div
+                        key={sum.subjectName}
+                        className="px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 truncate">{sum.subjectName}</p>
+                          <p className="text-[11px] text-slate-500 tabular-nums">
+                            {sum.isComplete
+                              ? `Lengkap (${sum.completeStudents}/${sum.totalStudents} siswa)`
+                              : `Kurang ${sum.missingStudentsCount} siswa (${sum.missingCellsCount} sel kosong)`}
+                          </p>
+                        </div>
+                        {sum.isComplete ? (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] shrink-0">
+                            Lengkap
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleSwitchSubjectDirect(sum.subjectName);
+                              setIsSendModalOpen(false);
+                              if (viewMode === 'recap') setViewMode('cards');
+                            }}
+                            className="min-h-[34px] px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] shrink-0 cursor-pointer"
+                          >
+                            Lengkapi Nilai
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="bg-white border border-emerald-200 rounded-xl p-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Pengirim / Peran</span>
+                      <span className="font-bold text-slate-900">
+                        {teacherName} ({isHomeroom ? `Wali Kelas ${selectedClass}` : 'Guru Mapel'})
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Mapel Terhitung</span>
+                      <span className="font-bold text-emerald-700 tabular-nums">
+                        {classRecap.targetSubjects.length} Mapel Lengkap
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Kelulusan (KKTP {effectiveKktp})</span>
+                      <span className="font-bold text-slate-900 tabular-nums">
+                        {classRecap.totalPassedStudents} Lulus · {classRecap.totalFailedStudents} Belum Tuntas
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Catatan untuk Pak Zaki (Opsional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={teacherNote}
+                      onChange={(e) => setTeacherNote(e.target.value)}
+                      placeholder="Contoh: Mohon dicetak 2 rangkap untuk arsip wali kelas."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-emerald-500 resize-none"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsSendModalOpen(false)}
+                className="min-h-[40px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Tutup
+              </button>
+              {canSendToPakZaki && (
+                <button
+                  type="button"
+                  disabled={isSendingToAdmin}
+                  onClick={handleConfirmSendToAdmin}
+                  className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isSendingToAdmin ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Mengirim...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Kirim Sekarang</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Excel Import Validation Modal */}
       <DaftarNilaiImportModal
         isOpen={isImportModalOpen}
@@ -1597,7 +2835,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 <div className="grid grid-cols-[110px_8px_1fr]">
                   <span>KELAS / SEMESTER</span>
                   <span>:</span>
-                  <span className="font-bold">{selectedClass} / {semester}</span>
+                  <span className="font-bold">
+                    {selectedClass} / {semester}
+                  </span>
                 </div>
               </div>
               <div className="space-y-0.5 justify-self-end w-full max-w-[280px]">
@@ -1612,9 +2852,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <span className="font-bold">{schoolYear}</span>
                 </div>
                 <div className="grid grid-cols-[120px_8px_1fr]">
-                  <span>KECAMATAN / KAB.</span>
+                  <span>KKTP KETUNTASAN</span>
                   <span>:</span>
-                  <span className="font-bold">TIGARAKSA / TANGERANG</span>
+                  <span className="font-bold">{effectiveKktp}</span>
                 </div>
               </div>
             </div>
@@ -1622,13 +2862,14 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
             <table className="w-full table-fixed border-collapse border border-slate-900 text-[10px]">
               <colgroup>
                 <col className="w-8" />
-                <col className="w-[180px]" />
+                <col className="w-[175px]" />
                 {Array.from({ length: numChapters }).map((_, i) => (
                   <col key={`p-col-f-${i}`} />
                 ))}
                 <col />
                 <col />
                 <col className="w-16" />
+                <col className="w-24" />
               </colgroup>
               <thead>
                 <tr className="bg-amber-100 text-slate-900 font-bold">
@@ -1647,6 +2888,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <th rowSpan={2} className="border border-slate-900 px-1 py-1 text-center">
                     RATA-RATA
                   </th>
+                  <th rowSpan={2} className="border border-slate-900 px-1 py-1 text-center">
+                    STATUS
+                  </th>
                 </tr>
                 <tr className="bg-slate-100 text-slate-900 font-bold">
                   {Array.from({ length: numChapters }).map((_, i) => (
@@ -1662,6 +2906,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 {filteredStudents.map((st, idx) => {
                   const sc = scores[st.id] || {};
                   const avg = calculateStudentAverageScore(sc, numChapters);
+                  const passStatus = evaluatePassStatus(avg, effectiveKktp);
                   return (
                     <tr key={`p-r-${st.id}`}>
                       <td className="border border-slate-900 text-center py-1">{idx + 1}</td>
@@ -1675,6 +2920,13 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       <td className="border border-slate-900 text-center py-1">{sc.sas ?? ''}</td>
                       <td className="border border-slate-900 text-center font-bold py-1">
                         {avg !== '' ? avg : '-'}
+                      </td>
+                      <td className="border border-slate-900 text-center font-semibold py-1">
+                        {passStatus === 'lulus'
+                          ? 'Tuntas'
+                          : passStatus === 'belum_lulus'
+                          ? 'Belum Tuntas'
+                          : '-'}
                       </td>
                     </tr>
                   );
@@ -1691,7 +2943,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               </div>
               <div>
                 <p>TIGARAKSA, {formattedDateToday}</p>
-                <p className="font-bold">GURU KELAS</p>
+                <p className="font-bold">{teacherRoleLabel}</p>
                 <div className="h-14" />
                 <p className="font-bold underline">{teacherName}</p>
               </div>

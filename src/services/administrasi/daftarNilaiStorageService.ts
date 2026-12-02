@@ -1,5 +1,7 @@
 import XLSX from 'xlsx-js-style';
 import type { Student } from '../studentStorage';
+import type { TeacherUser } from '../../types';
+import { DEFAULT_CLASS_TEACHERS } from '../../types/raporSts';
 
 export interface StudentScoreData {
   formatif?: Record<number, number | ''>;
@@ -14,10 +16,77 @@ export interface DaftarNilaiDraft {
   classId: string;
   subjectName: string;
   numChapters: number;
+  kktp?: number;
   headmasterName: string;
   teacherName: string;
   scores: Record<string, StudentScoreData>;
   updatedAt: string;
+}
+
+export interface TargetSubjectPlan {
+  id: string;
+  schoolYear: string;
+  semester: string;
+  classId: string;
+  teacherKey: string;
+  targetSubjects: string[];
+  kktp: number;
+  updatedAt: string;
+}
+
+export interface SubjectProgressSummary {
+  subjectName: string;
+  draftId: string;
+  hasDraft: boolean;
+  numChapters: number;
+  kktp: number;
+  totalStudents: number;
+  filledStudents: number;
+  completeStudents: number;
+  filledCells: number;
+  totalCells: number;
+  isComplete: boolean;
+  missingStudentsCount: number;
+  missingCellsCount: number;
+  classAverage: number | '';
+  passedCount: number;
+  failedCount: number;
+  scores: Record<string, StudentScoreData>;
+  sourceLabel?: string;
+}
+
+export type StudentSubjectPassStatus = 'lulus' | 'belum_lulus' | 'belum_lengkap';
+
+export interface StudentMultiSubjectRecapRow {
+  student: Student;
+  no: number;
+  subjectResults: Record<
+    string,
+    {
+      average: number | '';
+      status: StudentSubjectPassStatus;
+      isComplete: boolean;
+    }
+  >;
+  overallAverage: number | '';
+  passedSubjectCount: number;
+  failedSubjectCount: number;
+  incompleteSubjectCount: number;
+  failedSubjectNames: string[];
+  overallStatus: StudentSubjectPassStatus;
+}
+
+export interface ClassMultiSubjectRecap {
+  targetSubjects: string[];
+  kktp: number;
+  subjectSummaries: SubjectProgressSummary[];
+  rows: StudentMultiSubjectRecapRow[];
+  totalPassedStudents: number;
+  totalFailedStudents: number;
+  totalIncompleteStudents: number;
+  classOverallAverage: number | '';
+  allTargetsComplete: boolean;
+  completedTargetsCount: number;
 }
 
 export type ImportTargetField =
@@ -87,6 +156,8 @@ export const DEFAULT_DAFTAR_NILAI_SUBJECTS: string[] = [
 
 export const DAFTAR_NILAI_DRAFTS_STORAGE_KEY = 'sdit_daftar_nilai_drafts_v1';
 export const DAFTAR_NILAI_LAST_CONTEXT_KEY = 'sdit_daftar_nilai_last_context_v1';
+export const DAFTAR_NILAI_TARGET_PLANS_KEY = 'sdit_daftar_nilai_target_plans_v1';
+export const DEFAULT_KKTP = 75;
 
 export const normalizeClassId = (cls: string): string => {
   return (cls || '')
@@ -276,6 +347,324 @@ export const saveLastDaftarNilaiContext = (ctx: DaftarNilaiLastContext): void =>
   } catch {
     // Ignore storage errors
   }
+};
+
+/* ============================================================================
+ * TEACHER ROLE & PER-(CLASS + TEACHER) TARGET SUBJECTS CHECKLIST
+ * ========================================================================== */
+
+export const normalizeTeacherIdentity = (nameOrId: string): string => {
+  return (nameOrId || '')
+    .toLowerCase()
+    .replace(/,.*$/g, '')
+    .replace(/\b(ust\.?|ustadz|ustadzah|bu|pak|ibu|bapak|h\.?|hj\.?)\b/gi, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+};
+
+export const resolveTeacherScopeKey = (activeTeacher: TeacherUser | null, fallbackName?: string): string => {
+  if (activeTeacher?.id) return `id_${activeTeacher.id}`;
+  if (activeTeacher?.name) return `name_${normalizeTeacherIdentity(activeTeacher.name)}`;
+  if (fallbackName && fallbackName.trim() && fallbackName.trim().toUpperCase() !== 'GURU KELAS') {
+    return `name_${normalizeTeacherIdentity(fallbackName)}`;
+  }
+  return 'umum';
+};
+
+export const isHomeroomTeacherForClass = (
+  activeTeacher: TeacherUser | null,
+  classId: string
+): boolean => {
+  const normClass = normalizeClassId(classId);
+  if (!normClass || normClass === 'SEMUAKELAS') return false;
+  if (!activeTeacher) return true; // Public/unauthenticated fallback acts as class editor
+
+  const roleUpper = (activeTeacher.roleTitle || '').toUpperCase();
+  const hasExplicitOtherWalas =
+    /WALI\s*KELAS/.test(roleUpper) && !roleUpper.includes(normClass);
+  if (roleUpper.includes(normClass)) return true;
+
+  const defaultHomeroom = DEFAULT_CLASS_TEACHERS[normClass]?.name;
+  if (defaultHomeroom) {
+    const aNorm = normalizeTeacherIdentity(activeTeacher.name);
+    const dNorm = normalizeTeacherIdentity(defaultHomeroom);
+    if (aNorm && dNorm && (aNorm === dNorm || aNorm.includes(dNorm) || dNorm.includes(aNorm))) {
+      return true;
+    }
+  }
+
+  if (hasExplicitOtherWalas) return false;
+  return false;
+};
+
+export const buildTargetPlanId = (params: {
+  schoolYear: string;
+  semester: string;
+  classId: string;
+  teacherKey: string;
+}): string => {
+  const tp = (params.schoolYear || '2026-2027').trim().replace(/[^a-zA-Z0-9]/g, '-');
+  const sem = (params.semester || 'Ganjil').trim().toLowerCase();
+  const cls = normalizeClassId(params.classId) || 'UMUM';
+  const tKey = (params.teacherKey || 'umum').replace(/[^a-zA-Z0-9_]/g, '_');
+  return `${tp}__${sem}__${cls}__${tKey}`;
+};
+
+export const getAllTargetSubjectPlans = (): TargetSubjectPlan[] => {
+  try {
+    const raw = localStorage.getItem(DAFTAR_NILAI_TARGET_PLANS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export const getTargetSubjectPlan = (params: {
+  schoolYear: string;
+  semester: string;
+  classId: string;
+  teacherKey: string;
+}): TargetSubjectPlan | null => {
+  const id = buildTargetPlanId(params);
+  return getAllTargetSubjectPlans().find((p) => p.id === id) || null;
+};
+
+export const saveTargetSubjectPlan = (plan: TargetSubjectPlan): TargetSubjectPlan[] => {
+  const all = getAllTargetSubjectPlans().filter((p) => p.id !== plan.id);
+  const next = [{ ...plan, updatedAt: new Date().toISOString() }, ...all];
+  try {
+    localStorage.setItem(DAFTAR_NILAI_TARGET_PLANS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
+};
+
+export const getFilledSubjectsInClass = (params: {
+  schoolYear: string;
+  semester: string;
+  classId: string;
+}): string[] => {
+  const tp = (params.schoolYear || '2026-2027').trim().replace(/[^a-zA-Z0-9]/g, '-');
+  const sem = (params.semester || 'Ganjil').trim().toLowerCase();
+  const cls = normalizeClassId(params.classId) || 'UMUM';
+  const prefix = `${tp}__${sem}__${cls}__`;
+
+  const subjects: string[] = [];
+  const seen = new Set<string>();
+  getAllDaftarNilaiDrafts().forEach((draft) => {
+    if (draft.id.startsWith(prefix) && hasAnyScoreInMap(draft.scores || {})) {
+      const key = normalizeSubjectKey(draft.subjectName);
+      if (!seen.has(key)) {
+        seen.add(key);
+        subjects.push(draft.subjectName);
+      }
+    }
+  });
+  return subjects;
+};
+
+export const evaluatePassStatus = (
+  avg: number | '',
+  kktp: number
+): StudentSubjectPassStatus => {
+  if (avg === '') return 'belum_lengkap';
+  return Number(avg) >= kktp ? 'lulus' : 'belum_lulus';
+};
+
+export const buildClassMultiSubjectRecap = (params: {
+  schoolYear: string;
+  semester: string;
+  classId: string;
+  targetSubjects: string[];
+  kktp: number;
+  students: Student[];
+  liveOverride?: {
+    subjectName: string;
+    numChapters: number;
+    scores: Record<string, StudentScoreData>;
+  };
+  externalDraftsMap?: Record<
+    string,
+    {
+      numChapters: number;
+      scores: Record<string, StudentScoreData>;
+      teacherName?: string;
+    }
+  >;
+}): ClassMultiSubjectRecap => {
+  const allDrafts = getAllDaftarNilaiDrafts();
+  const draftsByKey = new Map<string, DaftarNilaiDraft>();
+  allDrafts.forEach((d) => draftsByKey.set(d.id, d));
+
+  const targetSubjects = Array.from(
+    new Set(params.targetSubjects.map((s) => s.trim()).filter(Boolean))
+  );
+
+  const subjectSummaries: SubjectProgressSummary[] = targetSubjects.map((subj) => {
+    const draftId = buildDaftarNilaiDraftId({
+      schoolYear: params.schoolYear,
+      semester: params.semester,
+      classId: params.classId,
+      subjectName: subj,
+    });
+    const draft = draftsByKey.get(draftId);
+    const subjKey = normalizeSubjectKey(subj);
+    const isLive =
+      params.liveOverride &&
+      normalizeSubjectKey(params.liveOverride.subjectName) === subjKey;
+    const ext = params.externalDraftsMap?.[subjKey];
+
+    let effectiveScores: Record<string, StudentScoreData> = {};
+    let numChapters = 4;
+    let sourceLabel: string | undefined;
+
+    if (isLive && params.liveOverride) {
+      effectiveScores = params.liveOverride.scores;
+      numChapters = params.liveOverride.numChapters;
+    } else if (draft && hasAnyScoreInMap(draft.scores || {})) {
+      effectiveScores = draft.scores;
+      numChapters = draft.numChapters || 4;
+    } else if (ext && hasAnyScoreInMap(ext.scores || {})) {
+      effectiveScores = ext.scores;
+      numChapters = ext.numChapters || 4;
+      sourceLabel = ext.teacherName ? `Sinkron: ${ext.teacherName}` : 'Sinkron Guru Mapel';
+    } else if (draft) {
+      effectiveScores = draft.scores || {};
+      numChapters = draft.numChapters || 4;
+    }
+
+    const stats = countDraftStats(effectiveScores, numChapters, params.students);
+    const avgs: number[] = [];
+    let passedCount = 0;
+    let failedCount = 0;
+
+    params.students.forEach((st) => {
+      const avg = calculateStudentAverageScore(effectiveScores[st.id], numChapters);
+      if (avg !== '') {
+        avgs.push(Number(avg));
+        if (Number(avg) >= params.kktp) passedCount++;
+        else failedCount++;
+      }
+    });
+
+    const isComplete =
+      params.students.length > 0 && stats.completeStudents === params.students.length;
+
+    return {
+      subjectName: subj,
+      draftId,
+      hasDraft: Boolean(draft || ext || (isLive && hasAnyScoreInMap(effectiveScores))),
+      numChapters,
+      kktp: params.kktp,
+      totalStudents: params.students.length,
+      filledStudents: stats.filledStudents,
+      completeStudents: stats.completeStudents,
+      filledCells: stats.filledCells,
+      totalCells: stats.totalCells,
+      isComplete,
+      missingStudentsCount: Math.max(0, params.students.length - stats.completeStudents),
+      missingCellsCount: Math.max(0, stats.totalCells - stats.filledCells),
+      classAverage:
+        avgs.length > 0 ? Math.round((avgs.reduce((a, b) => a + b, 0) / avgs.length) * 10) / 10 : '',
+      passedCount,
+      failedCount,
+      scores: effectiveScores,
+      sourceLabel,
+    };
+  });
+
+  const rows: StudentMultiSubjectRecapRow[] = params.students.map((st, idx) => {
+    const subjectResults: StudentMultiSubjectRecapRow['subjectResults'] = {};
+    const validAvgs: number[] = [];
+    let passedSubjectCount = 0;
+    let failedSubjectCount = 0;
+    let incompleteSubjectCount = 0;
+    const failedSubjectNames: string[] = [];
+
+    subjectSummaries.forEach((sum) => {
+      const sc = sum.scores[st.id];
+      const fieldInfo = countStudentFilledFields(sc, sum.numChapters);
+      const avg = calculateStudentAverageScore(sc, sum.numChapters);
+      const status = evaluatePassStatus(avg, params.kktp);
+
+      subjectResults[sum.subjectName] = {
+        average: avg,
+        status,
+        isComplete: fieldInfo.isComplete,
+      };
+
+      if (avg !== '') {
+        validAvgs.push(Number(avg));
+        if (status === 'lulus') passedSubjectCount++;
+        else if (status === 'belum_lulus') {
+          failedSubjectCount++;
+          failedSubjectNames.push(`${sum.subjectName} (${avg})`);
+        }
+      } else {
+        incompleteSubjectCount++;
+      }
+    });
+
+    let overallStatus: StudentSubjectPassStatus = 'belum_lengkap';
+    if (targetSubjects.length > 0) {
+      if (failedSubjectCount > 0) {
+        overallStatus = 'belum_lulus';
+      } else if (incompleteSubjectCount === 0 && passedSubjectCount === targetSubjects.length) {
+        overallStatus = 'lulus';
+      }
+    }
+
+    return {
+      student: st,
+      no: idx + 1,
+      subjectResults,
+      overallAverage:
+        validAvgs.length > 0
+          ? Math.round((validAvgs.reduce((a, b) => a + b, 0) / validAvgs.length) * 10) / 10
+          : '',
+      passedSubjectCount,
+      failedSubjectCount,
+      incompleteSubjectCount,
+      failedSubjectNames,
+      overallStatus,
+    };
+  });
+
+  let totalPassedStudents = 0;
+  let totalFailedStudents = 0;
+  let totalIncompleteStudents = 0;
+  const studentOverallAvgs: number[] = [];
+
+  rows.forEach((r) => {
+    if (r.overallAverage !== '') studentOverallAvgs.push(Number(r.overallAverage));
+    if (r.overallStatus === 'lulus') totalPassedStudents++;
+    else if (r.overallStatus === 'belum_lulus') totalFailedStudents++;
+    else totalIncompleteStudents++;
+  });
+
+  const completedTargetsCount = subjectSummaries.filter((s) => s.isComplete).length;
+
+  return {
+    targetSubjects,
+    kktp: params.kktp,
+    subjectSummaries,
+    rows,
+    totalPassedStudents,
+    totalFailedStudents,
+    totalIncompleteStudents,
+    classOverallAverage:
+      studentOverallAvgs.length > 0
+        ? Math.round(
+            (studentOverallAvgs.reduce((a, b) => a + b, 0) / studentOverallAvgs.length) * 10
+          ) / 10
+        : '',
+    allTargetsComplete:
+      targetSubjects.length > 0 && completedTargetsCount === targetSubjects.length,
+    completedTargetsCount,
+  };
 };
 
 /* ============================================================================

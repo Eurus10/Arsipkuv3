@@ -275,6 +275,52 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "subject", "classLevel", "teacherName", "examType", "schoolYear", "isCollected", "isPrinted"]
+    },
+    "GradeSubmissionItem": {
+      "title": "GradeSubmissionItem",
+      "description": "Setoran paket Daftar Nilai / Legger dari Wali Kelas atau Guru Mapel lintas kelas ke Pusat Setoran Pak Zaki",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 140 },
+        "classId": { "type": "string", "maxLength": 40 },
+        "className": { "type": "string", "maxLength": 60 },
+        "semester": { "type": "string", "maxLength": 30 },
+        "schoolYear": { "type": "string", "maxLength": 30 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "teacherId": { "type": "string", "maxLength": 80 },
+        "teacherKey": { "type": "string", "maxLength": 80 },
+        "teacherRoleTitle": { "type": "string", "maxLength": 80 },
+        "headmasterName": { "type": "string", "maxLength": 120 },
+        "kktp": { "type": "number" },
+        "targetSubjects": { "type": "array" },
+        "totalStudents": { "type": "number" },
+        "passedStudents": { "type": "number" },
+        "failedStudents": { "type": "number" },
+        "overallAverage": { "type": "number" },
+        "teacherNote": { "type": "string", "maxLength": 500 },
+        "status": {
+          "type": "string",
+          "enum": ["menunggu", "telah_diprint", "disetujui", "revisi"]
+        },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "printedAt": { "type": "string", "maxLength": 64 },
+        "subjects": { "type": "array" },
+        "studentSnapshots": { "type": "array" }
+      },
+      "required": [
+        "id",
+        "classId",
+        "className",
+        "semester",
+        "schoolYear",
+        "teacherName",
+        "teacherKey",
+        "kktp",
+        "targetSubjects",
+        "status",
+        "subjects"
+      ]
     }
   },
   "firestore": {
@@ -301,6 +347,10 @@
     "/exam_trackings/{trackingId}": {
       "schema": "ExamTrackingItem",
       "description": "Koleksi legacy tracking soal (Read-only publik, tulis khusus Admin)"
+    },
+    "/grade_submissions/{submissionId}": {
+      "schema": "GradeSubmissionItem",
+      "description": "Koleksi setoran Daftar Nilai / Legger dari guru ke Pusat Setoran Pak Zaki"
     }
   }
 }

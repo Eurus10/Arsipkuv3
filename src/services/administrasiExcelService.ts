@@ -105,8 +105,43 @@ export interface NilaiExportParams {
   dateStr?: string;
   headmasterName?: string;
   teacherName?: string;
+  teacherRoleLabel?: string;
   numChapters?: number;
+  kktp?: number;
   students: NilaiStudentRow[];
+}
+
+export interface RekapSemuaMapelSubjectSheet {
+  subjectName: string;
+  numChapters: number;
+  kktp: number;
+  students: NilaiStudentRow[];
+}
+
+export interface RekapSemuaMapelStudentRow {
+  no: number;
+  nama: string;
+  subjectAverages: Record<string, number | ''>;
+  overallAverage: number | '';
+  passedCount: number;
+  failedCount: number;
+  statusLabel: 'LULUS' | 'BELUM LULUS' | 'BELUM LENGKAP';
+  failedSubjectsNote?: string;
+}
+
+export interface RekapSemuaMapelExportParams {
+  schoolName?: string;
+  npsn?: string;
+  classLevel: string;
+  semester: string;
+  schoolYear: string;
+  kktp: number;
+  dateStr?: string;
+  headmasterName: string;
+  teacherName: string;
+  teacherRoleLabel?: string;
+  subjects: RekapSemuaMapelSubjectSheet[];
+  recapRows: RekapSemuaMapelStudentRow[];
 }
 
 export interface UsiaStudentRow {
@@ -365,8 +400,7 @@ export const exportJadwalToExcel = (params: JadwalExportParams) => {
   XLSX.writeFile(wb, `Jadwal_Pelajaran_Kelas_${classLevel}.xlsx`);
 };
 
-export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
-  const wb = XLSX.utils.book_new();
+const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
   const ws: any = {};
   const schoolName = params.schoolName || 'SDIT AL FIKRI';
   const subjectName = params.subjectName || 'Pendidikan Pancasila';
@@ -374,29 +408,23 @@ export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
   const classLevel = params.classLevel || '2C';
   const semester = params.semester || 'Ganjil';
   const schoolYear = params.schoolYear || '2026-2027';
-
-  // Determine number of chapters for Formatif
   const numChapters = params.numChapters || 4;
+  const kktp = params.kktp;
+  const includeKktpCol = typeof kktp === 'number' && kktp > 0;
+  const teacherRoleLabel = params.teacherRoleLabel || 'GURU KELAS';
 
   const setCell = (rIdx: number, cIdx: number, val: any, style?: any) => {
     const ref = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
     ws[ref] = { v: val, t: typeof val === 'number' ? 'n' : 's', s: style || {} };
   };
 
-  // Column Mapping
-  // Col 0: NO
-  // Col 1: NAMA
-  // Col 2 .. (2 + numChapters - 1): Formatif BAB 1..BAB n
-  // Col (2 + numChapters): Sumatif STS
-  // Col (3 + numChapters): Sumatif SAS
-  // Col (4 + numChapters): Nilai Rata-Rata (Akhir)
-
   const colFormatifStart = 2;
   const colSumatifStart = colFormatifStart + numChapters;
   const colSts = colSumatifStart;
   const colSas = colSts + 1;
   const colRataRata = colSas + 1;
-  const totalCols = colRataRata + 1;
+  const colKetuntasan = includeKktpCol ? colRataRata + 1 : -1;
+  const totalCols = includeKktpCol ? colKetuntasan + 1 : colRataRata + 1;
 
   const rightColIdx = Math.max(3, Math.floor(totalCols / 2));
 
@@ -406,38 +434,40 @@ export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
   setCell(3, 0, `KELAS/SEMESTER: ${classLevel} / ${semester}`);
   setCell(3, rightColIdx, `NSS/NPSN: ${npsn}`);
   setCell(4, 0, `TAHUN PELAJARAN: ${schoolYear}`);
-  setCell(4, rightColIdx, 'KECAMATAN/KABUPATEN: TIGARAKSA / TANGERANG');
+  setCell(4, rightColIdx, includeKktpCol ? `KKTP: ${kktp} | TIGARAKSA / TANGERANG` : 'KECAMATAN/KABUPATEN: TIGARAKSA / TANGERANG');
 
-  // Headers Row 6 & 7
   setCell(6, 0, 'NO', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, 0, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
 
   setCell(6, 1, 'NAMA PESERTA DIDIK', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, 1, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
 
-  // Formatif Header
   setCell(6, colFormatifStart, 'NILAI FORMATIF', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   for (let i = 0; i < numChapters; i++) {
     setCell(7, colFormatifStart + i, `BAB ${i + 1}`, { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
   }
 
-  // Sumatif Header
   setCell(6, colSumatifStart, 'NILAI SUMATIF', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, colSts, 'STS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
   setCell(7, colSas, 'SAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
 
-  // Nilai Rata-Rata Header
   setCell(6, colRataRata, 'NILAI RATA-RATA', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, colRataRata, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
 
   const merges = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
-    { s: { r: 6, c: 0 }, e: { r: 7, c: 0 } }, // NO
-    { s: { r: 6, c: 1 }, e: { r: 7, c: 1 } }, // NAMA
-    { s: { r: 6, c: colFormatifStart }, e: { r: 6, c: colFormatifStart + numChapters - 1 } }, // FORMATIF
-    { s: { r: 6, c: colSumatifStart }, e: { r: 6, c: colSas } }, // SUMATIF
-    { s: { r: 6, c: colRataRata }, e: { r: 7, c: colRataRata } }, // NILAI RATA-RATA
+    { s: { r: 6, c: 0 }, e: { r: 7, c: 0 } },
+    { s: { r: 6, c: 1 }, e: { r: 7, c: 1 } },
+    { s: { r: 6, c: colFormatifStart }, e: { r: 6, c: colFormatifStart + numChapters - 1 } },
+    { s: { r: 6, c: colSumatifStart }, e: { r: 6, c: colSas } },
+    { s: { r: 6, c: colRataRata }, e: { r: 7, c: colRataRata } },
   ];
+
+  if (includeKktpCol) {
+    setCell(6, colKetuntasan, 'STATUS', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
+    setCell(7, colKetuntasan, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
+    merges.push({ s: { r: 6, c: colKetuntasan }, e: { r: 7, c: colKetuntasan } });
+  }
 
   const startRow = 8;
   params.students.forEach((s, idx) => {
@@ -445,7 +475,6 @@ export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
     setCell(rowIdx, 0, s.no || idx + 1, { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
     setCell(rowIdx, 1, s.nama, { font: { sz: 9 }, alignment: { horizontal: 'left' }, border: BORDER_THIN });
 
-    // Formatif scores
     for (let i = 0; i < numChapters; i++) {
       const val = s.formatifScores?.[i] ?? (i === 0 ? s.bab1 : i === 1 ? s.bab2 : i === 2 ? s.bab3 : i === 3 ? s.bab4 : '');
       setCell(rowIdx, colFormatifStart + i, val ?? '', { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
@@ -453,7 +482,30 @@ export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
 
     setCell(rowIdx, colSts, s.sts ?? '', { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
     setCell(rowIdx, colSas, s.sas ?? '', { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
-    setCell(rowIdx, colRataRata, s.nilaiRataRata ?? s.jumlah ?? '', { font: { sz: 9, bold: true }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
+
+    const avgVal = s.nilaiRataRata ?? s.jumlah ?? '';
+    const isBelowKktp = includeKktpCol && avgVal !== '' && Number(avgVal) < Number(kktp);
+    setCell(rowIdx, colRataRata, avgVal, {
+      font: { sz: 9, bold: true, color: isBelowKktp ? { rgb: 'B91C1C' } : { rgb: '000000' } },
+      alignment: { horizontal: 'center' },
+      border: BORDER_THIN,
+    });
+
+    if (includeKktpCol) {
+      let statusLabel = '-';
+      if (avgVal !== '') {
+        statusLabel = Number(avgVal) >= Number(kktp) ? 'TUNTAS' : 'BELUM TUNTAS';
+      }
+      setCell(rowIdx, colKetuntasan, statusLabel, {
+        font: {
+          sz: 8,
+          bold: true,
+          color: statusLabel === 'BELUM TUNTAS' ? { rgb: 'B91C1C' } : statusLabel === 'TUNTAS' ? { rgb: '047857' } : { rgb: '64748B' },
+        },
+        alignment: { horizontal: 'center' },
+        border: BORDER_THIN,
+      });
+    }
   });
 
   const signRow = startRow + params.students.length + 3;
@@ -462,14 +514,200 @@ export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
   setCell(signRow + 4, 1, params.headmasterName || 'H. M. HALIM MUSTOMI, S.Pd.', { font: { sz: 10, bold: true, underline: true } });
 
   setCell(signRow, Math.max(3, colSts), `TIGARAKSA, ${params.dateStr || '........................'}`, { font: { sz: 10 } });
-  setCell(signRow + 1, Math.max(3, colSts), 'GURU KELAS', { font: { sz: 10, bold: true } });
+  setCell(signRow + 1, Math.max(3, colSts), teacherRoleLabel, { font: { sz: 10, bold: true } });
   setCell(signRow + 4, Math.max(3, colSts), params.teacherName || '........................................', { font: { sz: 10, bold: true, underline: true } });
 
+  const cols: any[] = [
+    { wch: 5 },
+    { wch: Math.max(26, ...params.students.map((s) => (s.nama || '').length + 4)) },
+  ];
+  for (let i = 0; i < numChapters; i++) cols.push({ wch: 8 });
+  cols.push({ wch: 8 }, { wch: 8 }, { wch: 14 });
+  if (includeKktpCol) cols.push({ wch: 15 });
+
+  ws['!cols'] = cols;
   ws['!merges'] = merges;
   ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: signRow + 6, c: totalCols - 1 } });
 
+  return ws;
+};
+
+export const exportDaftarNilaiToExcel = (params: NilaiExportParams) => {
+  const wb = XLSX.utils.book_new();
+  const ws = buildDaftarNilaiWorksheet(params);
+  const subjectName = params.subjectName || 'Pendidikan Pancasila';
+  const classLevel = params.classLevel || '2C';
+
   XLSX.utils.book_append_sheet(wb, ws, 'Daftar Nilai');
   XLSX.writeFile(wb, `Daftar_Nilai_Kelas_${classLevel}_${subjectName.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
+};
+
+const sanitizeExcelSheetName = (name: string, usedNames: Set<string>): string => {
+  let base = (name || 'Mapel')
+    .replace(/[\\/?*[\]:]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 28);
+  if (!base) base = 'Mapel';
+
+  let candidate = base;
+  let counter = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const suffix = ` (${counter})`;
+    candidate = `${base.slice(0, 31 - suffix.length)}${suffix}`;
+    counter++;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+};
+
+export const exportDaftarNilaiRekapSemuaMapelToExcel = (params: RekapSemuaMapelExportParams) => {
+  const wb = XLSX.utils.book_new();
+  const wsRekap: any = {};
+  const schoolName = params.schoolName || 'SDIT AL FIKRI';
+  const npsn = params.npsn || '102280302038 / 20614083';
+  const teacherRoleLabel = params.teacherRoleLabel || 'GURU KELAS';
+
+  const setCell = (rIdx: number, cIdx: number, val: any, style?: any) => {
+    const ref = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+    wsRekap[ref] = { v: val, t: typeof val === 'number' ? 'n' : 's', s: style || {} };
+  };
+
+  const subjCount = params.subjects.length;
+  const colSubjStart = 2;
+  const colOverallAvg = colSubjStart + subjCount;
+  const colTuntas = colOverallAvg + 1;
+  const colBelumTuntas = colTuntas + 1;
+  const colStatus = colBelumTuntas + 1;
+  const colKeterangan = colStatus + 1;
+  const totalCols = colKeterangan + 1;
+  const rightCol = Math.max(3, Math.floor(totalCols / 2));
+
+  setCell(0, 0, 'REKAPITULASI DAFTAR NILAI & KELULUSAN PESERTA DIDIK', {
+    font: { sz: 14, bold: true },
+    alignment: { horizontal: 'center' },
+  });
+  setCell(2, 0, `NAMA SEKOLAH: ${schoolName}`);
+  setCell(2, rightCol, `KELAS / SEMESTER: ${params.classLevel} / ${params.semester}`);
+  setCell(3, 0, `TAHUN PELAJARAN: ${params.schoolYear}`);
+  setCell(3, rightCol, `NSS / NPSN: ${npsn}`);
+  setCell(4, 0, `STANDAR KETUNTASAN (KKTP): ${params.kktp}`);
+  setCell(4, rightCol, `JUMLAH MAPEL DIHITUNG: ${subjCount} MAPEL`);
+
+  setCell(6, 0, 'NO', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
+  setCell(6, 1, 'NAMA PESERTA DIDIK', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
+
+  params.subjects.forEach((subj, i) => {
+    setCell(6, colSubjStart + i, subj.subjectName.toUpperCase(), {
+      font: { sz: 8, bold: true },
+      fill: FILL_YELLOW_STYLE,
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border: BORDER_THIN,
+    });
+  });
+
+  setCell(6, colOverallAvg, 'RATA-RATA AKHIR', { font: { sz: 9, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
+  setCell(6, colTuntas, 'TUNTAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
+  setCell(6, colBelumTuntas, 'BELUM TUNTAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
+  setCell(6, colStatus, 'STATUS KELULUSAN', { font: { sz: 9, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
+  setCell(6, colKeterangan, 'CATATAN MAPEL BELUM TUNTAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
+
+  const startRow = 7;
+  params.recapRows.forEach((row, idx) => {
+    const r = startRow + idx;
+    setCell(r, 0, row.no, { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
+    setCell(r, 1, row.nama, { font: { sz: 9 }, alignment: { horizontal: 'left' }, border: BORDER_THIN });
+
+    params.subjects.forEach((subj, sIdx) => {
+      const val = row.subjectAverages[subj.subjectName];
+      const below = val !== '' && Number(val) < params.kktp;
+      setCell(r, colSubjStart + sIdx, val !== '' ? val : '-', {
+        font: { sz: 9, bold: below, color: below ? { rgb: 'B91C1C' } : { rgb: '0F172A' } },
+        alignment: { horizontal: 'center' },
+        border: BORDER_THIN,
+      });
+    });
+
+    setCell(r, colOverallAvg, row.overallAverage !== '' ? row.overallAverage : '-', {
+      font: { sz: 9, bold: true },
+      alignment: { horizontal: 'center' },
+      border: BORDER_THIN,
+    });
+    setCell(r, colTuntas, row.passedCount, { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
+    setCell(r, colBelumTuntas, row.failedCount, {
+      font: { sz: 9, bold: row.failedCount > 0, color: row.failedCount > 0 ? { rgb: 'B91C1C' } : { rgb: '0F172A' } },
+      alignment: { horizontal: 'center' },
+      border: BORDER_THIN,
+    });
+    setCell(r, colStatus, row.statusLabel, {
+      font: {
+        sz: 9,
+        bold: true,
+        color:
+          row.statusLabel === 'LULUS'
+            ? { rgb: '047857' }
+            : row.statusLabel === 'BELUM LULUS'
+            ? { rgb: 'B91C1C' }
+            : { rgb: '64748B' },
+      },
+      alignment: { horizontal: 'center' },
+      border: BORDER_THIN,
+    });
+    setCell(r, colKeterangan, row.failedSubjectsNote || '-', {
+      font: { sz: 8 },
+      alignment: { horizontal: 'left', wrapText: true },
+      border: BORDER_THIN,
+    });
+  });
+
+  const signRow = startRow + params.recapRows.length + 3;
+  setCell(signRow, 1, 'MENGETAHUI,', { font: { sz: 10 } });
+  setCell(signRow + 1, 1, 'KEPALA SEKOLAH', { font: { sz: 10, bold: true } });
+  setCell(signRow + 4, 1, params.headmasterName || 'H. M. HALIM MUSTOMI, S.Pd.', { font: { sz: 10, bold: true, underline: true } });
+
+  const rightSignCol = Math.max(3, colStatus - 1);
+  setCell(signRow, rightSignCol, `TIGARAKSA, ${params.dateStr || '........................'}`, { font: { sz: 10 } });
+  setCell(signRow + 1, rightSignCol, teacherRoleLabel, { font: { sz: 10, bold: true } });
+  setCell(signRow + 4, rightSignCol, params.teacherName || '........................................', { font: { sz: 10, bold: true, underline: true } });
+
+  const colsRekap: any[] = [
+    { wch: 5 },
+    { wch: Math.max(26, ...params.recapRows.map((r) => r.nama.length + 4)) },
+  ];
+  params.subjects.forEach(() => colsRekap.push({ wch: 15 }));
+  colsRekap.push({ wch: 13 }, { wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 28 });
+
+  wsRekap['!cols'] = colsRekap;
+  wsRekap['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }];
+  wsRekap['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: signRow + 6, c: totalCols - 1 } });
+
+  const usedSheetNames = new Set<string>(['rekap kelulusan']);
+  XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap Kelulusan');
+
+  params.subjects.forEach((subj) => {
+    const wsSubj = buildDaftarNilaiWorksheet({
+      schoolName,
+      npsn,
+      subjectName: subj.subjectName,
+      classLevel: params.classLevel,
+      semester: params.semester,
+      schoolYear: params.schoolYear,
+      dateStr: params.dateStr,
+      headmasterName: params.headmasterName,
+      teacherName: params.teacherName,
+      teacherRoleLabel,
+      numChapters: subj.numChapters,
+      kktp: subj.kktp,
+      students: subj.students,
+    });
+    const tabName = sanitizeExcelSheetName(subj.subjectName, usedSheetNames);
+    XLSX.utils.book_append_sheet(wb, wsSubj, tabName);
+  });
+
+  XLSX.writeFile(
+    wb,
+    `Rekap_Semua_Mapel_Kelas_${params.classLevel}_${params.semester}_${params.schoolYear.replace(/[^a-zA-Z0-9]/g, '-')}.xlsx`
+  );
 };
 
 export const exportDataUsiaToExcel = (params: UsiaExportParams) => {
