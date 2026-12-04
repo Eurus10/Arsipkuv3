@@ -57,7 +57,6 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
     if (isOpen) {
       setTimeout(() => {
         scrollToBottom();
-        inputRef.current?.focus();
       }, 100);
     }
   }, [isOpen, messages.length]);
@@ -204,26 +203,26 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[80] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col h-[90vh] max-h-[680px] overflow-hidden font-sans text-slate-800">
+      <div className="w-full sm:max-w-xl bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl flex flex-col h-[100dvh] sm:h-[88dvh] sm:max-h-[680px] overflow-hidden font-sans text-slate-800">
         {/* ====================================================
             HEADER
             ==================================================== */}
-        <div className="px-4 py-3 sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0 shadow-xs">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-black text-slate-900 truncate">
+                <h3 className="text-sm font-bold text-slate-900 truncate">
                   {submission.subjectName}
                 </h3>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-extrabold border border-indigo-200">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200">
                   {submission.className}
                 </span>
                 <span
@@ -296,7 +295,7 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
         {/* ====================================================
             MESSAGES THREAD LIST
             ==================================================== */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 overscroll-contain bg-slate-50/50">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 space-y-3 overscroll-contain bg-slate-50/50">
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
@@ -438,7 +437,7 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
         {/* ====================================================
             INPUT FOOTER
             ==================================================== */}
-        <div className="p-3 bg-white border-t border-slate-200/80 shrink-0">
+        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200/80 shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();

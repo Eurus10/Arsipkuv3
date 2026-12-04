@@ -224,12 +224,12 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-slate-900/60 sm:items-center sm:justify-center sm:p-4 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[70] flex flex-col bg-slate-900/60 sm:items-center sm:justify-center sm:p-4 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) handleCloseWithSave();
       }}
     >
-      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-4xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden font-sans text-slate-800">
+      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-4xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden font-sans text-slate-800">
         {/* Subtle decorative background gradient */}
         <div className="hidden sm:block absolute -top-10 right-0 w-80 h-32 bg-sky-100/50 rounded-full blur-3xl pointer-events-none -z-10" />
 
@@ -243,14 +243,14 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="text-[11px] sm:text-xs uppercase tracking-wider text-sky-700 font-bold truncate">
+                <span className="text-[11px] sm:text-xs uppercase tracking-wider text-sky-700 font-semibold truncate">
                   {subject.subjectName}
                 </span>
-                <span className="text-[10px] bg-slate-200/70 text-slate-700 border border-slate-300/80 px-1.5 sm:px-2 py-0.5 rounded-full font-bold shrink-0">
+                <span className="text-[10px] bg-slate-200/70 text-slate-700 border border-slate-300/80 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold shrink-0">
                   Kelas {session.className}
                 </span>
               </div>
-              <h3 className="text-xs sm:text-base font-black text-slate-900 truncate">
+              <h3 className="text-xs sm:text-base font-bold text-slate-900 truncate">
                 Input Nilai ({completedCount}/{sortedStudents.length} Selesai)
               </h3>
             </div>
@@ -267,18 +267,18 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
         </div>
 
         {/* ====================================================
-            STUDENT SELECTOR & NAVIGATION (Single-row Compact on Mobile)
+            STUDENT SELECTOR & NAVIGATION (Full-width student name on mobile)
             ==================================================== */}
-        <div className="px-3 sm:px-6 py-2.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center font-black text-xs shrink-0 shadow-xs">
+        <div className="px-3 sm:px-6 py-2.5 bg-white border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1 w-full">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center font-bold text-xs shrink-0 shadow-xs tabular-nums">
               {currentIdx + 1}
             </div>
             <div className="min-w-0 flex-1">
               <select
                 value={currentIdx}
                 onChange={(e) => handleChangeStudentIndex(Number(e.target.value))}
-                className="w-full bg-slate-50 hover:bg-slate-100/80 border border-slate-200 focus:border-sky-500 rounded-lg text-xs sm:text-sm font-bold text-slate-800 outline-none cursor-pointer py-1 px-2 transition-all truncate"
+                className="w-full min-h-[38px] bg-slate-50 hover:bg-slate-100/80 border border-slate-200 focus:border-sky-500 rounded-xl text-sm font-semibold text-slate-900 outline-none cursor-pointer py-1.5 px-2.5 transition-all"
               >
                 {sortedStudents.map((s, idx) => {
                   const isGraded = (s.id === currentStudent?.id && isDirtyRef.current) || !!getStudentResultSafely(subject.studentResults, s);
@@ -293,30 +293,30 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
           </div>
 
           {/* Quick Nav Buttons */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 shrink-0 w-full sm:w-auto">
             <button
               type="button"
               onClick={handlePrevStudent}
               disabled={currentIdx === 0}
-              className={`min-h-[32px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-lg sm:rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
+              className={`min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
                 currentIdx === 0
                   ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
                   : 'bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer shadow-xs'
               }`}
               title="Siswa Sebelumnya"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Sebelumnya</span>
+              <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>Sebelumnya</span>
             </button>
 
             <button
               type="button"
               onClick={handleNextStudent}
-              className="min-h-[32px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-lg sm:rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-xs"
+              className="min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-xs"
               title="Siswa Berikutnya"
             >
-              <span className="hidden xs:inline">Berikutnya</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <span>Berikutnya</span>
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
         </div>
@@ -324,14 +324,14 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
         {/* ====================================================
             SCROLLABLE QUESTION GRADING CANVAS
             ==================================================== */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 overscroll-contain bg-slate-50/50">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 overscroll-contain bg-slate-50/50">
           {/* 1. BAGIAN A: PILIHAN GANDA (PG) */}
           {config.pgCount > 0 && (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5 pb-2.5 border-b border-slate-100">
                 <div>
                   <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-sky-100 text-sky-700 border border-sky-200 rounded-md text-[11px] font-black">
+                    <span className="px-2 py-0.5 bg-sky-100 text-sky-700 border border-sky-200 rounded-md text-[11px] font-bold">
                       Bagian A
                     </span>
                     <span>Pilihan Ganda ({config.pgCount} Soal &times; Bobot {config.pgWeight})</span>
@@ -383,7 +383,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
                         ) : (
                           <XCircle className="w-4 h-4 text-rose-500" />
                         )}
-                        <span className="text-xs font-black tabular-nums">
+                        <span className="text-xs font-bold tabular-nums">
                           {isCorrect ? config.pgWeight : 0}
                         </span>
                       </div>
@@ -399,7 +399,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
               <div className="mb-3.5 pb-2.5 border-b border-slate-100">
                 <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-[11px] font-black">
+                  <span className="px-2 py-0.5 bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-[11px] font-bold">
                     Bagian B
                   </span>
                   <span>Isian Singkat ({config.isianCount} Soal &times; Bobot {config.isianWeight})</span>
@@ -467,7 +467,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
               <div className="mb-3.5 pb-2.5 border-b border-slate-100">
                 <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-purple-100 text-purple-700 border border-purple-200 rounded-md text-[11px] font-black">
+                  <span className="px-2 py-0.5 bg-purple-100 text-purple-700 border border-purple-200 rounded-md text-[11px] font-bold">
                     Bagian C
                   </span>
                   <span>
@@ -491,7 +491,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
                         <span className="text-xs font-bold text-slate-700">
                           {config.cType || 'Soal'} #{i + 1}
                         </span>
-                        <span className="text-xs font-black text-purple-700 tabular-nums">
+                        <span className="text-xs font-bold text-purple-700 tabular-nums">
                           {currentScore} / {config.cWeight} Poin
                         </span>
                       </div>
@@ -533,7 +533,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
               <span className="text-[9px] sm:text-[10px] text-slate-500 block font-semibold uppercase tracking-wider">
                 Total Skor
               </span>
-              <span className="text-xs sm:text-base font-black text-slate-800 tabular-nums">
+              <span className="text-xs sm:text-base font-bold text-slate-800 tabular-nums">
                 {totalScore} <span className="text-[10px] sm:text-xs text-slate-400 font-normal">/ {maxScore}</span>
               </span>
             </div>
@@ -544,7 +544,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
               <span className="text-[9px] sm:text-[10px] text-slate-500 block font-semibold uppercase tracking-wider">
                 Nilai Akhir
               </span>
-              <span className="text-sm sm:text-xl font-black text-sky-700 tabular-nums">
+              <span className="text-sm sm:text-xl font-bold text-sky-700 tabular-nums">
                 {finalGrade}
               </span>
             </div>
@@ -556,7 +556,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
                 Keterangan
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black uppercase border ${
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase border ${
                   isPassed
                     ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                     : 'bg-rose-100 text-rose-800 border-rose-200'

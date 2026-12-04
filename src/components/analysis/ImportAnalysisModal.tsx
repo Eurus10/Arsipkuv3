@@ -172,27 +172,27 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-slate-900/60 sm:items-center sm:justify-center sm:p-4 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[70] flex flex-col bg-slate-900/60 sm:items-center sm:justify-center sm:p-4 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90vh] flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl text-slate-800 overflow-hidden font-sans">
+      <div className="w-full sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl text-slate-800 overflow-hidden font-sans">
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:pb-4 border-b border-slate-200/80 bg-slate-50/80 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-600 shadow-xs shrink-0">
               <UploadCloud className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-lg font-black text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 {importContext?.callerMode === 'GURU_BIDANG'
                   ? `Impor Nilai Excel — ${importContext.targetClassName || importContext.targetClassId || 'Kelas'}`
                   : activeSession
                   ? 'Impor Berkas Analisis Mapel'
                   : 'Buka / Pulihkan Proyek Analisis'}
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
                 {importContext?.callerMode === 'GURU_BIDANG'
                   ? `Unggah file nilai ${importContext.targetSubjectName || 'Mapel'} untuk rombel ${importContext.targetClassName || importContext.targetClassId || ''}`
                   : 'Unggah file Excel (.xlsx) resmi SDIT AL FIKRI'}
@@ -209,7 +209,7 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-white">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-white">
           {/* Upload Drop Zone */}
           {!validation ? (
             <div className="space-y-4">

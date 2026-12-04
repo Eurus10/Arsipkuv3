@@ -15,13 +15,35 @@ import {
 const ACTIVE_SESSION_STORAGE_KEY = 'sdit_analysis_active_session';
 const SAVED_SESSIONS_STORAGE_KEY = 'sdit_analysis_saved_sessions_list';
 const CLASS_SESSIONS_MAP_KEY = 'sdit_analysis_class_sessions_map';
+const EXAM_SESSIONS_MAP_KEY = 'sdit_analysis_exam_sessions_map';
 
 let memoryClassSessionsMap: Record<string, AnalysisSession> | null = null;
+let memoryExamSessionsMap: Record<string, AnalysisSession> | null = null;
 let memoryActiveSession: AnalysisSession | null = null;
 
 export function invalidateSessionsCache(): void {
   memoryClassSessionsMap = null;
+  memoryExamSessionsMap = null;
   memoryActiveSession = null;
+}
+
+export function normalizeExamTypeKey(examType?: string): string {
+  return (examType || 'STS1').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function normalizeSchoolYearKey(schoolYear?: string): string {
+  return (schoolYear || '2026/2027').toLowerCase().replace(/\s+/g, '').trim();
+}
+
+export function buildClassExamSessionKey(
+  classId: string,
+  examType?: string,
+  schoolYear?: string
+): string {
+  const c = (classId || '').toLowerCase().trim();
+  const e = normalizeExamTypeKey(examType);
+  const y = normalizeSchoolYearKey(schoolYear);
+  return `${c}__${e}__${y}`;
 }
 
 /**
@@ -33,6 +55,68 @@ export function generateSessionId(classId: string, examType: string): string {
   const safeClass = (classId || 'CLASS').replace(/[^a-zA-Z0-9]/g, '');
   const safeExam = (examType || 'EXAM').replace(/[^a-zA-Z0-9]/g, '');
   return `SESI_${safeClass}_${safeExam}_${timestamp}_${randomSuffix}`;
+}
+
+/**
+ * Ambil semua sesi berbasis kombinasi (kelas + jenis ujian + tahun pelajaran).
+ * Otomatis menyertakan/memigrasikan sesi lama dari CLASS_SESSIONS_MAP_KEY agar data guru tidak hilang.
+ */
+export function getAllExamSessionsMap(forceReload = false): Record<string, AnalysisSession> {
+  if (memoryExamSessionsMap && !forceReload) {
+    return memoryExamSessionsMap;
+  }
+  try {
+    const rawExam = localStorage.getItem(EXAM_SESSIONS_MAP_KEY);
+    const parsedExam: Record<string, AnalysisSession> = rawExam ? JSON.parse(rawExam) : {};
+    const combined: Record<string, AnalysisSession> =
+      typeof parsedExam === 'object' && parsedExam !== null ? { ...parsedExam } : {};
+
+    // Gabungkan sesi lama dari CLASS_SESSIONS_MAP_KEY jika belum ada di store multi-ujian
+    const legacyMap = getAllClassSessions(forceReload);
+    let addedFromLegacy = false;
+    Object.values(legacyMap).forEach((sess) => {
+      if (!sess || !sess.classId) return;
+      const compKey = buildClassExamSessionKey(sess.classId, sess.examType, sess.schoolYear);
+      if (!combined[compKey]) {
+        combined[compKey] = sess;
+        addedFromLegacy = true;
+      }
+    });
+
+    memoryExamSessionsMap = combined;
+    if (addedFromLegacy) {
+      localStorage.setItem(EXAM_SESSIONS_MAP_KEY, JSON.stringify(combined));
+    }
+    return memoryExamSessionsMap;
+  } catch (err) {
+    console.error('Failed to parse exam sessions map:', err);
+    memoryExamSessionsMap = {};
+    return {};
+  }
+}
+
+/**
+ * Ambil map sesi kelas (keyed by classId.toLowerCase()) khusus untuk Jenis Ujian & Tahun tertentu
+ */
+export function getClassSessionsForExam(
+  examType: string,
+  schoolYear?: string,
+  forceReload = false
+): Record<string, AnalysisSession> {
+  const allExam = getAllExamSessionsMap(forceReload);
+  const targetExam = normalizeExamTypeKey(examType);
+  const targetYear = schoolYear ? normalizeSchoolYearKey(schoolYear) : null;
+
+  const result: Record<string, AnalysisSession> = {};
+  Object.values(allExam).forEach((sess) => {
+    if (!sess || !sess.classId) return;
+    const sameExam = normalizeExamTypeKey(sess.examType) === targetExam;
+    const sameYear = !targetYear || normalizeSchoolYearKey(sess.schoolYear) === targetYear;
+    if (sameExam && sameYear) {
+      result[sess.classId.toLowerCase().trim()] = sess;
+    }
+  });
+  return result;
 }
 
 /**
@@ -76,7 +160,7 @@ export function getSessionForClass(classId: string): AnalysisSession | null {
 }
 
 /**
- * Simpan sesi untuk kelas tertentu
+ * Simpan sesi untuk kelas tertentu (sekaligus sinkron ke store multi-ujian agar tidak tertimpa)
  */
 export function saveSessionForClass(session: AnalysisSession): void {
   try {
@@ -87,6 +171,13 @@ export function saveSessionForClass(session: AnalysisSession): void {
     all[key] = session;
     memoryClassSessionsMap = all;
     localStorage.setItem(CLASS_SESSIONS_MAP_KEY, JSON.stringify(all));
+
+    // Sinkronkan ke store multi-ujian berbasis (classId + examType + schoolYear)
+    const examMap = getAllExamSessionsMap();
+    const compKey = buildClassExamSessionKey(session.classId, session.examType, session.schoolYear);
+    examMap[compKey] = session;
+    memoryExamSessionsMap = examMap;
+    localStorage.setItem(EXAM_SESSIONS_MAP_KEY, JSON.stringify(examMap));
 
     // Jika ini adalah kelas yang sedang aktif, update juga active session
     const active = getActiveSession();
@@ -276,6 +367,24 @@ export function deleteClassSession(classId: string, sessionId?: string): void {
       }
     }
 
+    // Bersihkan juga dari store multi-ujian (EXAM_SESSIONS_MAP_KEY)
+    const examMap = getAllExamSessionsMap(true);
+    let examChanged = false;
+    Object.keys(examMap).forEach((compKey) => {
+      const s = examMap[compKey];
+      if (!s) return;
+      const matchById = sessionId && s.sessionId === sessionId;
+      const matchByClassNoId = !sessionId && s.classId.toLowerCase().trim() === key;
+      if (matchById || matchByClassNoId) {
+        delete examMap[compKey];
+        examChanged = true;
+      }
+    });
+    if (examChanged) {
+      memoryExamSessionsMap = examMap;
+      localStorage.setItem(EXAM_SESSIONS_MAP_KEY, JSON.stringify(examMap));
+    }
+
     // Jika sesi yang dihapus adalah sesi aktif saat ini, bersihkan activeSession
     const active = getActiveSession();
     if (
@@ -293,60 +402,91 @@ export function deleteClassSession(classId: string, sessionId?: string): void {
 
 /**
  * Hapus sesi Guru Bidang untuk beberapa kelas sekaligus.
- * Hanya menghapus subject yang sedang dipilih,
- * tidak menghapus seluruh sesi kelas.
+ * Hanya menghapus subject yang sedang dipilih (dan jenis ujian/tahun terkait jika diberikan),
+ * tidak menghapus seluruh sesi kelas maupun ujian lain.
  */
 export function deleteSubjectSessionFromClasses(
   subjectId: string,
   subjectName: string,
-  classIds: string[]
+  classIds: string[],
+  examType?: string,
+  schoolYear?: string
 ): void {
   try {
-    const allSessions = getAllClassSessions();
-
     const targetClassIds = new Set(
       classIds.map((id) => id.toLowerCase().trim())
     );
+    const targetExamKey = examType ? normalizeExamTypeKey(examType) : null;
+    const targetYearKey = schoolYear ? normalizeSchoolYearKey(schoolYear) : null;
 
-    targetClassIds.forEach((classId) => {
-      const session = allSessions[classId];
-
-      if (!session?.subjects) return;
-
+    const removeMatchingSubject = (session: AnalysisSession): AnalysisSession | null => {
+      if (!session?.subjects) return null;
       const filteredSubjects = session.subjects.filter(
         (subject) =>
           subject.subjectId !== subjectId &&
-          subject.subjectName.toLowerCase().trim() !==
-            subjectName.toLowerCase().trim()
+          subject.subjectName.toLowerCase().trim() !== subjectName.toLowerCase().trim() &&
+          !isSameCanonicalSubject(subject.subjectName, subjectName)
       );
-
-      // Tidak ada perubahan
       if (filteredSubjects.length === session.subjects.length) {
-        return;
+        return null;
       }
+      return {
+        ...session,
+        subjects: filteredSubjects,
+        updatedAt: new Date().toISOString(),
+      };
+    };
 
-if (filteredSubjects.length === 0) {
-  allSessions[classId] = {
-    ...session,
-    subjects: [],
-    updatedAt: new Date().toISOString(),
-  };
-} else {
-  allSessions[classId] = {
-    ...session,
-    subjects: filteredSubjects,
-    updatedAt: new Date().toISOString(),
-  };
-}
+    // 1. Update EXAM_SESSIONS_MAP_KEY
+    const examMap = getAllExamSessionsMap(true);
+    let examUpdated = false;
+    Object.keys(examMap).forEach((compKey) => {
+      const sess = examMap[compKey];
+      if (!sess) return;
+      if (!targetClassIds.has(sess.classId.toLowerCase().trim())) return;
+      if (targetExamKey && normalizeExamTypeKey(sess.examType) !== targetExamKey) return;
+      if (targetYearKey && normalizeSchoolYearKey(sess.schoolYear) !== targetYearKey) return;
+
+      const updated = removeMatchingSubject(sess);
+      if (updated) {
+        examMap[compKey] = updated;
+        examUpdated = true;
+      }
     });
+    if (examUpdated) {
+      memoryExamSessionsMap = examMap;
+      localStorage.setItem(EXAM_SESSIONS_MAP_KEY, JSON.stringify(examMap));
+    }
 
-    localStorage.setItem(
-      CLASS_SESSIONS_MAP_KEY,
-      JSON.stringify(allSessions)
-    );
+    // 2. Update CLASS_SESSIONS_MAP_KEY untuk kelas yang cocok (dan jenis ujian yang cocok)
+    const allSessions = getAllClassSessions(true);
+    let legacyUpdated = false;
+    targetClassIds.forEach((classId) => {
+      const session = allSessions[classId];
+      if (!session) return;
+      if (targetExamKey && normalizeExamTypeKey(session.examType) !== targetExamKey) return;
+      if (targetYearKey && normalizeSchoolYearKey(session.schoolYear) !== targetYearKey) return;
 
-    // Bersihkan active session juga.
-    clearActiveSession();
+      const updated = removeMatchingSubject(session);
+      if (updated) {
+        allSessions[classId] = updated;
+        legacyUpdated = true;
+      }
+    });
+    if (legacyUpdated) {
+      memoryClassSessionsMap = allSessions;
+      localStorage.setItem(CLASS_SESSIONS_MAP_KEY, JSON.stringify(allSessions));
+    }
+
+    // Bersihkan active session jika cocok
+    const active = getActiveSession();
+    if (
+      active &&
+      (!targetExamKey || normalizeExamTypeKey(active.examType) === targetExamKey)
+    ) {
+      clearActiveSession();
+    }
+    invalidateSessionsCache();
   } catch (err) {
     console.error('Failed to delete subject sessions:', err);
   }
@@ -597,13 +737,10 @@ export function saveSubjectConfigToMultipleClasses(params: {
   schoolYear: string;
   kktp: number;
 }): Record<string, AnalysisSession> {
-  const allSessions = getAllClassSessions();
-  const updatedMap: Record<string, AnalysisSession> = { ...allSessions };
+  const examSessionsMap = getAllExamSessionsMap();
   // Keamanan Data Progres Guru (Non-Destruktif):
-  // Jangan pernah menghapus secara otomatis mata pelajaran dan progres nilai dari kelas lain
-  // yang tidak ada di targetClassIds saat ini. Guru dapat mengampu mapel di berbagai rombel kelas
-  // tanpa khawatir nilai di kelas sebelumnya terhapus tidak sengaja. Penghapusan hanya dilakukan
-  // jika guru secara eksplisit mengonfirmasi penghapusan sesi.
+  // Setiap kombinasi (kelas + jenis ujian + tahun pelajaran) disimpan pada kunci tersendiri
+  // sehingga membuat/mengganti jenis ujian tidak akan menimpa arsip ujian lain yang sudah diisi.
 
   params.targetClassIds.forEach((cId) => {
     const foundClass = params.masterClasses.find(
@@ -616,7 +753,9 @@ export function saveSubjectConfigToMultipleClasses(params: {
         (!params.schoolName || !s.schoolName || s.schoolName.toLowerCase() === params.schoolName.toLowerCase())
     );
 
-    let session = updatedMap[cId.toLowerCase()];
+    const compKey = buildClassExamSessionKey(cId, params.examType, params.schoolYear);
+    let session = examSessionsMap[compKey] ? { ...examSessionsMap[compKey] } : null;
+
     if (!session) {
       session = createNewSession({
         schoolName: params.schoolName,
@@ -652,9 +791,9 @@ export function saveSubjectConfigToMultipleClasses(params: {
       students: classStudents,
     });
 
-    updatedMap[cId.toLowerCase()] = session;
+    examSessionsMap[compKey] = session;
     saveSessionForClass(session);
   });
 
-  return updatedMap;
+  return getClassSessionsForExam(params.examType, params.schoolYear, true);
 }

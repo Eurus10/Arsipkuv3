@@ -1,41 +1,34 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
-  Users,
-  GraduationCap,
   Sparkles,
   Download,
   FolderUp,
-  Award,
   CheckCircle2,
   Clock3,
-  Calendar,
-  UserCheck,
-  Target,
-  FileText,
   Plus,
   ArrowRight,
   Edit3,
-  Search,
   Check,
   RotateCcw,
   BarChart3,
   Layers,
-  FileSpreadsheet,
   Settings2,
-  ChevronLeft,
   ChevronRight,
   ChevronDown,
-  LayoutGrid,
+  ChevronUp,
   X,
   AlertCircle,
-  Building2,
   Send,
   Printer,
   MessageSquare,
   Trash2,
   ArrowRightLeft,
   Copy,
+  User,
+  Users,
+  FolderOpen,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
@@ -50,9 +43,11 @@ import { createTransferCode } from '../../services/analysis/analysisTransferServ
 import { MasterClass } from '../../data/masterExamData';
 import { Student, getStoredSchools, DEFAULT_SCHOOL_NAME } from '../../services/studentStorage';
 import {
-  getAllClassSessions,
+  getAllExamSessionsMap,
+  getClassSessionsForExam,
+  normalizeExamTypeKey,
+  normalizeSchoolYearKey,
   saveSubjectConfigToMultipleClasses,
-  saveActiveSession,
   deleteSubjectSessionFromClasses,
   clearActiveSession,
 } from '../../services/analysis/analysisSessionService';
@@ -61,7 +56,6 @@ import { calculateMaxScore, calculateSubjectSummaryStats } from '../../services/
 import {
   findBestSubjectInSession,
   getCanonicalSubjectKey,
-  getStudentResultSafely,
   isSameCanonicalSubject,
 } from '../../services/analysis/analysisSubjectAliasing';
 import { PillStepper } from './PillStepper';
@@ -172,34 +166,58 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   const [newSubjCWeight, setNewSubjCWeight] = useState<number>(4);
   const [newSubjKktp, setNewSubjKktp] = useState<number>(70);
   const [newSubjExamType, setNewSubjExamType] = useState<ExamType>('STS1');
-  const [showClassPickerModal, setShowClassPickerModal] = useState<boolean>(false);
+  const [newSubjCustomExam, setNewSubjCustomExam] = useState<string>('');
+  const [newSubjSchoolYear, setNewSubjSchoolYear] = useState<string>('2026/2027');
+  const [customExamText, setCustomExamText] = useState<string>('');
+  const [showAdvancedSetup, setShowAdvancedSetup] = useState<boolean>(false);
+  const [showAllClassesInList, setShowAllClassesInList] = useState<boolean>(false);
+  const [showWorkspaceSettingsModal, setShowWorkspaceSettingsModal] = useState<boolean>(false);
+  const [downloadChoiceOpen, setDownloadChoiceOpen] = useState<boolean>(false);
+  const [sendChoiceOpen, setSendChoiceOpen] = useState<boolean>(false);
   const [showSwitchSessionModal, setShowSwitchSessionModal] = useState<boolean>(false);
   const [showDeleteSessionModal, setShowDeleteSessionModal] = useState<boolean>(false);
   const [subjectToDelete, setSubjectToDelete] = useState<{
     subjectName: string;
     teacherName: string;
+    examType: ExamType;
+    schoolYear: string;
     classIds: string[];
     completedStudents: number;
     totalStudents: number;
   } | null>(null);
-  const [searchStudent, setSearchStudent] = useState<string>('');
   const [batchDownloadStatus, setBatchDownloadStatus] = useState<string | null>(null);
   const [isSendToPakZakiOpen, setIsSendToPakZakiOpen] = useState<boolean>(false);
   const [isChatModalOpen, setIsChatModalOpen] = useState<boolean>(false);
   const [sendTargetMode, setSendTargetMode] = useState<'single' | 'all'>('single');
-  const classScrollRef = useRef<HTMLDivElement>(null);
 
-  // Load class sessions map from storage
-  const [classSessionsMap, setClassSessionsMap] = useState<Record<string, AnalysisSession>>({});
+  // Load all exam-scoped sessions map from storage
+  const [allExamSessionsMap, setAllExamSessionsMap] = useState<Record<string, AnalysisSession>>({});
 
   const reloadSessions = () => {
-    const all = getAllClassSessions();
-    setClassSessionsMap(all);
+    const allExam = getAllExamSessionsMap(true);
+    setAllExamSessionsMap({ ...allExam });
   };
 
   useEffect(() => {
     reloadSessions();
   }, [refreshKey]);
+
+  // Sesi kelas aktif yang disaring sesuai Jenis Ujian & Tahun Pelajaran yang sedang dibuka
+  const classSessionsMap = useMemo(() => {
+    const targetExam = normalizeExamTypeKey(examType);
+    const targetYear = normalizeSchoolYearKey(schoolYear);
+    const filtered: Record<string, AnalysisSession> = {};
+    Object.values(allExamSessionsMap).forEach((sess) => {
+      if (!sess || !sess.classId) return;
+      if (
+        normalizeExamTypeKey(sess.examType) === targetExam &&
+        normalizeSchoolYearKey(sess.schoolYear) === targetYear
+      ) {
+        filtered[sess.classId.toLowerCase().trim()] = sess;
+      }
+    });
+    return filtered;
+  }, [allExamSessionsMap, examType, schoolYear]);
 
   // Real-time listener for submissions status and revision notes from Pak Zaki
   const [submissions, setSubmissions] = useState<AnalysisSubmissionItem[]>(() =>
@@ -233,22 +251,26 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     return () => unsubscribe();
   }, []);
 
-  // Cek apakah ada sesi yang sudah tersimpan untuk subject ini
+  // Cek apakah ada sesi yang sudah tersimpan saat awal dibuka
   useEffect(() => {
-    const all = getAllClassSessions();
-    const classIdsWithSessions = Object.keys(all);
-    if (classIdsWithSessions.length > 0) {
-      // Cari jika ada subject yang sudah pernah dibuat guru bidang
+    const allExam = getAllExamSessionsMap(true);
+    setAllExamSessionsMap({ ...allExam });
+    const sessionsList = Object.values(allExam).sort((a, b) => {
+      const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return timeB - timeA;
+    });
+
+    if (sessionsList.length > 0) {
       let foundSubject: AnalysisSubject | null = null;
-      let foundExamType: ExamType = 'SAS';
-      let foundYear = '2025/2026';
+      let foundExamType: ExamType = 'STS1';
+      let foundYear = '2026/2027';
       let foundKktp = 70;
       let foundTeacher = '';
       const matchingClasses: string[] = [];
 
-      classIdsWithSessions.forEach((cId) => {
-        const session = all[cId];
-        if (session && session.subjects.length > 0) {
+      sessionsList.forEach((session) => {
+        if (session && session.subjects && session.subjects.length > 0) {
           session.subjects.forEach((subj) => {
             if (!foundSubject) {
               foundSubject = subj;
@@ -257,7 +279,12 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
               foundKktp = session.kktp;
               foundTeacher = subj.teacherName || session.teacherName;
             }
-            if (foundSubject && subj.subjectName.toLowerCase() === foundSubject.subjectName.toLowerCase()) {
+            if (
+              foundSubject &&
+              isSameCanonicalSubject(subj.subjectName, foundSubject.subjectName) &&
+              normalizeExamTypeKey(session.examType) === normalizeExamTypeKey(foundExamType) &&
+              normalizeSchoolYearKey(session.schoolYear) === normalizeSchoolYearKey(foundYear)
+            ) {
               if (!matchingClasses.includes(session.classId)) {
                 matchingClasses.push(session.classId);
               }
@@ -268,7 +295,10 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
 
       if (foundSubject && matchingClasses.length > 0) {
         const s = foundSubject as AnalysisSubject;
+        const isPreset = presetSubjects.includes(s.subjectName);
         setSubjectName(s.subjectName);
+        setIsCustomSubject(!isPreset);
+        if (!isPreset) setCustomSubjectText(s.subjectName);
         setTeacherName(foundTeacher);
         setExamType(foundExamType);
         setSchoolYear(foundYear);
@@ -280,7 +310,7 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
         setCType(s.config.cType as any);
         setCCount(s.config.cCount);
         setCWeight(s.config.cWeight);
-        setSelectedClassIds(matchingClasses);
+        setSelectedClassIds(matchingClasses.sort());
         setActiveClassId(matchingClasses[0]);
         setIsConfigured(true);
       }
@@ -290,30 +320,12 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     silentSyncActiveTeacherSession().catch(() => {});
   }, []);
 
-  // Scroll active class into view smoothly
-  useEffect(() => {
-    if (classScrollRef.current && activeClassId) {
-      const activeBtn = classScrollRef.current.querySelector<HTMLButtonElement>(
-        `[data-class-id="${activeClassId}"]`
-      );
-      if (activeBtn) {
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
-    }
-  }, [activeClassId]);
-
-  const handleScrollClasses = (direction: 'left' | 'right') => {
-    if (classScrollRef.current) {
-      const scrollAmount = direction === 'left' ? -200 : 200;
-      classScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
-  };
-
-  // Daftar mata pelajaran yang sudah ada dalam sesi kelas yang tersimpan
+  // Daftar mata pelajaran & jenis ujian yang sudah ada dalam seluruh sesi tersimpan
   const availableSubjectsList = useMemo(() => {
     const map: Record<
       string,
       {
+        sessionGroupKey: string;
         subjectName: string;
         teacherName: string;
         examType: ExamType;
@@ -323,50 +335,62 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
         totalStudents: number;
         completedStudents: number;
         config: AnalysisQuestionConfig;
+        updatedAt: string;
       }
     > = {};
 
-    (Object.values(classSessionsMap) as AnalysisSession[]).forEach((sess) => {
+    (Object.values(allExamSessionsMap) as AnalysisSession[]).forEach((sess) => {
       if (!sess || !sess.subjects) return;
       sess.subjects.forEach((subj) => {
         const canonicalKey = getCanonicalSubjectKey(subj.subjectName);
+        const examKey = normalizeExamTypeKey(sess.examType);
+        const yearKey = normalizeSchoolYearKey(sess.schoolYear);
+        const groupKey = `${canonicalKey}__${examKey}__${yearKey}`;
         const subjScoreCount = Object.keys(subj.studentResults || {}).length;
 
-        if (!map[canonicalKey]) {
-          map[canonicalKey] = {
+        if (!map[groupKey]) {
+          map[groupKey] = {
+            sessionGroupKey: groupKey,
             subjectName: subj.subjectName,
             teacherName: subj.teacherName || sess.teacherName,
-            examType: sess.examType,
-            schoolYear: sess.schoolYear,
+            examType: sess.examType || 'STS1',
+            schoolYear: sess.schoolYear || '2026/2027',
             kktp: sess.kktp,
             classIds: [sess.classId],
             totalStudents: 0,
             completedStudents: 0,
             config: subj.config,
+            updatedAt: subj.updatedAt || sess.updatedAt || '',
           };
         } else {
-          // Jika entry lama belum ada nilai tapi subject ini memiliki nilai, perbarui nama/config
-          if (subjScoreCount > 0 && map[canonicalKey].completedStudents === 0) {
-            map[canonicalKey].subjectName = subj.subjectName;
-            map[canonicalKey].config = subj.config;
-            if (subj.teacherName) map[canonicalKey].teacherName = subj.teacherName;
+          if (subjScoreCount > 0 && map[groupKey].completedStudents === 0) {
+            map[groupKey].subjectName = subj.subjectName;
+            map[groupKey].config = subj.config;
+            if (subj.teacherName) map[groupKey].teacherName = subj.teacherName;
           }
-          if (!map[canonicalKey].classIds.includes(sess.classId)) {
-            map[canonicalKey].classIds.push(sess.classId);
+          if (!map[groupKey].classIds.includes(sess.classId)) {
+            map[groupKey].classIds.push(sess.classId);
+          }
+          if (subj.updatedAt && subj.updatedAt > map[groupKey].updatedAt) {
+            map[groupKey].updatedAt = subj.updatedAt;
           }
         }
         const clsStudents = students.filter(
           (s) => s.classId.toLowerCase() === sess.classId.toLowerCase()
         );
-        map[canonicalKey].totalStudents += clsStudents.length;
-        map[canonicalKey].completedStudents += subjScoreCount;
+        map[groupKey].totalStudents += clsStudents.length;
+        map[groupKey].completedStudents += subjScoreCount;
       });
     });
 
-    return Object.values(map);
-  }, [classSessionsMap, students]);
+    return Object.values(map).sort((a, b) => {
+      const timeA = new Date(a.updatedAt || 0).getTime();
+      const timeB = new Date(b.updatedAt || 0).getTime();
+      return timeB - timeA;
+    });
+  }, [allExamSessionsMap, students]);
 
-  // Handler: Beralih ke mata pelajaran yang sudah ada
+  // Handler: Beralih ke mata pelajaran & jenis ujian yang sudah ada
   const handleSelectExistingSubject = (item: (typeof availableSubjectsList)[0]) => {
     setSubjectName(item.subjectName);
     const isPreset = presetSubjects.includes(item.subjectName);
@@ -385,8 +409,9 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     setCType(item.config.cType as any);
     setCCount(item.config.cCount);
     setCWeight(item.config.cWeight);
-    setSelectedClassIds(item.classIds);
-    setActiveClassId(item.classIds[0] || '1A');
+    const sortedClasses = [...item.classIds].sort();
+    setSelectedClassIds(sortedClasses);
+    setActiveClassId(sortedClasses[0] || '1A');
     setIsConfigured(true);
     setShowSwitchSessionModal(false);
   };
@@ -422,30 +447,33 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     return classesWithStudents;
   }, [masterClasses, studentCountPerClass, showAllClasses]);
 
-  // Handler: Buka Modal Tambah Mapel Baru (Tanpa Ganti Sesi & Tanpa Hilang Data)
+  // Handler: Buka Modal Tambah Mapel / Sesi Ujian Baru (Tanpa Ganti Sesi & Tanpa Hilang Data)
   const handleOpenAddSubjectModal = () => {
-    setNewSubjName('Pendidikan Agama Islam & BP');
-    setNewSubjIsCustom(false);
-    setNewSubjCustomText('');
+    const currentIsPreset = presetSubjects.includes(activeSubjectName);
+    setNewSubjName(currentIsPreset ? activeSubjectName : presetSubjects[0] || 'Pendidikan Agama Islam dan Budi Pekerti');
+    setNewSubjIsCustom(!currentIsPreset);
+    setNewSubjCustomText(!currentIsPreset ? activeSubjectName : '');
     setNewSubjTeacherName(teacherName || getActiveTeacherSession()?.name || '');
     setNewSubjTargetClasses(
       selectedClassIds.length > 0
         ? [...selectedClassIds]
         : availableClassesForSchool.slice(0, 4).map((c) => c.id)
     );
-    setNewSubjPgCount(pgCount || 20);
+    setNewSubjPgCount(pgCount || 25);
     setNewSubjPgWeight(pgWeight || 1);
     setNewSubjIsianCount(isianCount || 10);
     setNewSubjIsianWeight(isianWeight || 2);
     setNewSubjCType(cType || 'Uraian');
     setNewSubjCCount(cCount || 5);
-    setNewSubjCWeight(cWeight || 4);
+    setNewSubjCWeight(cWeight || 2);
     setNewSubjKktp(kktp || 70);
     setNewSubjExamType(examType || 'STS1');
+    setNewSubjCustomExam('');
+    setNewSubjSchoolYear(schoolYear || '2026/2027');
     setIsAddSubjectModalOpen(true);
   };
 
-  // Handler: Simpan & Buka Mapel Baru
+  // Handler: Simpan & Buka Mapel / Sesi Ujian Baru
   const handleSaveNewSubject = () => {
     const finalName =
       newSubjIsCustom && newSubjCustomText.trim()
@@ -455,6 +483,12 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       alert('Silakan tentukan nama mata pelajaran.');
       return;
     }
+    const finalExamType =
+      newSubjExamType === '__CUSTOM__'
+        ? newSubjCustomExam.trim() || 'STS1'
+        : newSubjExamType;
+    const finalSchoolYear = newSubjSchoolYear.trim() || schoolYear || '2026/2027';
+
     if (newSubjTargetClasses.length === 0) {
       alert('Pilih minimal 1 kelas yang Anda ampu untuk mata pelajaran ini.');
       return;
@@ -471,7 +505,7 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       cWeight: newSubjCWeight,
     };
 
-    const updatedMap = saveSubjectConfigToMultipleClasses({
+    saveSubjectConfigToMultipleClasses({
       schoolName: selectedSchool.trim() || DEFAULT_SCHOOL_NAME,
       subjectId,
       subjectName: finalName,
@@ -480,17 +514,18 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       targetClassIds: newSubjTargetClasses,
       masterClasses,
       students,
-      examType: newSubjExamType,
-      schoolYear,
+      examType: finalExamType,
+      schoolYear: finalSchoolYear,
       kktp: newSubjKktp,
     });
 
-    setClassSessionsMap(updatedMap);
+    reloadSessions();
     setSubjectName(finalName);
     setIsCustomSubject(newSubjIsCustom);
     setCustomSubjectText(newSubjCustomText);
     setTeacherName(newSubjTeacherName.trim());
-    setExamType(newSubjExamType);
+    setExamType(finalExamType);
+    setSchoolYear(finalSchoolYear);
     setKktp(newSubjKktp);
     setPgCount(newSubjPgCount);
     setPgWeight(newSubjPgWeight);
@@ -499,8 +534,9 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     setCType(newSubjCType);
     setCCount(newSubjCCount);
     setCWeight(newSubjCWeight);
-    setSelectedClassIds(newSubjTargetClasses);
-    setActiveClassId(newSubjTargetClasses[0] || '1A');
+    const sortedTargets = [...newSubjTargetClasses].sort();
+    setSelectedClassIds(sortedTargets);
+    setActiveClassId(sortedTargets[0] || '1A');
     setIsConfigured(true);
     setIsAddSubjectModalOpen(false);
     setShowSwitchSessionModal(false);
@@ -600,9 +636,11 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   const handleApplyConfig = () => {
     if (selectedClassIds.length === 0) return;
     const finalSubjectName = activeSubjectName;
+    const finalExamType =
+      examType === '__CUSTOM__' ? customExamText.trim() || 'STS1' : examType;
     const subjectId = `subj-${finalSubjectName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 
-    const updatedMap = saveSubjectConfigToMultipleClasses({
+    saveSubjectConfigToMultipleClasses({
       schoolName: selectedSchool.trim() || DEFAULT_SCHOOL_NAME,
       subjectId,
       subjectName: finalSubjectName,
@@ -611,12 +649,15 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       targetClassIds: selectedClassIds,
       masterClasses,
       students,
-      examType,
+      examType: finalExamType,
       schoolYear,
       kktp,
     });
 
-    setClassSessionsMap(updatedMap);
+    if (examType === '__CUSTOM__') {
+      setExamType(finalExamType);
+    }
+    reloadSessions();
     if (!selectedClassIds.includes(activeClassId)) {
       setActiveClassId(selectedClassIds[0]);
     }
@@ -636,92 +677,110 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   }, [activeClassSession, activeSubjectName]);
 
   const handleDeleteCurrentSession = () => {
-  const subjectId = activeSubjectInSession?.subjectId;
+    const subjectId = activeSubjectInSession?.subjectId || `subj-${activeSubjectName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 
-  if (!subjectId || !activeSubjectName || selectedClassIds.length === 0) {
-    return;
-  }
-
-  deleteSubjectSessionFromClasses(
-    subjectId,
-    activeSubjectName,
-    selectedClassIds
-  );
-
-  clearActiveSession();
-
-  const updatedMap = getAllClassSessions();
-  setClassSessionsMap(updatedMap);
-
-  setIsConfigured(false);
-  setSelectedClassIds([]);
-  setActiveClassId('');
-  setShowDeleteSessionModal(false);
-  setShowSwitchSessionModal(false);
-};
-
-const handleConfirmDeleteSubject = (target: {
-  subjectName: string;
-  teacherName: string;
-  classIds: string[];
-  completedStudents: number;
-  totalStudents: number;
-}) => {
-  const subjectId = `subj-${target.subjectName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
-  deleteSubjectSessionFromClasses(
-    subjectId,
-    target.subjectName,
-    target.classIds
-  );
-
-  const updatedMap = getAllClassSessions(true);
-  setClassSessionsMap(updatedMap);
-
-  // Jika mata pelajaran yang dihapus adalah yang sedang aktif di workspace
-  if (target.subjectName.toLowerCase().trim() === activeSubjectName.toLowerCase().trim()) {
-    clearActiveSession();
-    // Cari apakah masih ada mata pelajaran lain yang tersimpan
-    const remainingSubjects: AnalysisSubject[] = [];
-    Object.values(updatedMap).forEach((sess) => {
-      sess?.subjects?.forEach((s) => {
-        if (!remainingSubjects.some((r) => r.subjectName.toLowerCase() === s.subjectName.toLowerCase())) {
-          remainingSubjects.push(s);
-        }
-      });
-    });
-
-    if (remainingSubjects.length > 0) {
-      const nextSubj = remainingSubjects[0];
-      setSubjectName(nextSubj.subjectName);
-      const isPreset = presetSubjects.includes(nextSubj.subjectName);
-      setIsCustomSubject(!isPreset);
-      if (!isPreset) {
-        setCustomSubjectText(nextSubj.subjectName);
-      }
-      setTeacherName(nextSubj.teacherName || '');
-      setPgCount(nextSubj.config.pgCount);
-      setPgWeight(nextSubj.config.pgWeight);
-      setIsianCount(nextSubj.config.isianCount);
-      setIsianWeight(nextSubj.config.isianWeight);
-      setCType(nextSubj.config.cType as any);
-      setCCount(nextSubj.config.cCount);
-      setCWeight(nextSubj.config.cWeight);
-
-      const classesForNext = Object.values(updatedMap)
-        .filter((sess) => sess?.subjects?.some((s) => s.subjectName.toLowerCase() === nextSubj.subjectName.toLowerCase()))
-        .map((s) => s.classId);
-      setSelectedClassIds(classesForNext);
-      setActiveClassId(classesForNext[0] || '');
-      setIsConfigured(true);
-    } else {
-      setIsConfigured(false);
-      setSelectedClassIds([]);
-      setActiveClassId('');
+    if (!activeSubjectName || selectedClassIds.length === 0) {
+      return;
     }
-  }
 
-  setSubjectToDelete(null);
-};
+    deleteSubjectSessionFromClasses(
+      subjectId,
+      activeSubjectName,
+      selectedClassIds,
+      examType,
+      schoolYear
+    );
+
+    clearActiveSession();
+    const updatedExamMap = getAllExamSessionsMap(true);
+    setAllExamSessionsMap({ ...updatedExamMap });
+
+    setIsConfigured(false);
+    setSelectedClassIds([]);
+    setActiveClassId('');
+    setShowDeleteSessionModal(false);
+    setShowSwitchSessionModal(false);
+  };
+
+  const handleConfirmDeleteSubject = (target: {
+    subjectName: string;
+    teacherName: string;
+    examType: ExamType;
+    schoolYear: string;
+    classIds: string[];
+    completedStudents: number;
+    totalStudents: number;
+  }) => {
+    const subjectId = `subj-${target.subjectName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    deleteSubjectSessionFromClasses(
+      subjectId,
+      target.subjectName,
+      target.classIds,
+      target.examType,
+      target.schoolYear
+    );
+
+    const updatedExamMap = getAllExamSessionsMap(true);
+    setAllExamSessionsMap({ ...updatedExamMap });
+
+    const isSameActive =
+      isSameCanonicalSubject(target.subjectName, activeSubjectName) &&
+      normalizeExamTypeKey(target.examType) === normalizeExamTypeKey(examType) &&
+      normalizeSchoolYearKey(target.schoolYear) === normalizeSchoolYearKey(schoolYear);
+
+    if (isSameActive) {
+      clearActiveSession();
+      const remainingEntries: Array<{ sess: AnalysisSession; subj: AnalysisSubject }> = [];
+      Object.values(updatedExamMap).forEach((sess) => {
+        sess?.subjects?.forEach((s) => {
+          remainingEntries.push({ sess, subj: s });
+        });
+      });
+
+      if (remainingEntries.length > 0) {
+        const first = remainingEntries[0];
+        const nextSubj = first.subj;
+        const nextSess = first.sess;
+        setSubjectName(nextSubj.subjectName);
+        const isPreset = presetSubjects.includes(nextSubj.subjectName);
+        setIsCustomSubject(!isPreset);
+        if (!isPreset) {
+          setCustomSubjectText(nextSubj.subjectName);
+        }
+        setTeacherName(nextSubj.teacherName || nextSess.teacherName || '');
+        setExamType(nextSess.examType);
+        setSchoolYear(nextSess.schoolYear);
+        setKktp(nextSess.kktp);
+        setPgCount(nextSubj.config.pgCount);
+        setPgWeight(nextSubj.config.pgWeight);
+        setIsianCount(nextSubj.config.isianCount);
+        setIsianWeight(nextSubj.config.isianWeight);
+        setCType(nextSubj.config.cType as any);
+        setCCount(nextSubj.config.cCount);
+        setCWeight(nextSubj.config.cWeight);
+
+        const classesForNext = Object.values(updatedExamMap)
+          .filter(
+            (sess) =>
+              sess &&
+              normalizeExamTypeKey(sess.examType) === normalizeExamTypeKey(nextSess.examType) &&
+              normalizeSchoolYearKey(sess.schoolYear) === normalizeSchoolYearKey(nextSess.schoolYear) &&
+              sess.subjects?.some((s) => isSameCanonicalSubject(s.subjectName, nextSubj.subjectName))
+          )
+          .map((s) => s.classId)
+          .sort();
+        setSelectedClassIds(classesForNext);
+        setActiveClassId(classesForNext[0] || '');
+        setIsConfigured(true);
+      } else {
+        setIsConfigured(false);
+        setSelectedClassIds([]);
+        setActiveClassId('');
+      }
+    }
+
+    setSubjectToDelete(null);
+  };
 
   // Daftar siswa kelas aktif (disaring berdasarkan sekolah dan kelas)
   const activeClassStudents = useMemo(() => {
@@ -743,16 +802,7 @@ const handleConfirmDeleteSubject = (target: {
     ).length;
   }, [students, selectedClassIds, selectedSchool]);
 
-  // Filter siswa pencarian
-  const filteredStudents = useMemo(() => {
-    if (!searchStudent.trim()) return activeClassStudents;
-    const query = searchStudent.toLowerCase();
-    return activeClassStudents.filter(
-      (s) => s.name.toLowerCase().includes(query) || ((s as any).nisn && (s as any).nisn.includes(query))
-    );
-  }, [activeClassStudents, searchStudent]);
-
-  // Statistik kelas aktif
+  // Statistik kelas aktif (dipakai ringkas untuk status & pengiriman ke Pak Zaki)
   const activeStats = useMemo(() => {
     if (!activeSubjectInSession || activeClassStudents.length === 0) return null;
     return calculateSubjectSummaryStats(
@@ -761,68 +811,6 @@ const handleConfirmDeleteSubject = (target: {
       activeClassSession?.kktp || kktp
     );
   }, [activeSubjectInSession, activeClassStudents, activeClassSession, kktp]);
-
-  // Memoized student row display map to prevent 90+ array allocations and .filter calls on every render
-  const studentRowDisplayMap = useMemo(() => {
-    const map = new Map<string, {
-      isFilled: boolean;
-      finalGrade: number | null;
-      isPassed: boolean;
-      correctPg: string | number;
-      correctIsian: string | number;
-      correctC: string | number;
-      totalScore: string | number;
-    }>();
-
-    if (!activeSubjectInSession) return map;
-
-    for (let sIdx = 0; sIdx < activeClassStudents.length; sIdx++) {
-      const s = activeClassStudents[sIdx];
-      const res = getStudentResultSafely(activeSubjectInSession.studentResults, s);
-      if (!res) {
-        map.set(s.id, {
-          isFilled: false,
-          finalGrade: null,
-          isPassed: false,
-          correctPg: '-',
-          correctIsian: '-',
-          correctC: '-',
-          totalScore: '-',
-        });
-      } else {
-        const answers = res.answers;
-        let cPg = 0;
-        if (answers?.pg) {
-          for (let i = 0; i < answers.pg.length; i++) {
-            if (answers.pg[i] > 0) cPg++;
-          }
-        }
-        let cIsian = 0;
-        if (answers?.isian) {
-          for (let i = 0; i < answers.isian.length; i++) {
-            if (answers.isian[i] > 0) cIsian++;
-          }
-        }
-        let cC = 0;
-        if (answers?.c) {
-          for (let i = 0; i < answers.c.length; i++) {
-            if (answers.c[i] > 0) cC++;
-          }
-        }
-
-        map.set(s.id, {
-          isFilled: true,
-          finalGrade: Math.round(res.finalGrade),
-          isPassed: res.isPassed,
-          correctPg: cPg,
-          correctIsian: cIsian,
-          correctC: cC,
-          totalScore: res.totalScore,
-        });
-      }
-    }
-    return map;
-  }, [activeSubjectInSession, activeClassStudents]);
 
   // Export Excel 1 Kelas Aktif
   const handleExportActiveClass = () => {
@@ -887,72 +875,84 @@ const handleExportAllClasses = () => {
 };
 
   // ====================================================
-  // RENDER 1: FORM SETUP AWAL (JIKA BELUM DISIAPKAN)
+  // RENDER 1: FORM SETUP AWAL RINGKAS (JIKA BELUM DISIAPKAN)
   // ====================================================
   if (!isConfigured) {
-    return (
-      <div className="max-w-4xl mx-auto space-y-6 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
-        <div className="relative bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-xs space-y-6 overflow-hidden">
-          {/* Subtle Ambient Top Glow */}
-          <div className="hidden sm:block absolute -top-12 -right-12 w-64 h-32 bg-indigo-50/60 blur-3xl pointer-events-none -z-10" />
+    const SETUP_EXAM_OPTIONS = [
+      { id: 'STS1', label: 'STS 1' },
+      { id: 'SAS 1', label: 'SAS 1' },
+      { id: 'STS2', label: 'STS 2' },
+      { id: 'SAT', label: 'SAT' },
+      { id: 'US', label: 'US' },
+    ];
 
-          {/* Header Banner Mode Guru Bidang */}
-          <div className="flex items-start justify-between pb-5 border-b border-slate-200 gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-2xs shrink-0">
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base sm:text-lg font-black text-slate-900">
-                    Setup Mode Guru Bidang (Per-Mata Pelajaran)
-                  </h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">
-                    Multi-Kelas
-                  </span>
+    return (
+      <div className="space-y-3.5 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
+        {/* Lanjutkan Sesi Mapel Tersimpan */}
+        {availableSubjectsList.length > 0 && (
+          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-2.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                  <FolderOpen className="w-3.5 h-3.5" />
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Atur 1 mata pelajaran & konfigurasi butir soal sekali saja, lalu pilih seluruh kelas yang Anda ajar untuk dinilai secara praktis.
-                </p>
+                <span className="text-xs font-bold text-slate-900 truncate">
+                  Lanjutkan Sesi Mapel Tersimpan
+                </span>
               </div>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums shrink-0">
+                {availableSubjectsList.length} Sesi
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+              {availableSubjectsList.map((item) => (
+                <button
+                  key={item.sessionGroupKey}
+                  type="button"
+                  onClick={() => handleSelectExistingSubject(item)}
+                  className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 text-left transition-all shrink-0 cursor-pointer flex items-center gap-2.5 group"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 flex items-center gap-1.5">
+                      <span className="max-w-[140px] truncate">{item.subjectName}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100/80 text-emerald-800 font-semibold">
+                        {item.examType}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 tabular-nums">
+                      {item.classIds.length} Rombel · {item.completedStudents}/{item.totalStudents} Siswa
+                    </div>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                </button>
+              ))}
             </div>
           </div>
+        )}
 
-          {/* Form Fields */}
-          <div className="space-y-5">
-            {/* 0. Sekolah / Lembaga */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                1. Sekolah / Lembaga
-              </label>
-              <div className="relative">
-                <select
-                  value={selectedSchool}
-                  onChange={(e) => setSelectedSchool(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-indigo-900 font-bold outline-none transition-all cursor-pointer shadow-2xs"
-                >
-                  {schoolsList.map((sch) => (
-                    <option key={sch} value={sch} className="bg-white text-slate-800">
-                      {sch}
-                    </option>
-                  ))}
-                </select>
-                <Building2 className="w-4 h-4 text-indigo-600 absolute right-3.5 top-3 pointer-events-none" />
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1">Data siswa dan kelas akan disaring berdasarkan ekosistem sekolah ini.</p>
-            </div>
+        {/* Single Clean Setup Card */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="pb-2.5 border-b border-slate-100">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              Setup Mode Guru Bidang
+            </h3>
+            <p className="text-xs text-slate-500">
+              Pilih mata pelajaran, jenis ujian, dan kelas yang Anda ampu.
+            </p>
+          </div>
 
+          <div className="space-y-4">
             {/* 1. Mata Pelajaran & Nama Guru */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    2. Pilih Mata Pelajaran
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="text-xs font-bold text-slate-700">
+                    Mata Pelajaran
                   </label>
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[10px] font-bold text-emerald-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>e-Rapor Terhubung</span>
-                  </div>
+                  <span className="text-[11px] font-semibold text-emerald-700">
+                    e-Rapor
+                  </span>
                 </div>
                 <select
                   value={isCustomSubject ? '__CUSTOM__' : subjectName}
@@ -964,280 +964,137 @@ const handleExportAllClasses = () => {
                       setSubjectName(e.target.value);
                     }
                   }}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-bold outline-none focus:border-emerald-500 focus:bg-white cursor-pointer transition-all"
                 >
                   {presetSubjects.map((subj) => (
-                    <option key={subj} value={subj} className="bg-white text-slate-800">
+                    <option key={subj} value={subj}>
                       {subj}
                     </option>
                   ))}
-                  <option value="__CUSTOM__" className="bg-white text-amber-700 font-bold">
-                    + Input Mata Pelajaran Lainnya...
-                  </option>
+                  <option value="__CUSTOM__">+ Input Mapel Lainnya...</option>
                 </select>
-
                 {isCustomSubject && (
                   <input
                     type="text"
-                    placeholder="Ketik nama mata pelajaran custom..."
+                    placeholder="Ketik nama mata pelajaran..."
                     value={customSubjectText}
                     onChange={(e) => setCustomSubjectText(e.target.value)}
-                    className="w-full mt-2 bg-white border border-amber-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 font-bold outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                    className="w-full mt-2 min-h-[40px] bg-white border border-emerald-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none"
                     autoFocus
                   />
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  3. Nama Guru Pengampu
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd.I"
-                    value={teacherName}
-                    onChange={(e) => setTeacherName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-semibold outline-none transition-all placeholder:text-slate-400 shadow-2xs"
-                  />
-                  <UserCheck className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
-                </div>
-              </div>
-            </div>
-
-            {/* 2. Jenis Ujian, Tahun Pelajaran, KKTP */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  4. Jenis Ujian
-                </label>
-                <select
-                  value={examType}
-                  onChange={(e) => setExamType(e.target.value as ExamType)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 cursor-pointer shadow-2xs"
-                >
-                  <option value="STS1">1. STS 1 (Sumatif Tengah Semester 1)</option>
-                  <option value="SAS 1">2. SAS 1 (Sumatif Akhir Semester 1)</option>
-                  <option value="STS2">3. STS 2 (Sumatif Tengah Semester 2)</option>
-                  <option value="SAT">4. SAT (Sumatif Akhir Tahun)</option>
-                  <option value="US">5. US (Ujian Sekolah)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  5. Tahun Pelajaran
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Nama Guru Pengampu
                 </label>
                 <input
                   type="text"
-                  value={schoolYear}
-                  onChange={(e) => setSchoolYear(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-1 focus:ring-indigo-500 shadow-2xs"
-                  placeholder="2026/2027"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  6. Standar KKTP / KKM
-                </label>
-                <PillStepper
-                  value={kktp}
-                  onChange={setKktp}
-                  min={0}
-                  max={100}
-                  step={5}
-                  className="w-full"
+                  placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd.I"
+                  value={teacherName}
+                  onChange={(e) => setTeacherName(e.target.value)}
+                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-bold outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
             </div>
 
-            {/* 3. Konfigurasi Butir Soal */}
-            <div className="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-black text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-indigo-600" />
-                  Konfigurasi Struktur Butir Soal
-                </h4>
-                <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
-                  Total Skor Maksimal: {maxScore}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                {/* PG */}
-                <div className="bg-white border border-slate-200/90 rounded-xl p-3.5 flex flex-col justify-between space-y-3 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">1. Pilihan Ganda</span>
-                    <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
-                      PG
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Jumlah Soal PG
-                    </label>
-                    <PillStepper
-                      value={pgCount}
-                      onChange={setPgCount}
-                      min={0}
-                      max={100}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Bobot per Nomor
-                    </label>
-                    <PillStepper
-                      value={pgWeight}
-                      onChange={setPgWeight}
-                      min={1}
-                      max={20}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-
-                {/* Isian */}
-                <div className="bg-white border border-slate-200/90 rounded-xl p-3.5 flex flex-col justify-between space-y-3 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">2. Isian Singkat</span>
-                    <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                      IS
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Jumlah Soal Isian
-                    </label>
-                    <PillStepper
-                      value={isianCount}
-                      onChange={setIsianCount}
-                      min={0}
-                      max={100}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Bobot per Nomor
-                    </label>
-                    <PillStepper
-                      value={isianWeight}
-                      onChange={setIsianWeight}
-                      min={1}
-                      max={20}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-
-                {/* Bagian C */}
-                <div className="bg-white border border-slate-200/90 rounded-xl p-3.5 flex flex-col justify-between space-y-3 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">3. Bagian C</span>
-                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md">
-                      {cType}
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Jenis Bagian C
-                    </label>
-                    <select
-                      value={cType}
-                      onChange={(e) => setCType(e.target.value as any)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-bold outline-none cursor-pointer focus:bg-white focus:border-indigo-500"
+            {/* 2. Jenis Ujian (Compact Chips) */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700">
+                Jenis Ujian
+              </label>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {SETUP_EXAM_OPTIONS.map((exam) => {
+                  const isSelected =
+                    examType === exam.id ||
+                    (exam.id === 'SAS 1' && (examType === 'SAS1' || examType === 'SAS'));
+                  return (
+                    <button
+                      key={exam.id}
+                      type="button"
+                      onClick={() => setExamType(exam.id as ExamType)}
+                      className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-emerald-50/60 hover:border-emerald-300'
+                      }`}
                     >
-                      <option value="Uraian">Uraian</option>
-                      <option value="Essay">Essay</option>
-                      <option value="Menjodohkan">Menjodohkan</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Jumlah Soal {cType}
-                    </label>
-                    <PillStepper
-                      value={cCount}
-                      onChange={setCCount}
-                      min={0}
-                      max={100}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                      Bobot Maks. per Soal
-                    </label>
-                    <PillStepper
-                      value={cWeight}
-                      onChange={setCWeight}
-                      min={1}
-                      max={50}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
+                      {exam.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setExamType('__CUSTOM__' as ExamType)}
+                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                    examType === '__CUSTOM__'
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  + Lainnya
+                </button>
               </div>
+              {examType === '__CUSTOM__' && (
+                <input
+                  type="text"
+                  placeholder="Ketik nama ujian (mis. PH 1)..."
+                  value={customExamText}
+                  onChange={(e) => setCustomExamText(e.target.value)}
+                  className="w-full mt-2 min-h-[40px] bg-white border border-emerald-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none"
+                />
+              )}
             </div>
 
-            {/* 4. Pilih Daftar Kelas yang Diampu (Multi-Select) */}
-            <div>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    6. Pilih Kelas yang Diampu ({selectedClassIds.length} Terpilih)
-                  </label>
-                  {availableClassesForSchool.length < masterClasses.length && (
-                    <span className="text-[10px] text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full font-bold">
-                      Hanya Rombel Berisi Siswa ({availableClassesForSchool.length})
-                    </span>
-                  )}
-                </div>
+            {/* 3. Pilih Kelas yang Diampu */}
+            <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-700">
+                  Kelas yang Diampu ({selectedClassIds.length} Terpilih)
+                </label>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('ALL')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer transition-all shadow-2xs"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
                   >
                     Semua
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('FASE_A')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer transition-all shadow-2xs"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
                   >
-                    Kelas 1-2
+                    Kls 1–2
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('FASE_B')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer transition-all shadow-2xs"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
                   >
-                    Kelas 3-4
+                    Kls 3–4
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('FASE_C')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer transition-all shadow-2xs"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
                   >
-                    Kelas 5-6
+                    Kls 5–6
                   </button>
                   {masterClasses.length > availableClassesForSchool.length && (
                     <button
                       type="button"
                       onClick={() => setShowAllClasses((prev) => !prev)}
-                      className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[10.5px] font-bold text-indigo-700 cursor-pointer transition-all shadow-2xs"
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-700 cursor-pointer"
                     >
-                      {showAllClasses ? 'Sembunyikan Rombel Kosong' : 'Tampilkan Semua (14 Rombel)'}
+                      {showAllClasses ? 'Sembunyikan Kosong' : 'Semua Rombel'}
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {availableClassesForSchool.map((cls) => {
                   const isSelected = selectedClassIds.includes(cls.id);
                   const count = studentCountPerClass[cls.id.toUpperCase()] || 0;
@@ -1246,981 +1103,849 @@ const handleExportAllClasses = () => {
                       key={cls.id}
                       type="button"
                       onClick={() => handleToggleClass(cls.id)}
-                      className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                      className={`py-2 px-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-indigo-50 border-indigo-300 text-indigo-900 shadow-2xs'
-                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 shadow-2xs'
+                          ? 'bg-emerald-50 border-emerald-400 text-emerald-950 shadow-2xs ring-1 ring-emerald-500/20'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       <div className="flex items-center gap-1">
-                        <span className="font-extrabold text-sm">Kelas {cls.name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 stroke-[3]" />}
+                        <span className="font-bold text-xs">Kelas {cls.name}</span>
+                        {isSelected && <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />}
                       </div>
-                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                        count > 0 
-                          ? isSelected ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
-                      }`}>
-                        {count > 0 ? `${count} Siswa` : '0 Siswa'}
+                      <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                        {count} Siswa
                       </span>
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {/* 4. Struktur Soal & Pengaturan Lanjutan (Collapsible) */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedSetup((v) => !v)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition-colors"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Settings2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span className="text-xs font-bold text-slate-700 truncate tabular-nums">
+                    Struktur Soal &amp; Lanjutan · {pgCount} PG, {isianCount} Isian, {cCount} {cType} · KKTP {kktp}
+                  </span>
+                </div>
+                {showAdvancedSetup ? (
+                  <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                )}
+              </button>
+
+              {showAdvancedSetup && (
+                <div className="px-3.5 pb-3.5 pt-3 border-t border-slate-200/80 space-y-3 bg-white">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Sekolah / Lembaga
+                      </label>
+                      <select
+                        value={selectedSchool}
+                        onChange={(e) => setSelectedSchool(e.target.value)}
+                        className="w-full min-h-[38px] bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-xl px-3 text-base sm:text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                      >
+                        {schoolsList.map((sch) => (
+                          <option key={sch} value={sch}>
+                            {sch}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Tahun Pelajaran
+                      </label>
+                      <input
+                        type="text"
+                        value={schoolYear}
+                        onChange={(e) => setSchoolYear(e.target.value)}
+                        placeholder="2026/2027"
+                        className="w-full min-h-[38px] bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-xl px-3 text-base sm:text-xs font-bold text-slate-900 outline-none tabular-nums"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        Standar KKTP (Nilai ≥ Lulus)
+                      </label>
+                      <PillStepper
+                        value={kktp}
+                        onChange={setKktp}
+                        min={0}
+                        max={100}
+                        step={5}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-xs font-bold text-slate-700">
+                      Struktur &amp; Bobot Butir Soal
+                    </span>
+                    <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg tabular-nums">
+                      Skor Maks: {maxScore}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
+                      <span className="text-xs font-bold text-slate-800 block">1. Pilihan Ganda</span>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Jumlah Soal</label>
+                        <PillStepper value={pgCount} onChange={setPgCount} min={0} max={100} className="w-full" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Bobot / Soal</label>
+                        <PillStepper value={pgWeight} onChange={setPgWeight} min={1} max={20} className="w-full" />
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
+                      <span className="text-xs font-bold text-slate-800 block">2. Isian Singkat</span>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Jumlah Soal</label>
+                        <PillStepper value={isianCount} onChange={setIsianCount} min={0} max={100} className="w-full" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Bobot / Soal</label>
+                        <PillStepper value={isianWeight} onChange={setIsianWeight} min={1} max={20} className="w-full" />
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800">3. Bagian C</span>
+                        <select
+                          value={cType}
+                          onChange={(e) => setCType(e.target.value as any)}
+                          className="bg-white border border-slate-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-slate-700 outline-none cursor-pointer"
+                        >
+                          <option value="Uraian">Uraian</option>
+                          <option value="Essay">Essay</option>
+                          <option value="Menjodohkan">Menjodohkan</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Jumlah Soal</label>
+                        <PillStepper value={cCount} onChange={setCCount} min={0} max={100} className="w-full" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Bobot / Soal</label>
+                        <PillStepper value={cWeight} onChange={setCWeight} min={1} max={50} className="w-full" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Submit Button */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={handleApplyConfig}
-              className="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 active:scale-[0.99] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
-            >
-              <Sparkles className="w-4 h-4 text-white" />
-              <span>Buka Workspace Guru Bidang Multi-Kelas</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleApplyConfig}
+            disabled={selectedClassIds.length === 0}
+            className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-between shadow-sm cursor-pointer transition-all"
+          >
+            <span>Buka Workspace Mapel ({selectedClassIds.length} Kelas)</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
         </div>
       </div>
     );
   }
 
   // ====================================================
-  // RENDER 2: WORKSPACE AKTIF GURU BIDANG (MULTI-KELAS)
+  // RENDER 2: WORKSPACE AKTIF GURU BIDANG (CLEAN MOCKUP DESIGN)
   // ====================================================
-  return (
-    <div className="space-y-5 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
-      {/* ====================================================
-          WORKSPACE HEADER & IDENTITY BANNER (DESAIN SESUAI LAMPIRAN)
-          ==================================================== */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5">
-        {/* 1. Header: Judul & Pill Badge Jenis Ujian */}
-        <div className="space-y-1.5">
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Workspace Analisis Butir Soal
-          </h2>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono shadow-2xs">
-              <FileText className="w-3.5 h-3.5 text-indigo-600" />
-              <span>{examType}</span>
-            </span>
-            <span className="text-xs text-slate-500 font-medium line-clamp-1">
-              Pengelolaan asesmen mata pelajaran {activeSubjectName} untuk {selectedClassIds.length} rombel kelas
-            </span>
-          </div>
-        </div>
+  const visibleClassesInList = showAllClassesInList
+    ? selectedClassIds
+    : selectedClassIds.slice(0, 3);
 
-        {/* 2. Banner Informasi Identitas (Split Card 2 Kolom) - Sesuai instruksi: Sisi Kiri menampilkan Mata Pelajaran */}
-        <div className="bg-[#F8FCFA] border border-slate-200/90 rounded-2xl p-3 sm:p-4 grid grid-cols-2 divide-x divide-slate-200 items-center shadow-2xs">
-          {/* Sisi Kiri: Mata Pelajaran */}
-          <div className="flex items-center justify-center gap-2.5 px-2">
-            <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
-              <BookOpen className="w-5 h-5" />
+  return (
+    <div className="space-y-3 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
+      {/* 1. IDENTITY CARD */}
+      <div className="relative bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs overflow-hidden">
+        {/* Subtle top-right green accent */}
+        <div className="pointer-events-none absolute -top-6 -right-6 w-32 h-24 rounded-full bg-emerald-100/50 blur-2xl" />
+
+        {/* Top Row: Guru & Badge Ujian */}
+        <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+              <User className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Mata Pelajaran</span>
-              <span className="text-sm sm:text-base font-black text-sky-700 truncate block">
+              <span className="block text-[11px] font-semibold text-slate-500">
+                Guru Pengampu
+              </span>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                {teacherName || 'Guru Mata Pelajaran'}
+              </h3>
+            </div>
+          </div>
+
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
+            {examType} · {schoolYear}
+          </span>
+        </div>
+
+        {/* Bottom 2-Col Split: Mata Pelajaran & Rombel Diampu */}
+        <div className="relative pt-3 grid grid-cols-2 divide-x divide-slate-200/80 items-center">
+          <div className="flex items-center gap-2.5 pr-2 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[11px] font-medium text-slate-500 truncate">
+                Mata Pelajaran
+              </span>
+              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate">
                 {activeSubjectName}
               </span>
             </div>
           </div>
 
-          {/* Sisi Kanan: Guru Pengampu */}
-          <div className="flex items-center justify-center gap-2.5 px-2 pl-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-              <UserCheck className="w-5 h-5" />
+          <div className="flex items-center gap-2.5 pl-3 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
+              <Users className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Guru Pengampu</span>
-              <span className="text-xs sm:text-sm font-black text-amber-800 truncate block">
-                {teacherName || 'Guru Pengampu'}
+              <span className="block text-[11px] font-medium text-slate-500 truncate">
+                Rombel Diampu
               </span>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. 4 Kartu Parameter / Metrik Utama (2x2 di Mobile, 4 Kolom di Desktop) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          {/* Card 1: Jenis Ujian */}
-          <div className="bg-[#F9F8FE] border border-[#ECE8FB] rounded-2xl p-3 flex items-center gap-3 transition-colors shadow-2xs">
-            <div className="w-9 h-9 rounded-xl bg-[#EDE7FB] border border-[#DDD3FA] flex items-center justify-center shrink-0">
-              <FileText className="w-4 h-4 text-indigo-600" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Jenis Ujian</p>
-              <p className="text-xs sm:text-sm font-black text-slate-800 truncate">{examType}</p>
-            </div>
-          </div>
-
-          {/* Card 2: Kelas Diampu */}
-          <div className="bg-[#FAF7FE] border border-[#EFE8FC] rounded-2xl p-3 flex items-center gap-3 transition-colors shadow-2xs">
-            <div className="w-9 h-9 rounded-xl bg-[#EFE7FC] border border-[#E0D2FA] flex items-center justify-center shrink-0">
-              <Users className="w-4 h-4 text-purple-600" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kelas Diampu</p>
-              <p className="text-xs sm:text-sm font-black text-slate-800 truncate">
+              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate tabular-nums">
                 {selectedClassIds.length} Rombel ({totalStudentsAllClasses} Siswa)
-              </p>
-            </div>
-          </div>
-
-          {/* Card 3: Target KKTP */}
-          <div className="bg-[#FFFBF5] border border-[#FEEED8] rounded-2xl p-3 flex items-center gap-3 transition-colors shadow-2xs">
-            <div className="w-9 h-9 rounded-xl bg-[#FEF1DF] border border-[#FDE0BD] flex items-center justify-center shrink-0">
-              <Target className="w-4 h-4 text-amber-600" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Target KKTP</p>
-              <p className="text-xs sm:text-sm font-black text-amber-700 truncate">≥ {kktp}</p>
-            </div>
-          </div>
-
-          {/* Card 4: Periode */}
-          <div className="bg-[#F5FBF8] border border-[#DEF2E6] rounded-2xl p-3 flex items-center gap-3 transition-colors shadow-2xs">
-            <div className="w-9 h-9 rounded-xl bg-[#E6F6ED] border border-[#CEEEDC] flex items-center justify-center shrink-0">
-              <Calendar className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Periode</p>
-              <p className="text-xs sm:text-sm font-black text-slate-800 truncate">
-                {schoolYear.startsWith('TP') ? schoolYear : `TP ${schoolYear}`}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* 4. 3 Kartu Aksi Utama Berwarna (Mata Pelajaran, Rekap Nilai, Kirim ke Pak Zaki) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {/* Tombol 1: Tambah Mapel (Vibrant Blue Card) */}
-          <button
-            type="button"
-            onClick={handleOpenAddSubjectModal}
-            className="p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-[#00A3FF] to-[#007CF0] hover:from-[#0096EB] hover:to-[#006ED6] active:scale-[0.98] text-white flex flex-col items-center justify-center text-center gap-1.5 shadow-sm transition-all cursor-pointer border border-[#0091FF]"
-            title="Tambah mapel baru yang Anda ampu tanpa keluar sesi"
-          >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-white shrink-0">
-              <Plus className="w-4 h-4 stroke-[3]" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-xs sm:text-sm font-black text-white tracking-tight">Mata Pelajaran</span>
-              <span className="block text-[10px] sm:text-[11px] text-white/80 font-medium">Tambah data mapel</span>
-            </div>
-          </button>
-
-          {/* Tombol 2: Rekap Nilai Seluruh Kelas (Pale Mint Card) */}
-          <button
-            type="button"
-            onClick={handleExportAllClasses}
-            className="p-3 sm:p-4 rounded-2xl bg-[#E8FAF2] hover:bg-[#DDF7EB] border border-[#B9EED7] active:scale-[0.98] text-slate-900 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs transition-all cursor-pointer"
-            title="Download berkas Excel untuk semua kelas yang diajar"
-          >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-600 shrink-0">
-              <Award className="w-4 h-4 stroke-[2.4]" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-xs sm:text-sm font-black text-slate-900 tracking-tight">Rekap Nilai</span>
-              <span className="block text-[10px] sm:text-[11px] text-slate-500 font-medium">Seluruh kelas</span>
-            </div>
-          </button>
-
-          {/* Tombol 3: Kirim ke Pak Zaki (Vibrant Emerald Card) */}
-          <button
-            type="button"
-            onClick={() => {
-              setSendTargetMode('all');
-              setIsSendToPakZakiOpen(true);
-            }}
-            className="p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-[#00B074] to-[#00925F] hover:from-[#009E68] hover:to-[#008254] active:scale-[0.98] text-white flex flex-col items-center justify-center text-center gap-1.5 shadow-sm transition-all cursor-pointer border border-[#00A86B]"
-            title="Kirim lembar analisis seluruh kelas ini langsung ke Pak Zaki"
-          >
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-white shrink-0">
-              <Send className="w-4 h-4 text-white stroke-[2.3]" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-xs sm:text-sm font-black text-white tracking-tight">Kirim ke Pak Zaki</span>
-              <span className="block text-[10px] sm:text-[11px] text-white/80 font-medium">Serahkan hasil</span>
-            </div>
-          </button>
-        </div>
-
-        {/* 5. Deck Tombol Utilitas (2x2 di Mobile, 4 Kolom di Desktop) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {/* 1. Atur Bobot & Kelas */}
-          <button
-            type="button"
-            onClick={() => setIsEditModalOpen(true)}
-            className="p-2.5 sm:p-3 rounded-2xl bg-[#F0FAF4] hover:bg-[#E4F7EC] border border-[#D0F0DC] active:scale-[0.98] text-slate-800 flex items-center gap-2.5 transition-all cursor-pointer shadow-2xs"
-            title="Edit struktur & bobot butir soal atau tambah rombel kelas"
-          >
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-              <Settings2 className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <div className="text-left min-w-0">
-              <span className="block text-xs font-black text-slate-900 truncate">Atur Kelas</span>
-              <span className="block text-[10px] text-slate-500 font-medium truncate">Bobot &amp; butir</span>
-            </div>
-          </button>
-
-          {/* 2. Ganti Mapel */}
-          <button
-            type="button"
-            onClick={() => setShowSwitchSessionModal(true)}
-            className="p-2.5 sm:p-3 rounded-2xl bg-[#F7F3FF] hover:bg-[#EFE8FF] border border-[#E8DDFF] active:scale-[0.98] text-slate-800 flex items-center gap-2.5 transition-all cursor-pointer shadow-2xs"
-            title="Pilih atau beralih ke mapel / sesi yang pernah dibuat"
-          >
-            <div className="w-8 h-8 rounded-xl bg-purple-100 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0">
-              <RotateCcw className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <div className="text-left min-w-0">
-              <span className="block text-xs font-black text-slate-900 truncate">Ganti Mapel</span>
-              <span className="block text-[10px] text-slate-500 font-medium truncate">Pindah sesi</span>
-            </div>
-          </button>
-
-          {/* 3. Kode Tarik */}
-          <button
-            type="button"
-            onClick={handleGenerateTransferCodeForActiveClass}
-            disabled={isGeneratingCode}
-            className="p-2.5 sm:p-3 rounded-2xl bg-[#F0F8FF] hover:bg-[#E2F2FF] border border-[#D6EEFF] active:scale-[0.98] text-slate-800 flex items-center gap-2.5 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-            title="Buat kode 6-digit untuk melanjutkan analisis kelas aktif ini di laptop/HP lain secara instan"
-          >
-            <div className="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
-              <ArrowRightLeft className="w-4 h-4 text-sky-700 stroke-[2.5]" />
-            </div>
-            <div className="text-left min-w-0">
-              <span className="block text-xs font-black text-slate-900 truncate">Kode Tarik</span>
-              <span className="block text-[10px] text-slate-500 font-medium truncate">
-                {isGeneratingCode ? 'Membuat...' : 'Pindah Device'}
               </span>
             </div>
-          </button>
-
-          {/* 4. Hapus Sesi */}
-          <button
-            type="button"
-            onClick={() => setShowDeleteSessionModal(true)}
-            className="p-2.5 sm:p-3 rounded-2xl bg-[#FFF5F5] hover:bg-[#FFEAEB] border border-[#FED7D7] active:scale-[0.98] text-slate-800 flex items-center gap-2.5 transition-all cursor-pointer shadow-2xs"
-            title="Hapus sesi analisis mata pelajaran ini"
-          >
-            <div className="w-8 h-8 rounded-xl bg-rose-100 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
-              <Trash2 className="w-4 h-4 text-rose-600 stroke-[2.2]" />
-            </div>
-            <div className="text-left min-w-0">
-              <span className="block text-xs font-black text-rose-700 truncate">Hapus Sesi</span>
-              <span className="block text-[10px] text-rose-500 font-medium truncate">Hapus mapel ini</span>
-            </div>
-          </button>
-        </div>
-
-        {batchDownloadStatus && (
-          <div className="mt-3 text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-xl">
-            {batchDownloadStatus}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* ====================================================
-          STATUS SETORAN & CATATAN REVISI DARI PAK ZAKI
-          ==================================================== */}
+      {/* COMPACT STATUS BANNER DARI PAK ZAKI */}
       {activeSubjectSubmission && (
-        <div className="animate-fadeIn">
+        <div className="animate-[fadeIn_150ms_ease-out]">
           {activeSubjectSubmission.status === 'revisi' && (
-            <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
-                    <AlertCircle className="w-5 h-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-sm font-black text-amber-900 uppercase tracking-wide">
-                        ⚠️ Catatan Revisi dari Pak Zaki
-                      </h4>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold border border-amber-300">
-                        {activeSubjectSubmission.className}
-                      </span>
-                    </div>
-                    <div className="text-xs text-slate-800 font-medium bg-white p-3 rounded-xl border border-amber-200 mt-1.5 leading-relaxed shadow-2xs">
+            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-amber-900">
+                      Catatan Revisi Pak Zaki ({activeSubjectSubmission.className})
+                    </p>
+                    <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
                       "{activeSubjectSubmission.adminNote || 'Mohon periksa kembali kelengkapan skor siswa.'}"
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      Silakan perbaiki data pada kelas terkait di bawah, lalu kirim ulang ke Pak Zaki.
                     </p>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2 flex-wrap shrink-0 self-start sm:self-center">
-                  <button
-                    type="button"
-                    onClick={() => setIsChatModalOpen(true)}
-                    className="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
-                    title="Buka ruang diskusi dan riwayat chat dengan Pak Zaki"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>💬 Diskusi {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSendTargetMode('single');
-                      setIsSendToPakZakiOpen(true);
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-95 text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer transition-all"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>🚀 Kirim Ulang Hasil Revisi</span>
-                  </button>
-                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setIsChatModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100/60 border border-amber-300 text-amber-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Diskusi {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSendTargetMode('single');
+                    setIsSendToPakZakiOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Kirim Ulang</span>
+                </button>
               </div>
             </div>
           )}
 
           {activeSubjectSubmission.status === 'telah_diprint' && (
-            <div className="bg-cyan-50/80 border border-cyan-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-cyan-100 border border-cyan-300 text-cyan-700 flex items-center justify-center shrink-0 shadow-2xs">
-                  <Printer className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-xs sm:text-sm font-black text-cyan-900">
-                      🖨️ Telah di-Print oleh Pak Zaki
-                    </h4>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-extrabold border border-cyan-300">
-                      Selesai Dicetak
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Berkas fisik analisis mapel {activeSubjectName} telah selesai dicetak untuk arsip dan pengesahan sekolah.
-                  </p>
-                </div>
+            <div className="bg-cyan-50 border border-cyan-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Printer className="w-4 h-4 text-cyan-700 shrink-0" />
+                <span className="text-xs font-bold text-cyan-900 truncate">
+                  Telah di-Print oleh Pak Zaki
+                </span>
               </div>
-
               <button
                 type="button"
                 onClick={() => setIsChatModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-cyan-100/80 hover:bg-cyan-100 text-cyan-800 border border-cyan-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-center"
-                title="Buka ruang diskusi dan riwayat chat dengan Pak Zaki"
+                className="px-2.5 py-1 rounded-lg bg-white border border-cyan-200 text-cyan-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-cyan-700" />
-                <span>💬 Ruang Diskusi {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
+                <MessageSquare className="w-3 h-3" />
+                <span>Diskusi</span>
               </button>
             </div>
           )}
 
           {activeSubjectSubmission.status === 'disetujui' && (
-            <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center shrink-0 shadow-2xs">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-xs sm:text-sm font-black text-emerald-900">
-                      ✓ Telah Disetujui oleh Pak Zaki
-                    </h4>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold border border-emerald-300">
-                      Disetujui
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Lembar analisis mapel {activeSubjectName} telah diverifikasi &amp; disetujui. Menunggu proses cetak fisik.
-                  </p>
-                </div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span className="text-xs font-bold text-emerald-900 truncate">
+                  Telah Disetujui oleh Pak Zaki
+                </span>
               </div>
-
               <button
                 type="button"
                 onClick={() => setIsChatModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-emerald-100/80 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-center"
-                title="Buka ruang diskusi dan riwayat chat dengan Pak Zaki"
+                className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-emerald-700" />
-                <span>💬 Ruang Diskusi {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
+                <MessageSquare className="w-3 h-3" />
+                <span>Diskusi</span>
               </button>
             </div>
           )}
 
           {activeSubjectSubmission.status === 'menunggu' && (
-            <div className="bg-sky-50/80 border border-sky-200 rounded-2xl p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-sky-100 border border-sky-300 text-sky-700 flex items-center justify-center shrink-0">
-                  <Clock3 className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-sky-900">
-                    ⏳ Sedang Menunggu Verifikasi Pak Zaki
-                  </h4>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Lembar analisis telah disetorkan ke Pak Zaki. Menunggu giliran pemeriksaan.
-                  </p>
-                </div>
+            <div className="bg-sky-50 border border-sky-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock3 className="w-4 h-4 text-sky-700 shrink-0" />
+                <span className="text-xs font-bold text-sky-900 truncate">
+                  Menunggu Verifikasi Pak Zaki
+                </span>
               </div>
-
               <button
                 type="button"
                 onClick={() => setIsChatModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-sky-100/80 hover:bg-sky-100 text-sky-800 border border-sky-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-center"
-                title="Buka ruang diskusi dan riwayat chat dengan Pak Zaki"
+                className="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-sky-700" />
-                <span>💬 Ruang Diskusi {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
+                <MessageSquare className="w-3 h-3" />
+                <span>Diskusi</span>
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* ====================================================
-          CLASS SWITCHER BAR (HYBRID OPTION A + B)
-          Refined Mobile Carousel + Edge Fade + Fast Grid Modal
-          ==================================================== */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden select-none">
-        {/* Top Control Bar: Active Class Context & Actions */}
-        <div className="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
-              <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 truncate">
-              <span className="text-slate-500 hidden xs:inline">Daftar Kelas:</span>
-              <span className="font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-md text-[11px]">
-                Kelas {activeClassId} ({selectedClassIds.indexOf(activeClassId) + 1}/{selectedClassIds.length})
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            {/* Quick Grid Modal Trigger (Ideal for Mobile 1-Thumb Switching) */}
-            <button
-              type="button"
-              onClick={() => setShowClassPickerModal(true)}
-              className="h-7 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
-              title="Tampilkan semua kelas dalam bentuk grid cepat"
-            >
-              <LayoutGrid className="w-3 h-3" />
-              <span>Pilih Cepat ({selectedClassIds.length})</span>
-            </button>
-
-            {/* Scroll Navigation Arrows */}
-            {selectedClassIds.length > 3 && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => handleScrollClasses('left')}
-                  className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 hover:text-slate-900 border border-slate-200 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
-                  title="Geser kelas ke kiri"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleScrollClasses('right')}
-                  className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 hover:text-slate-900 border border-slate-200 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
-                  title="Geser kelas ke kanan"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
+      {/* 2. PRIMARY EMERALD CTA: INPUT NILAI */}
+      <button
+        type="button"
+        onClick={() => {
+          if (activeClassSession && activeSubjectInSession) {
+            onOpenStudentInput(activeClassSession, activeSubjectInSession);
+          }
+        }}
+        className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0B8A53] to-[#057343] hover:from-[#097A49] hover:to-[#04643A] active:scale-[0.99] text-white font-bold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Edit3 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="truncate">
+            Input Nilai · Kelas {activeClassId}
+          </span>
         </div>
+        <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+      </button>
 
-        {/* Horizontal Carousel Track with Left/Right Fading Edge Masks */}
-        <div className="relative overflow-hidden p-2 sm:p-2.5">
-          {/* Left Edge Fade Mask */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-white via-white/80 to-transparent z-10" />
+      {/* 3. 4-COLUMN QUICK ACTION ROW */}
+      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+        <button
+          type="button"
+          onClick={() => setDownloadChoiceOpen(true)}
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          title="Download hasil analisis Excel"
+        >
+          <Download className="w-4 h-4 text-emerald-700" />
+          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+            Download
+          </span>
+        </button>
 
-          {/* Scrollable Classes Row */}
-          <div
-            ref={classScrollRef}
-            className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain touch-pan-x no-scrollbar scroll-smooth px-1"
-          >
-            {selectedClassIds.map((cId) => {
-              const session = classSessionsMap[cId.toLowerCase()];
-              const clsStudents = students.filter(
-                (s) => s.classId.toLowerCase() === cId.toLowerCase()
-              );
-              const subj = session ? findBestSubjectInSession(session, activeSubjectName) : null;
-              const completedCount = subj ? Object.keys(subj.studentResults || {}).length : 0;
-              const totalCount = clsStudents.length;
-              const isCompleted = totalCount > 0 && completedCount >= totalCount;
-              const isActive = activeClassId === cId;
+        <button
+          type="button"
+          onClick={() => {
+            const currentCls = masterClasses.find(
+              (c) => c.id.toLowerCase() === activeClassId.toLowerCase()
+            );
+            onOpenImport({
+              callerMode: 'GURU_BIDANG',
+              targetClassId: activeClassId,
+              targetClassName: currentCls?.name || activeClassId,
+              targetSubjectName: activeSubjectName || subjectName,
+              targetClassSession: activeClassSession,
+            });
+          }}
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          title="Impor file Excel nilai untuk kelas aktif"
+        >
+          <FolderUp className="w-4 h-4 text-emerald-700" />
+          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+            Impor
+          </span>
+        </button>
 
-              return (
-                <button
-                  key={cId}
-                  data-class-id={cId}
-                  type="button"
-                  onClick={() => setActiveClassId(cId)}
-                  className={`h-9 px-3.5 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-indigo-600 text-white border-2 border-indigo-700 shadow-sm font-black scale-[1.02]'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs'
-                  }`}
-                >
-                  <span>Kelas {cId}</span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                      isActive
-                        ? 'bg-indigo-700/80 text-indigo-100'
-                        : isCompleted
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : completedCount > 0
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {completedCount}/{totalCount}
-                  </span>
-                </button>
-              );
-            })}
+        <button
+          type="button"
+          onClick={() => setSendChoiceOpen(true)}
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          title="Kirim hasil analisis ke Pak Zaki"
+        >
+          <Send className="w-4 h-4 text-emerald-700" />
+          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+            Kirim
+          </span>
+        </button>
 
-            {/* Quick "+ Tambah Kelas" Pill */}
-            <button
-              type="button"
-              onClick={() => setIsEditModalOpen(true)}
-              className="h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 transition-all cursor-pointer shadow-2xs active:scale-95"
-              title="Tambah atau kelola rombel kelas yang diampu untuk mapel ini"
-            >
-              <Plus className="w-3.5 h-3.5 text-purple-600" />
-              <span>+ Tambah Kelas</span>
-            </button>
-          </div>
-
-          {/* Right Edge Fade Mask */}
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white via-white/80 to-transparent z-10" />
-        </div>
+        <button
+          type="button"
+          onClick={handleGenerateTransferCodeForActiveClass}
+          disabled={isGeneratingCode}
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
+          title="Buat kode 6-digit untuk pindah perangkat"
+        >
+          <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
+          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+            {isGeneratingCode ? 'Proses...' : 'Pindah Device'}
+          </span>
+        </button>
       </div>
 
-      {/* ====================================================
-          MODAL PILIH KELAS CEPAT (MOBILE BOTTOM SHEET / GRID)
-          ==================================================== */}
-      {showClassPickerModal && (
-        <div
-          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowClassPickerModal(false);
+      {batchDownloadStatus && (
+        <div className="text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+          {batchDownloadStatus}
+        </div>
+      )}
+
+      {/* 4. 2-COLUMN SECONDARY ACTION ROW */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            if (activeClassSession && activeSubjectInSession) {
+              onOpenSubjectStats(activeClassSession, activeSubjectInSession);
+            }
           }}
+          className="py-3 px-3 rounded-2xl bg-[#FFF9EC] hover:bg-[#FFF2D6] border border-[#FBE3B3] active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
         >
-          <div className="w-full sm:max-w-lg bg-white border border-slate-200/90 rounded-t-3xl sm:rounded-3xl p-5 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-2xs">
-                  <LayoutGrid className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-slate-900">
-                    Pilih Kelas / Rombel
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    {selectedClassIds.length} Kelas diampu untuk {activeSubjectName}
+          <BarChart3 className="w-4 h-4 text-amber-600 shrink-0" />
+          <span className="truncate">Rekap &amp; Analisis</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowWorkspaceSettingsModal(true)}
+          className="py-3 px-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+        >
+          <Settings2 className="w-4 h-4 text-slate-600 shrink-0" />
+          <span className="truncate">Pengaturan Sesi</span>
+        </button>
+      </div>
+
+      {/* 5. BOTTOM EXPANDABLE LIST CARD: DAFTAR ANALISIS KELAS DIAMPU */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-base font-bold text-slate-900">
+            Daftar Analisis Kelas Diampu
+          </h3>
+          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold tabular-nums shrink-0">
+            {selectedClassIds.length} Rombel
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          {visibleClassesInList.map((cId) => {
+            const session = classSessionsMap[cId.toLowerCase()];
+            const clsStudents = students.filter(
+              (s) =>
+                s.classId.toLowerCase() === cId.toLowerCase() &&
+                (!selectedSchool ||
+                  (s.schoolName || DEFAULT_SCHOOL_NAME).toLowerCase() ===
+                    selectedSchool.toLowerCase())
+            );
+            const subj = session ? findBestSubjectInSession(session, activeSubjectName) : null;
+            const completedCount = subj ? Object.keys(subj.studentResults || {}).length : 0;
+            const totalCount = clsStudents.length;
+            const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+            const isCompleted = totalCount > 0 && completedCount >= totalCount;
+            const isActive = activeClassId === cId;
+            const waliKelas = masterClasses.find((c) => c.id === cId)?.waliKelas;
+
+            return (
+              <button
+                key={cId}
+                type="button"
+                onClick={() => {
+                  if (isActive && session && subj) {
+                    onOpenStudentInput(session, subj);
+                  } else {
+                    setActiveClassId(cId);
+                  }
+                }}
+                className={`w-full text-left rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                  isCompleted
+                    ? 'bg-[#F1FBF6] border-[#BBEAD2] hover:border-emerald-400'
+                    : isActive
+                    ? 'bg-emerald-50/40 border-emerald-400 ring-1 ring-emerald-500/20'
+                    : 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-slate-50/70'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-bold text-slate-900 truncate">
+                      Kelas {cId}
+                    </span>
+                    {isActive && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-semibold shrink-0">
+                        Dipilih
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 truncate mt-0.5 tabular-nums">
+                    {waliKelas ? `Wali: ${waliKelas} · ` : ''}
+                    {totalCount} Siswa
                   </p>
                 </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowClassPickerModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {selectedClassIds.map((cId) => {
-                const session = classSessionsMap[cId.toLowerCase()];
-                const clsStudents = students.filter(
-                  (s) => s.classId.toLowerCase() === cId.toLowerCase()
-                );
-                const subj = session ? findBestSubjectInSession(session, activeSubjectName) : null;
-                const completedCount = subj ? Object.keys(subj.studentResults || {}).length : 0;
-                const totalCount = clsStudents.length;
-                const isCompleted = totalCount > 0 && completedCount >= totalCount;
-                const isActive = activeClassId === cId;
-                const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-
-                return (
-                  <button
-                    key={cId}
-                    type="button"
-                    onClick={() => {
-                      setActiveClassId(cId);
-                      setShowClassPickerModal(false);
-                    }}
-                    className={`p-3 rounded-2xl border text-left flex flex-col justify-between gap-2.5 transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-indigo-50 border-indigo-400 text-indigo-950 shadow-xs ring-2 ring-indigo-200'
-                        : 'bg-white hover:bg-slate-50/80 border-slate-200 text-slate-700 shadow-2xs'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-black text-sm">Kelas {cId}</span>
-                      {isActive ? (
-                        <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
-                          ✓
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-500 font-mono">
-                          {percent}%
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10.5px]">
-                        <span className="text-slate-500">Progres Nilai</span>
-                        <span
-                          className={`font-bold ${
-                            isCompleted
-                              ? 'text-emerald-700'
-                              : completedCount > 0
-                              ? 'text-amber-700'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {completedCount}/{totalCount} Siswa
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {isCompleted ? (
+                    <span className="px-2.5 py-1 rounded-full bg-[#D8F5E5] text-[#047857] text-xs font-semibold inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>Selesai</span>
+                    </span>
+                  ) : (
+                    <div className="text-right space-y-1">
+                      <span className="block text-xs font-bold text-slate-700 tabular-nums">
+                        {completedCount} / {totalCount} ({percent}%)
+                      </span>
+                      <div className="w-20 sm:w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all ${
-                            isCompleted
-                              ? 'bg-emerald-500'
-                              : completedCount > 0
-                              ? 'bg-amber-500'
-                              : 'bg-slate-300'
-                          }`}
+                          className="h-full bg-emerald-600 rounded-full transition-all"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Selected Class Dashboard Workspace */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-4 sm:p-6 shadow-xs space-y-5">
-        {/* Class Overview Header & Actions */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 font-black text-base shadow-2xs shrink-0">
-              {activeClassId}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">
-                  Lembar Nilai Kelas {activeClassId}
-                </h3>
-                <span className="text-xs text-slate-500">
-                  ({activeClassStudents.length} Siswa Terdaftar)
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">
-                Wali Kelas:{' '}
-                <span className="text-slate-700 font-semibold">
-                  {masterClasses.find((c) => c.id === activeClassId)?.waliKelas || '-'}
-                </span>
-              </p>
-            </div>
-          </div>
-
-          {/* Action Buttons for this class (Responsive Grid on Mobile) */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
-            <button
-              type="button"
-              onClick={() => {
-                if (activeClassSession && activeSubjectInSession) {
-                  onOpenStudentInput(activeClassSession, activeSubjectInSession);
-                }
-              }}
-              className="h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Input / Edit Nilai</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (activeClassSession && activeSubjectInSession) {
-                  onOpenSubjectStats(activeClassSession, activeSubjectInSession);
-                }
-              }}
-              className="h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-bold text-xs flex items-center justify-center gap-2 border border-slate-200 cursor-pointer transition-all shadow-2xs"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-sky-600" />
-              <span>Analisis Soal</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const currentCls = masterClasses.find(
-                  (c) => c.id.toLowerCase() === activeClassId.toLowerCase()
-                );
-                onOpenImport({
-                  callerMode: 'GURU_BIDANG',
-                  targetClassId: activeClassId,
-                  targetClassName: currentCls?.name || activeClassId,
-                  targetSubjectName: activeSubjectName || subjectName,
-                  targetClassSession: activeClassSession,
-                });
-              }}
-              className="h-10 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 active:scale-[0.98] text-purple-700 font-bold text-xs flex items-center justify-center gap-2 border border-purple-200 cursor-pointer transition-all shadow-2xs"
-              title="Import file Excel nilai guru mapel untuk kelas ini"
-            >
-              <FolderUp className="w-3.5 h-3.5 text-purple-600" />
-              <span>Import Excel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportActiveClass}
-              className="h-10 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-800 font-bold text-xs flex items-center justify-center gap-2 border border-emerald-200 cursor-pointer transition-all shadow-2xs"
-              title="Unduh berkas Excel resmi rapi untuk kelas ini"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Download Excel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSendTargetMode('single');
-                setIsSendToPakZakiOpen(true);
-              }}
-              className="h-10 px-3.5 rounded-xl bg-teal-50 hover:bg-teal-100 active:scale-[0.98] text-teal-800 font-bold text-xs flex items-center justify-center gap-1.5 border border-teal-200 cursor-pointer transition-all shadow-2xs"
-              title="Kirim lembar analisis kelas ini langsung ke Pak Zaki"
-            >
-              <Send className="w-3.5 h-3.5 text-teal-600" />
-              <span>Kirim ke Pak Zaki</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleGenerateTransferCodeForActiveClass}
-              disabled={isGeneratingCode}
-              className="h-10 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-[0.98] text-sky-800 font-bold text-xs flex items-center justify-center gap-1.5 border border-sky-200 cursor-pointer transition-all shadow-2xs"
-              title="Buat kode 6-digit untuk melanjutkan analisis kelas ini di laptop/HP lain secara instan"
-            >
-              <ArrowRightLeft className="w-3.5 h-3.5 text-sky-600" />
-              <span>{isGeneratingCode ? '...' : 'Kode Tarik'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Quick Summary Metrics Cards */}
-        {activeStats && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Siswa Terisi
-              </span>
-              <div className="text-lg font-black text-slate-800 mt-0.5">
-                {activeStats.completedStudents} / {activeStats.totalStudents}
-              </div>
-            </div>
-
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Rata-rata Nilai
-              </span>
-              <div className="text-lg font-black text-sky-700 mt-0.5">
-                {activeStats.averageGrade.toFixed(1)}
-              </div>
-            </div>
-
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Tuntas (L)
-              </span>
-              <div className="text-lg font-black text-emerald-700 mt-0.5">
-                {activeStats.passedCount} Siswa ({activeStats.passedPercentage.toFixed(0)}%)
-              </div>
-            </div>
-
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Remidi (TL)
-              </span>
-              <div className="text-lg font-black text-rose-700 mt-0.5">
-                {activeStats.failedCount} Siswa
-              </div>
-            </div>
-
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 col-span-2 sm:col-span-1 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                Tertinggi / Terendah
-              </span>
-              <div className="text-lg font-black text-amber-700 mt-0.5">
-                {activeStats.highestGrade} / {activeStats.lowestGrade}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Student List Table & Search */}
-        <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-indigo-600" />
-              Daftar Siswa Kelas {activeClassId} ({filteredStudents.length})
-            </h4>
-
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-              <input
-                type="text"
-                placeholder="Cari nama siswa..."
-                value={searchStudent}
-                onChange={(e) => setSearchStudent(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 outline-none transition-all shadow-2xs"
-              />
-            </div>
-          </div>
-
-          <div className="border border-slate-200/90 rounded-2xl overflow-hidden bg-white shadow-2xs">
-            <div className="overflow-x-auto max-h-[360px]">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50/90 text-slate-700 uppercase text-[10px] font-extrabold sticky top-0 z-10 border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3 text-center w-12">No</th>
-                    <th className="py-2.5 px-3">Nama Siswa</th>
-                    <th className="py-2.5 px-3 text-center">PG (/{pgCount})</th>
-                    <th className="py-2.5 px-3 text-center">Isian (/{isianCount})</th>
-                    <th className="py-2.5 px-3 text-center">{cType} (/{cCount})</th>
-                    <th className="py-2.5 px-3 text-center">Total Skor</th>
-                    <th className="py-2.5 px-3 text-center">Nilai Akhir</th>
-                    <th className="py-2.5 px-3 text-center">Ket.</th>
-                    <th className="py-2.5 px-3 text-center w-24">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredStudents.map((student, idx) => {
-                    const rowData = studentRowDisplayMap.get(student.id) || {
-                      isFilled: false,
-                      finalGrade: null,
-                      isPassed: false,
-                      correctPg: '-',
-                      correctIsian: '-',
-                      correctC: '-',
-                      totalScore: '-',
-                    };
-
-                    return (
-                      <tr
-                        key={student.id}
-                        className="hover:bg-slate-50/70 transition-colors group"
-                      >
-                        <td className="py-2.5 px-3 text-center text-slate-500 font-mono">
-                          {idx + 1}
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">
-                          {student.name}
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-mono text-sky-700 font-bold">
-                          {rowData.correctPg}
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-mono text-amber-700 font-bold">
-                          {rowData.correctIsian}
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-mono text-purple-700 font-bold">
-                          {rowData.correctC}
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-bold text-slate-900 font-mono">
-                          {rowData.totalScore}
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-black text-slate-900 text-sm font-mono">
-                          {rowData.finalGrade !== null ? rowData.finalGrade : '-'}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          {rowData.isFilled ? (
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                                rowData.isPassed
-                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
-                              }`}
-                            >
-                              {rowData.isPassed ? 'L' : 'TL'}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 text-[10px]">-</span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (activeClassSession && activeSubjectInSession) {
-                                onOpenStudentInput(activeClassSession, activeSubjectInSession);
-                              }
-                            }}
-                            className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
-                          >
-                            {rowData.isFilled ? 'Edit' : 'Input'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {filteredStudents.length === 0 && (
-                    <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-500 text-xs">
-                        Tidak ada data siswa yang cocok.
-                      </td>
-                    </tr>
                   )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </div>
+              </button>
+            );
+          })}
         </div>
+
+        {selectedClassIds.length > 3 && (
+          <button
+            type="button"
+            onClick={() => setShowAllClassesInList((prev) => !prev)}
+            className="w-full py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+          >
+            <span>
+              {showAllClassesInList
+                ? 'Tutup Sebagian'
+                : `Lihat Semua Kelas (${selectedClassIds.length})`}
+            </span>
+            {showAllClassesInList ? (
+              <ChevronUp className="w-4 h-4 text-slate-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-500" />
+            )}
+          </button>
+        )}
       </div>
 
-      {/* Modal 1: Edit Konfigurasi & Atur Bobot Soal */}
-      {isEditModalOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setIsEditModalOpen(false);
-          }}
-        >
-          <div className="w-full max-w-3xl bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-xl space-y-5 text-slate-800 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600 shadow-2xs">
-                  <Settings2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">
-                    Ubah Konfigurasi & Atur Bobot Soal
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Mata Pelajaran: <span className="text-indigo-700 font-bold">{activeSubjectName}</span>
-                  </p>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            {/* MODAL PILIH DOWNLOAD (1 KELAS VS SEMUA KELAS) */}
+            {downloadChoiceOpen && (
+              <div
+                className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setDownloadChoiceOpen(false);
+                }}
+              >
+                <div className="w-full sm:max-w-md bg-white border border-slate-200 rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 shadow-xl space-y-3.5 max-h-[88dvh] overflow-y-auto overscroll-contain">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <h3 className="text-base font-bold text-slate-900">
+                      Download Berkas Excel
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setDownloadChoiceOpen(false)}
+                      className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDownloadChoiceOpen(false);
+                        handleExportActiveClass();
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div>
+                        <span className="block text-sm font-bold text-slate-900">
+                          Download Kelas {activeClassId}
+                        </span>
+                        <span className="block text-xs text-slate-500">
+                          Unduh lembar analisis khusus Kelas {activeClassId}
+                        </span>
+                      </div>
+                      <Download className="w-4 h-4 text-emerald-700 shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDownloadChoiceOpen(false);
+                        handleExportAllClasses();
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div>
+                        <span className="block text-sm font-bold text-slate-900">
+                          Download Semua Kelas ({selectedClassIds.length} Rombel)
+                        </span>
+                        <span className="block text-xs text-slate-500">
+                          Gabungkan seluruh kelas ke dalam 1 file Excel multi-sheet
+                        </span>
+                      </div>
+                      <Download className="w-4 h-4 text-slate-600 shrink-0" />
+                    </button>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsEditModalOpen(false)}
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all"
-              >
-                ✕
-              </button>
-            </div>
+            )}
 
-            <div className="space-y-4">
+            {/* MODAL PILIH KIRIM KE PAK ZAKI (1 KELAS VS SEMUA KELAS) */}
+            {sendChoiceOpen && (
+              <div
+                className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setSendChoiceOpen(false);
+                }}
+              >
+                <div className="w-full sm:max-w-md bg-white border border-slate-200 rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 shadow-xl space-y-3.5 max-h-[88dvh] overflow-y-auto overscroll-contain">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <h3 className="text-base font-bold text-slate-900">
+                      Kirim ke Pak Zaki
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setSendChoiceOpen(false)}
+                      className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSendChoiceOpen(false);
+                        setSendTargetMode('single');
+                        setIsSendToPakZakiOpen(true);
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div>
+                        <span className="block text-sm font-bold text-slate-900">
+                          Kirim Kelas {activeClassId}
+                        </span>
+                        <span className="block text-xs text-slate-500">
+                          Setorkan hasil analisis Kelas {activeClassId} saja
+                        </span>
+                      </div>
+                      <Send className="w-4 h-4 text-emerald-700 shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSendChoiceOpen(false);
+                        setSendTargetMode('all');
+                        setIsSendToPakZakiOpen(true);
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div>
+                        <span className="block text-sm font-bold text-slate-900">
+                          Kirim Semua Kelas ({selectedClassIds.length} Rombel)
+                        </span>
+                        <span className="block text-xs text-slate-500">
+                          Setorkan seluruh rombel untuk {activeSubjectName}
+                        </span>
+                      </div>
+                      <Send className="w-4 h-4 text-slate-600 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* MODAL PENGATURAN SESI GURU BIDANG */}
+            {showWorkspaceSettingsModal && (
+              <div
+                className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setShowWorkspaceSettingsModal(false);
+                }}
+              >
+                <div className="w-full sm:max-w-md bg-white border border-slate-200 rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 shadow-xl space-y-3.5 max-h-[88dvh] overflow-y-auto overscroll-contain">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-slate-900">
+                        Pengaturan Sesi
+                      </h3>
+                      <p className="text-xs text-slate-500 truncate">
+                        {activeSubjectName} · {examType}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowWorkspaceSettingsModal(false)}
+                      className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowWorkspaceSettingsModal(false);
+                        handleOpenAddSubjectModal();
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Plus className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <div>
+                          <span className="block text-sm font-bold text-slate-900">
+                            Tambah Mapel / Ujian Baru
+                          </span>
+                          <span className="block text-xs text-slate-500">
+                            Buat sesi baru tanpa menghapus sesi ini
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowWorkspaceSettingsModal(false);
+                        setShowSwitchSessionModal(true);
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div className="flex items-center gap-3">
+                        <RotateCcw className="w-4 h-4 text-slate-600 shrink-0" />
+                        <div>
+                          <span className="block text-sm font-bold text-slate-900">
+                            Ganti Mapel / Sesi Ujian
+                          </span>
+                          <span className="block text-xs text-slate-500">
+                            Beralih ke sesi mapel atau ujian tersimpan lain
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowWorkspaceSettingsModal(false);
+                        setIsEditModalOpen(true);
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Settings2 className="w-4 h-4 text-slate-600 shrink-0" />
+                        <div>
+                          <span className="block text-sm font-bold text-slate-900">
+                            Atur Bobot Soal &amp; Kelas
+                          </span>
+                          <span className="block text-xs text-slate-500">
+                            Ubah jumlah/bobot butir soal, KKTP, atau daftar rombel
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowWorkspaceSettingsModal(false);
+                        setShowDeleteSessionModal(true);
+                      }}
+                      className="w-full p-3.5 rounded-2xl bg-rose-50/60 hover:bg-rose-50 border border-rose-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
+                        <div>
+                          <span className="block text-sm font-bold text-rose-800">
+                            Hapus Sesi Ini
+                          </span>
+                          <span className="block text-xs text-rose-600/80">
+                            Hapus {activeSubjectName} ({examType}) dari perangkat
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-rose-400" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Modal 1: Edit Konfigurasi & Atur Bobot Soal */}
+            {isEditModalOpen && (
+              <div
+                className="fixed inset-0 z-[70] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-xs animate-[fadeIn_150ms_ease-out] font-sans"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) setIsEditModalOpen(false);
+                }}
+              >
+                <div className="w-full sm:max-w-3xl bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-xl text-slate-800 h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col overflow-hidden">
+                  <div className="px-4 sm:px-7 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600 shadow-2xs shrink-0">
+                        <Settings2 className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-slate-900 truncate">
+                          Ubah Konfigurasi & Atur Bobot Soal
+                        </h3>
+                        <p className="text-xs text-slate-500 truncate">
+                          Mata Pelajaran: <span className="text-indigo-700 font-semibold">{activeSubjectName}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditModalOpen(false)}
+                      className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all shrink-0"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-7 space-y-4">
               {/* Info Pengampu & Ujian */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
@@ -2232,7 +1957,7 @@ const handleExportAllClasses = () => {
                     value={teacherName}
                     onChange={(e) => setTeacherName(e.target.value)}
                     placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd.I"
-                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none transition-all shadow-2xs"
+                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none transition-all shadow-2xs"
                   />
                 </div>
 
@@ -2249,16 +1974,62 @@ const handleExportAllClasses = () => {
                     className="w-full"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Jenis Ujian
+                  </label>
+                  <select
+                    value={['STS1', 'SAS 1', 'STS2', 'SAT', 'US'].includes(examType) ? examType : '__CUSTOM__'}
+                    onChange={(e) => {
+                      if (e.target.value === '__CUSTOM__') {
+                        setExamType('__CUSTOM__' as ExamType);
+                      } else {
+                        setExamType(e.target.value as ExamType);
+                      }
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none cursor-pointer transition-all shadow-2xs"
+                  >
+                    <option value="STS1">STS 1 (Sumatif Tengah Smt 1)</option>
+                    <option value="SAS 1">SAS 1 (Sumatif Akhir Smt 1)</option>
+                    <option value="STS2">STS 2 (Sumatif Tengah Smt 2)</option>
+                    <option value="SAT">SAT (Sumatif Akhir Tahun)</option>
+                    <option value="US">US (Ujian Sekolah)</option>
+                    <option value="__CUSTOM__">+ Jenis Ujian Lainnya...</option>
+                  </select>
+                  {examType === '__CUSTOM__' && (
+                    <input
+                      type="text"
+                      placeholder="Ketik nama ujian (mis. PH 1)..."
+                      value={customExamText}
+                      onChange={(e) => setCustomExamText(e.target.value)}
+                      className="w-full mt-2 bg-white border border-indigo-300 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-800 font-bold outline-none focus:border-indigo-500 shadow-2xs"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Tahun Pelajaran
+                  </label>
+                  <input
+                    type="text"
+                    value={schoolYear}
+                    onChange={(e) => setSchoolYear(e.target.value)}
+                    placeholder="2026/2027"
+                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none transition-all shadow-2xs tabular-nums"
+                  />
+                </div>
               </div>
 
               {/* Konfigurasi Bobot & Jumlah Soal */}
               <div className="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h4 className="text-xs font-black text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
                     <Layers className="w-4 h-4 text-indigo-600" />
                     Pengaturan Bobot & Jumlah Butir Soal
                   </h4>
-                  <span className="text-[11px] font-black text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
+                  <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
                     Total Skor Maksimal: {maxScore}
                   </span>
                 </div>
@@ -2430,7 +2201,7 @@ const handleExportAllClasses = () => {
                         onClick={() => handleToggleClass(cls.id)}
                         className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-50 border-indigo-300 text-indigo-900 font-black shadow-2xs'
+                            ? 'bg-indigo-50 border-indigo-300 text-indigo-900 font-bold shadow-2xs'
                             : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 shadow-2xs'
                         }`}
                       >
@@ -2442,18 +2213,18 @@ const handleExportAllClasses = () => {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
+            <div className="px-4 sm:px-7 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-slate-50/90 border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all shadow-2xs"
+                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-all shadow-2xs"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleApplyConfig}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-xs cursor-pointer shadow-sm transition-all flex items-center gap-1.5"
+                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-xs cursor-pointer shadow-sm transition-all flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4 text-white" />
                 <span>Simpan & Terapkan Perubahan</span>
@@ -2466,7 +2237,7 @@ const handleExportAllClasses = () => {
       {/* Modal: Konfirmasi Hapus Sesi */}
       {showDeleteSessionModal && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+          className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               setShowDeleteSessionModal(false);
@@ -2480,7 +2251,7 @@ const handleExportAllClasses = () => {
               </div>
 
               <div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-bold text-slate-900">
                   Hapus Sesi Analisis?
                 </h3>
 
@@ -2528,159 +2299,169 @@ const handleExportAllClasses = () => {
         </div>
       )}
 
-      {/* Modal 2: Ganti Sesi / Pilih Mata Pelajaran Lain */}
+      {/* Modal 2: Ganti Sesi / Pilih Mata Pelajaran & Ujian Lain */}
       {showSwitchSessionModal && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+          className="fixed inset-0 z-[70] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-xs animate-[fadeIn_150ms_ease-out] font-sans"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setShowSwitchSessionModal(false);
           }}
         >
-          <div className="w-full max-w-xl bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-xl space-y-4 text-slate-800 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shadow-2xs">
+          <div className="w-full sm:max-w-xl bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-xl text-slate-800 h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="px-4 sm:px-6 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shadow-2xs shrink-0">
                   <RotateCcw className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">
-                    Pilih & Kelola Sesi Analisis
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    Pilih &amp; Kelola Sesi Analisis
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Beralih ke mata pelajaran lain atau buat sesi analisis baru
+                  <p className="text-xs text-slate-500 truncate">
+                    Beralih antar mapel / jenis ujian atau buat sesi ujian baru
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowSwitchSessionModal(false)}
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all shrink-0"
                 title="Tutup"
               >
                 ✕
               </button>
             </div>
 
-            {/* Banner Keamanan Data */}
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 shadow-2xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <p className="text-[11.5px] text-emerald-800 leading-relaxed font-medium">
-                Data nilai dan progres seluruh sesi <strong>tersimpan aman secara otomatis</strong> di browser. Anda dapat berpindah sesi kapan saja tanpa khawatir kehilangan nilai yang sudah diisi.
-              </p>
-            </div>
-
-            {/* List Mata Pelajaran yang Tersimpan */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Mata Pelajaran yang Tersedia ({availableSubjectsList.length})
-                </label>
-              </div>
-
-              {availableSubjectsList.length > 0 ? (
-                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                  {availableSubjectsList.map((item) => {
-                    const isCurrent =
-                      item.subjectName.toLowerCase() === activeSubjectName.toLowerCase();
-                    return (
-                      <div
-                        key={item.subjectName}
-                        className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-all ${
-                          isCurrent
-                            ? 'bg-indigo-50/80 border-indigo-300 ring-1 ring-indigo-200 shadow-2xs'
-                            : 'bg-white hover:bg-slate-50 border-slate-200 shadow-2xs'
-                        }`}
-                      >
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-black text-sm text-slate-900 truncate">
-                              {item.subjectName}
-                            </span>
-                            {isCurrent && (
-                              <span className="text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">
-                                Sedang Aktif
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                            {item.teacherName && (
-                              <span className="text-amber-700 font-semibold truncate max-w-[140px]">
-                                {item.teacherName}
-                              </span>
-                            )}
-                            <span>•</span>
-                            <span>{item.classIds.length} Rombel ({item.classIds.join(', ')})</span>
-                            <span>•</span>
-                            <span className="text-sky-700 font-semibold">
-                              {item.completedStudents}/{item.totalStudents} Terisi
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSubjectToDelete(item);
-                            }}
-                            className="p-2 rounded-xl text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/90 active:scale-95 transition-all cursor-pointer shadow-2xs"
-                            title={`Hapus seluruh sesi ${item.subjectName} (${item.classIds.length} rombel)`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-
-                          {!isCurrent ? (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectExistingSubject(item)}
-                              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs transition-all cursor-pointer shrink-0 shadow-2xs flex items-center gap-1"
-                            >
-                              <span>Buka Sesi Ini</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                          ) : (
-                            <span className="text-xs text-indigo-700 font-bold shrink-0 px-2 py-1 rounded-lg bg-indigo-50">
-                              Aktif
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
-                  Belum ada riwayat mata pelajaran lain yang tersimpan.
-                </div>
-              )}
-            </div>
-
-            {/* Opsi Buat / Setup Baru */}
-            <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
-              <div>
-                <h4 className="text-xs font-black text-sky-900">
-                  Ingin Mengatur Mata Pelajaran Baru?
-                </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Mata pelajaran aktif saat ini tetap tersimpan aman dan dapat dibuka kembali kapan saja.
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+              {/* Banner Keamanan Data */}
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 shadow-2xs">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <p className="text-[11.5px] text-emerald-800 leading-relaxed font-medium">
+                  Data nilai dan progres seluruh sesi <strong>tersimpan terpisah per jenis ujian</strong> secara otomatis. Membuat sesi ujian baru (misal SAS 1 / STS 2) tidak akan menimpa arsip ujian sebelumnya.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleStartNewSubjectSetup}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs cursor-pointer transition-all shrink-0 flex items-center justify-center gap-1.5 shadow-sm"
-              >
-                <Plus className="w-3.5 h-3.5 text-white" />
-                <span>+ Setup Mapel Baru</span>
-              </button>
+
+              {/* List Mata Pelajaran & Jenis Ujian yang Tersimpan */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Sesi Mapel &amp; Ujian Tersedia ({availableSubjectsList.length})
+                  </label>
+                </div>
+
+                {availableSubjectsList.length > 0 ? (
+                  <div className="space-y-2">
+                    {availableSubjectsList.map((item) => {
+                      const isCurrent =
+                        isSameCanonicalSubject(item.subjectName, activeSubjectName) &&
+                        normalizeExamTypeKey(item.examType) === normalizeExamTypeKey(examType) &&
+                        normalizeSchoolYearKey(item.schoolYear) === normalizeSchoolYearKey(schoolYear);
+                      return (
+                        <div
+                          key={item.sessionGroupKey}
+                          className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                            isCurrent
+                              ? 'bg-indigo-50/80 border-indigo-300 ring-1 ring-indigo-200 shadow-2xs'
+                              : 'bg-white hover:bg-slate-50 border-slate-200 shadow-2xs'
+                          }`}
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-sm text-slate-900 truncate">
+                                {item.subjectName}
+                              </span>
+                              <span className="text-[10.5px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-md tabular-nums">
+                                {item.examType}
+                              </span>
+                              <span className="text-[10.5px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md tabular-nums">
+                                TP {item.schoolYear}
+                              </span>
+                              {isCurrent && (
+                                <span className="text-[10.5px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">
+                                  Sedang Aktif
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 tabular-nums">
+                              {item.teacherName && (
+                                <span className="text-amber-700 font-semibold truncate max-w-[140px]">
+                                  {item.teacherName}
+                                </span>
+                              )}
+                              {item.teacherName && <span>•</span>}
+                              <span>{item.classIds.length} Rombel ({item.classIds.join(', ')})</span>
+                              <span>•</span>
+                              <span className="text-sky-700 font-semibold">
+                                {item.completedStudents}/{item.totalStudents} Terisi
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSubjectToDelete(item);
+                              }}
+                              className="p-2 rounded-xl text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/90 active:scale-95 transition-all cursor-pointer shadow-2xs"
+                              title={`Hapus sesi ${item.subjectName} (${item.examType})`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            {!isCurrent ? (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectExistingSubject(item)}
+                                className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs transition-all cursor-pointer shrink-0 shadow-2xs flex items-center gap-1"
+                              >
+                                <span>Buka Sesi Ini</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            ) : (
+                              <span className="text-xs text-indigo-700 font-bold shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-100/70">
+                                Aktif
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+                    Belum ada riwayat mata pelajaran lain yang tersimpan.
+                  </div>
+                )}
+              </div>
+
+              {/* Opsi Buat / Setup Baru */}
+              <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+                <div>
+                  <h4 className="text-xs font-bold text-sky-900">
+                    Ingin Membuat Sesi Ujian / Mapel Baru?
+                  </h4>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Pilih mapel &amp; jenis ujian baru (misal SAS 1, STS 2, SAT) tanpa menghapus sesi yang lama.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleStartNewSubjectSetup}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs cursor-pointer transition-all shrink-0 flex items-center justify-center gap-1.5 shadow-sm"
+                >
+                  <Plus className="w-3.5 h-3.5 text-white" />
+                  <span>+ Setup Mapel / Ujian Baru</span>
+                </button>
+              </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end">
+            <div className="px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-slate-50/90 border-t border-slate-200 flex items-center justify-end shrink-0">
               <button
                 type="button"
                 onClick={() => setShowSwitchSessionModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all shadow-2xs"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-all shadow-2xs"
               >
                 Tutup
               </button>
@@ -2692,7 +2473,7 @@ const handleExportAllClasses = () => {
       {/* Modal: Konfirmasi Hapus Sesi Mata Pelajaran dari Modal Ganti Sesi */}
       {subjectToDelete && (
         <div
-          className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setSubjectToDelete(null);
           }}
@@ -2703,7 +2484,7 @@ const handleExportAllClasses = () => {
                 <AlertCircle className="w-5 h-5 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-bold text-slate-900">
                   Hapus Sesi Mapel {subjectToDelete.subjectName}?
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -2810,41 +2591,41 @@ const handleExportAllClasses = () => {
         />
       )}
 
-      {/* Modal: Tambah Mata Pelajaran Baru (Tanpa Ganti Sesi & Tanpa Hilang Data) */}
+      {/* Modal: Tambah Mata Pelajaran / Sesi Ujian Baru (Tanpa Ganti Sesi & Tanpa Hilang Data) */}
       {isAddSubjectModalOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+          className="fixed inset-0 z-[70] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-xs animate-[fadeIn_150ms_ease-out] font-sans"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setIsAddSubjectModalOpen(false);
           }}
         >
-          <div className="w-full max-w-3xl bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-xl space-y-5 text-slate-800 max-h-[90vh] overflow-y-auto">
+          <div className="w-full sm:max-w-3xl bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-xl text-slate-800 h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-2xs">
+            <div className="px-4 sm:px-7 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-2xs shrink-0">
                   <Plus className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">
-                    Tambah Mata Pelajaran Baru
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    Tambah Mapel / Sesi Ujian Baru
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Mata pelajaran aktif ({activeSubjectName}) tetap tersimpan aman dan dapat dibuka kembali kapan saja
+                  <p className="text-xs text-slate-500 truncate">
+                    Sesi saat ini ({activeSubjectName} · {examType}) tetap tersimpan aman
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddSubjectModalOpen(false)}
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all shrink-0"
               >
                 ✕
               </button>
             </div>
 
             {/* Modal Form */}
-            <div className="space-y-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-7 space-y-4">
               {/* Pilihan Mapel */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
@@ -2862,7 +2643,7 @@ const handleExportAllClasses = () => {
                           setNewSubjName(e.target.value);
                         }
                       }}
-                      className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none cursor-pointer shadow-2xs"
+                      className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none cursor-pointer shadow-2xs"
                     >
                       {presetSubjects.map((subj) => (
                         <option key={subj} value={subj}>
@@ -2879,10 +2660,63 @@ const handleExportAllClasses = () => {
                         value={newSubjCustomText}
                         onChange={(e) => setNewSubjCustomText(e.target.value)}
                         placeholder="Ketik nama mata pelajaran baru..."
-                        className="w-full bg-white border border-emerald-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none focus:border-emerald-500 shadow-2xs"
+                        className="w-full bg-white border border-emerald-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none focus:border-emerald-500 shadow-2xs"
                       />
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Jenis Ujian & Tahun Pelajaran */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                    Jenis Ujian
+                  </label>
+                  <select
+                    value={
+                      ['STS1', 'SAS 1', 'STS2', 'SAT', 'US'].includes(newSubjExamType)
+                        ? newSubjExamType
+                        : '__CUSTOM__'
+                    }
+                    onChange={(e) => {
+                      if (e.target.value === '__CUSTOM__') {
+                        setNewSubjExamType('__CUSTOM__' as ExamType);
+                      } else {
+                        setNewSubjExamType(e.target.value as ExamType);
+                      }
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none cursor-pointer shadow-2xs"
+                  >
+                    <option value="STS1">STS 1 (Sumatif Tengah Smt 1)</option>
+                    <option value="SAS 1">SAS 1 (Sumatif Akhir Smt 1)</option>
+                    <option value="STS2">STS 2 (Sumatif Tengah Smt 2)</option>
+                    <option value="SAT">SAT (Sumatif Akhir Tahun)</option>
+                    <option value="US">US (Ujian Sekolah)</option>
+                    <option value="__CUSTOM__">+ Jenis Ujian Lainnya...</option>
+                  </select>
+                  {newSubjExamType === '__CUSTOM__' && (
+                    <input
+                      type="text"
+                      value={newSubjCustomExam}
+                      onChange={(e) => setNewSubjCustomExam(e.target.value)}
+                      placeholder="Ketik nama ujian (mis. PH 1)..."
+                      className="w-full mt-2 bg-white border border-emerald-300 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-800 font-bold outline-none focus:border-emerald-500 shadow-2xs"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                    Tahun Pelajaran
+                  </label>
+                  <input
+                    type="text"
+                    value={newSubjSchoolYear}
+                    onChange={(e) => setNewSubjSchoolYear(e.target.value)}
+                    placeholder="2026/2027"
+                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none transition-all shadow-2xs tabular-nums"
+                  />
                 </div>
               </div>
 
@@ -2897,7 +2731,7 @@ const handleExportAllClasses = () => {
                     value={newSubjTeacherName}
                     onChange={(e) => setNewSubjTeacherName(e.target.value)}
                     placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd.I"
-                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-bold outline-none transition-all shadow-2xs"
+                    className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none transition-all shadow-2xs"
                   />
                 </div>
                 <div>
@@ -2918,11 +2752,11 @@ const handleExportAllClasses = () => {
               {/* Bobot Soal */}
               <div className="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h4 className="text-xs font-black text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
                     <Layers className="w-4 h-4 text-emerald-600" />
                     Pengaturan Bobot &amp; Butir Soal
                   </h4>
-                  <span className="text-[11px] font-black text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
+                  <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
                     Total Skor: {newSubjPgCount * newSubjPgWeight + newSubjIsianCount * newSubjIsianWeight + newSubjCCount * newSubjCWeight}
                   </span>
                 </div>
@@ -3032,7 +2866,7 @@ const handleExportAllClasses = () => {
                         }}
                         className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-black shadow-2xs'
+                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold shadow-2xs'
                             : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 shadow-2xs'
                         }`}
                       >
@@ -3045,18 +2879,18 @@ const handleExportAllClasses = () => {
             </div>
 
             {/* Footer */}
-            <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
+            <div className="px-4 sm:px-7 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-slate-50/90 border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsAddSubjectModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all shadow-2xs"
+                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-all shadow-2xs"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleSaveNewSubject}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs cursor-pointer shadow-sm transition-all flex items-center gap-1.5"
+                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs cursor-pointer shadow-sm transition-all flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4 text-white" />
                 <span>Simpan &amp; Buka Mapel Ini</span>
@@ -3071,7 +2905,7 @@ const handleExportAllClasses = () => {
           ==================================================== */}
       {transferCodeData && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-[fadeIn_150ms_ease-out]"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-none sm:backdrop-blur-md animate-[fadeIn_150ms_ease-out]"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setTransferCodeData(null);
@@ -3079,7 +2913,7 @@ const handleExportAllClasses = () => {
             }
           }}
         >
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-2xl text-slate-800 space-y-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 shadow-2xl text-slate-800 space-y-4 max-h-[90dvh] overflow-y-auto overscroll-contain">
             {/* Header */}
             <div className="flex items-start justify-between pb-3 border-b border-slate-100 gap-3">
               <div className="flex items-center gap-3">
@@ -3087,7 +2921,7 @@ const handleExportAllClasses = () => {
                   <ArrowRightLeft className="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 tracking-tight">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
                     Kode Tarik Analisis
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
@@ -3111,13 +2945,13 @@ const handleExportAllClasses = () => {
 
             {/* Display Box for 6-Digit Code */}
             <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-sky-50/70 to-slate-50 border-2 border-sky-200/90 text-center space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-sky-900">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-900">
                 Gunakan 6-Digit Kode Ini di Laptop / HP Lain
               </p>
 
               {/* Big spaced 6-digit number */}
               <div className="py-2.5 px-4 bg-white rounded-2xl border border-sky-200/80 shadow-xs inline-block">
-                <span className="font-mono text-3xl sm:text-4xl font-black text-sky-600 tracking-[0.35em] pl-[0.35em] select-all">
+                <span className="font-mono text-3xl sm:text-4xl font-bold text-sky-600 tracking-[0.35em] pl-[0.35em] select-all">
                   {transferCodeData.code}
                 </span>
               </div>
@@ -3193,7 +3027,10 @@ const handleExportAllClasses = () => {
             </div>
           </div>
         </div>
-      )}
+            )}
+          </>,
+          document.body
+        )}
     </div>
   );
 };

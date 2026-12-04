@@ -115,23 +115,23 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+      className="fixed inset-0 z-[80] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-2xl text-slate-800 flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="w-full sm:max-w-2xl bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl text-slate-800 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90dvh] overflow-hidden">
         {/* Header Modal */}
-        <div className="px-5 sm:px-6 py-4 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-100/70 border border-amber-200 flex items-center justify-center text-amber-700 shadow-2xs">
+        <div className="px-4 sm:px-6 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-100/70 border border-amber-200 flex items-center justify-center text-amber-700 shadow-2xs shrink-0">
               <FolderOpen className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 Buka / Pulihkan Analisis
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 truncate">
                 Pilih metode pembukaan file atau pemindahan sesi antar perangkat
               </p>
             </div>
@@ -139,7 +139,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0"
             title="Tutup dialog"
           >
             <X className="w-4 h-4" />
@@ -147,21 +147,21 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
         </div>
 
         {/* Sleek Top Navigation Bar with 3 Tab Buttons */}
-        <div className="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200/80 flex items-center gap-2 shrink-0">
+        <div className="px-3 sm:px-6 py-2.5 sm:py-3 bg-slate-50 border-b border-slate-200/80 grid grid-cols-3 gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveTab('EXCEL');
               setPullStatus(null);
             }}
-            className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
+            className={`py-2 px-2 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
               activeTab === 'EXCEL'
                 ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>Import Excel</span>
+            <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Import Excel</span>
           </button>
 
           <button
@@ -170,14 +170,14 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
               setActiveTab('TARIK');
               setPullStatus(null);
             }}
-            className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
+            className={`py-2 px-2 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
               activeTab === 'TARIK'
                 ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            <ArrowRightLeft className="w-4 h-4 shrink-0" />
-            <span>Tarik Analisis</span>
+            <ArrowRightLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Tarik Analisis</span>
           </button>
 
           <button
@@ -186,19 +186,19 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
               setActiveTab('BLANK');
               setPullStatus(null);
             }}
-            className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
+            className={`py-2 px-2 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
               activeTab === 'BLANK'
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Template Kosong</span>
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="truncate">Template Kosong</span>
           </button>
         </div>
 
         {/* Modal Body: Active Tab Content */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 bg-white">
+        <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-4 flex-1 min-h-0 bg-white">
           {/* ====================================================
               MENU 1: IMPORT DARI EXCEL
               ==================================================== */}
@@ -264,13 +264,14 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
               {/* Input Kode 6 Digit */}
               <form onSubmit={handlePullSession} className="space-y-4">
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
                     Masukkan 6-Digit Kode Tarik dari HP / Perangkat Lain
                   </label>
 
                   <div className="relative max-w-sm mx-auto">
                     <input
                       type="text"
+                      inputMode="numeric"
                       maxLength={6}
                       value={transferCode}
                       onChange={(e) => {
@@ -279,8 +280,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                         setPullStatus(null);
                       }}
                       placeholder="Contoh: 784920"
-                      className="w-full text-center text-2xl sm:text-3xl font-mono font-black tracking-[0.35em] bg-white border-2 border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 rounded-2xl px-4 py-3 outline-none transition-all placeholder:text-slate-300 placeholder:tracking-normal placeholder:font-sans placeholder:text-sm"
-                      autoFocus
+                      className="w-full text-center text-2xl sm:text-3xl font-mono font-bold tracking-[0.35em] bg-white border-2 border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 rounded-2xl px-4 py-3 outline-none transition-all placeholder:text-slate-300 placeholder:tracking-normal placeholder:font-sans placeholder:text-sm"
                     />
                   </div>
 
@@ -310,7 +310,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                   <button
                     type="submit"
                     disabled={isPulling || transferCode.length !== 6}
-                    className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs shadow-sm active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     {isPulling ? (
                       <>
@@ -424,11 +424,11 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-slate-50/90 border-t border-slate-200/80 flex items-center justify-end shrink-0">
+        <div className="px-4 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-50/90 border-t border-slate-200/80 flex items-center justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-all shadow-2xs"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-all shadow-2xs"
           >
             Tutup
           </button>

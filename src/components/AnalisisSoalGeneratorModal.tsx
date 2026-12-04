@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FileSpreadsheet,
   X,
@@ -14,7 +15,6 @@ import {
   HelpCircle,
   Plus,
   RefreshCw,
-  Check,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { subscribeToStudents, getStoredStudentsLocal, Student } from '../services/studentStorage';
@@ -522,108 +522,79 @@ const handleSaveStudentResult = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-slate-900/60 sm:items-center sm:justify-center sm:p-4 backdrop-blur-sm animate-[fadeIn_200ms_ease-out] font-sans"
+      className="fixed inset-0 z-50 flex flex-col bg-slate-900/60 sm:items-center sm:justify-center sm:p-4 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_200ms_ease-out] font-sans"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[94vh] sm:max-w-6xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden text-slate-800">
-        {/* ====================================================
-            TOP MODAL HEADER (Responsive 2-Row on Mobile, Safe-Area Protected)
-            ==================================================== */}
-        {/* ====================================================
-            TOP MODAL HEADER (SESUAI GAMBAR REFERENSI)
-            ==================================================== */}
-        <div className="px-4 sm:px-7 py-3.5 sm:py-4 pt-[max(0.625rem,env(safe-area-inset-top))] bg-white border-b border-slate-150 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shadow-2xs shrink-0">
-              <FileSpreadsheet className="w-5 h-5" />
+      <div className="relative w-full mobile-modal-full sm:h-auto sm:max-h-[94vh] sm:max-w-4xl flex flex-col bg-[#F8FAFC] border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden text-slate-800">
+        {/* TOP MODAL HEADER */}
+        <div className="px-4 sm:px-6 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+              <FileSpreadsheet className="w-4 h-4" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
-                Lembar Analisis Soal
-              </h2>
-            </div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+              Lembar Analisis Soal
+            </h2>
           </div>
 
-          {/* Close Button */}
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs"
-            title="Tutup Modal"
+            aria-label="Tutup modal lembar analisis soal"
+            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* ====================================================
-            MODAL BODY
-            ==================================================== */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-7 overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] bg-slate-50/50 space-y-4">
-          {/* 3 MODERN MODE CARDS (PERSISTENT) */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-0.5 pb-1">
-            {/* KARTU 1: MODE WALI KELAS */}
+        {/* MODAL BODY */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3.5">
+          {/* 3 COMPACT MODE CARDS */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {/* KARTU 1: WALI KELAS */}
             <button
               type="button"
               onClick={() => setPersonaMode('WALI_KELAS')}
-              className={`relative p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 ${
+              className={`relative py-2.5 px-2 sm:py-3 sm:px-3 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1.5 ${
                 personaMode === 'WALI_KELAS'
-                  ? 'bg-emerald-50/80 border-emerald-500 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 shadow-2xs'
+                  ? 'bg-emerald-50/70 border-emerald-500 text-emerald-950 shadow-2xs ring-1 ring-emerald-500/20'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              {personaMode === 'WALI_KELAS' && (
-                <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                  <Check className="w-2.5 h-2.5 stroke-[3]" />
-                </div>
-              )}
-              <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${personaMode === 'WALI_KELAS' ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-50 text-emerald-600'}`}>
-                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="leading-tight">
-                <span className="block text-[11px] sm:text-xs font-black text-slate-900 tracking-tight">Mode</span>
-                <span className="block text-[11px] sm:text-xs font-black text-slate-900 tracking-tight">Wali Kelas</span>
-              </div>
+              <Users className={`w-5 h-5 ${personaMode === 'WALI_KELAS' ? 'text-emerald-600' : 'text-slate-500'}`} />
+              <span className="text-xs font-semibold tracking-tight leading-tight">
+                Wali Kelas
+              </span>
             </button>
 
-            {/* KARTU 2: MODE GURU BIDANG */}
+            {/* KARTU 2: GURU BIDANG */}
             <button
               type="button"
               onClick={() => setPersonaMode('GURU_BIDANG')}
-              className={`relative p-3 sm:p-4 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 ${
+              className={`relative py-2.5 px-2 sm:py-3 sm:px-3 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1.5 ${
                 personaMode === 'GURU_BIDANG'
-                  ? 'bg-sky-50/80 border-sky-500 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 shadow-2xs'
+                  ? 'bg-emerald-50/70 border-emerald-500 text-emerald-950 shadow-2xs ring-1 ring-emerald-500/20'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              {personaMode === 'GURU_BIDANG' && (
-                <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-xs">
-                  <Check className="w-2.5 h-2.5 stroke-[3]" />
-                </div>
-              )}
-              <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${personaMode === 'GURU_BIDANG' ? 'bg-sky-100 text-sky-700' : 'bg-sky-50 text-sky-600'}`}>
-                <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="leading-tight">
-                <span className="block text-[11px] sm:text-xs font-black text-slate-900 tracking-tight">Mode</span>
-                <span className="block text-[11px] sm:text-xs font-black text-slate-900 tracking-tight">Guru Bidang</span>
-              </div>
+              <BookOpen className={`w-5 h-5 ${personaMode === 'GURU_BIDANG' ? 'text-emerald-600' : 'text-slate-500'}`} />
+              <span className="text-xs font-semibold tracking-tight leading-tight">
+                Guru Bidang
+              </span>
             </button>
 
             {/* KARTU 3: BUKA / PULIHKAN */}
             <button
               type="button"
               onClick={() => setIsRestoreModalOpen(true)}
-              className="relative p-3 sm:p-4 rounded-2xl border border-amber-200/80 bg-amber-50/40 hover:bg-amber-50 hover:border-amber-300 transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-2 shadow-2xs"
+              className="relative py-2.5 px-2 sm:py-3 sm:px-3 rounded-2xl border border-amber-200/90 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300 transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1.5"
             >
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                <FolderOpen className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="leading-tight">
-                <span className="block text-[11px] sm:text-xs font-black text-slate-900 tracking-tight">Buka /</span>
-                <span className="block text-[11px] sm:text-xs font-black text-slate-900 tracking-tight">Pulihkan</span>
-              </div>
+              <FolderOpen className="w-5 h-5 text-amber-600" />
+              <span className="text-xs font-semibold text-slate-800 tracking-tight leading-tight">
+                Buka/Pulihkan
+              </span>
             </button>
           </div>
 
@@ -813,8 +784,12 @@ const handleSaveStudentResult = (
         </div>
 
         {/* ====================================================
-            SUB-MODALS
+            SUB-MODALS (Portaled to document.body to prevent mobile overflow clipping)
             ==================================================== */}
+      </div>
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <>
         {/* 1. Subject Config Modal */}
         <SubjectConfigModal
           isOpen={isSubjectConfigOpen}
@@ -952,7 +927,9 @@ const handleSaveStudentResult = (
           }}
           onDownloadBlankExcel={handleDownloadBlankExcelFromModal}
         />
-      </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 };

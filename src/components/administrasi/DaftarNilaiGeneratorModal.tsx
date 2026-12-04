@@ -1031,10 +1031,10 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div className="bg-[#F8FAFC] sm:border sm:border-slate-200 sm:rounded-2xl w-full max-w-7xl h-full sm:h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+        <div className="bg-[#F8FAFC] sm:border sm:border-slate-200 sm:rounded-2xl w-full max-w-7xl mobile-modal-full sm:h-[92vh] flex flex-col overflow-hidden shadow-2xl">
           {/* Header */}
-          <header className="px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <header className="px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                 <Calculator className="w-5 h-5" />
@@ -1172,7 +1172,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           setSubjectName(e.target.value);
                         }
                       }}
-                      className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                      className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                     >
                       {DEFAULT_DAFTAR_NILAI_SUBJECTS.map((subj) => (
                         <option key={subj} value={subj}>
@@ -1188,7 +1188,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         value={subjectName}
                         onChange={(e) => setSubjectName(e.target.value)}
                         placeholder="Ketik nama mapel..."
-                        className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none"
+                        className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                       />
                       <button
                         type="button"
@@ -1212,7 +1212,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <select
                     value={selectedClass}
                     onChange={(e) => setSelectedClass(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {availableClasses.map((cls) => (
@@ -1229,7 +1229,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <select
                     value={semester}
                     onChange={(e) => setSemester(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     <option value="Ganjil">Semester Ganjil</option>
                     <option value="Genap">Semester Genap</option>
@@ -1244,7 +1244,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <select
                     value={SCHOOL_YEAR_OPTIONS.includes(schoolYear) ? schoolYear : '2026-2027'}
                     onChange={(e) => setSchoolYear(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     {SCHOOL_YEAR_OPTIONS.map((yr) => (
                       <option key={yr} value={yr}>
@@ -1262,7 +1262,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <select
                     value={numChapters}
                     onChange={(e) => setNumChapters(Number(e.target.value))}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                       <option key={n} value={n}>
@@ -1287,7 +1287,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       if (!Number.isFinite(val)) return;
                       setKktp(Math.min(100, Math.max(1, val)));
                     }}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
                   />
                 </div>
 
@@ -1300,7 +1300,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     type="text"
                     value={headmasterName}
                     onChange={(e) => setHeadmasterName(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                   />
                 </div>
 
@@ -1313,7 +1313,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     type="text"
                     value={teacherName}
                     onChange={(e) => setTeacherName(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-xs font-semibold focus:border-emerald-500 outline-none"
+                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                   />
                 </div>
               </div>
@@ -2302,7 +2302,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
           </div>
 
           {/* Modal Actions Footer */}
-          <footer className="px-4 sm:px-6 py-3 bg-white border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
+          <footer className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3 bg-white border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
             <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 tabular-nums">
               <span>
                 Target:{' '}
@@ -2372,8 +2372,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
       {/* Saved Browser Drafts Manager Modal */}
       {isDraftsModalOpen && (
-        <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-2xl mobile-modal-max-85 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-0 flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
@@ -2496,8 +2496,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
       {/* Target Subject Checklist Modal */}
       {isTargetModalOpen && (
-        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-xl mobile-modal-max-88 flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
@@ -2602,7 +2602,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     }
                   }}
                   placeholder="Tambah nama mapel khusus lainnya..."
-                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-emerald-500"
+                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 bg-white text-base sm:text-xs text-slate-900 outline-none focus:border-emerald-500"
                 />
                 <button
                   type="button"
@@ -2614,7 +2614,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
+            <div className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
               <span className="text-xs text-slate-600 tabular-nums">
                 Terpilih: <b className="text-slate-900">{targetSubjects.length} mata pelajaran</b>
               </span>
@@ -2632,8 +2632,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
       {/* Kirim ke Pak Zaki Modal (Blocked until 100% of checked target subjects are complete) */}
       {isSendModalOpen && (
-        <div className="fixed inset-0 z-[82] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[82] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-lg mobile-modal-max-88 flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div
@@ -2747,14 +2747,14 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       value={teacherNote}
                       onChange={(e) => setTeacherNote(e.target.value)}
                       placeholder="Contoh: Mohon dicetak 2 rangkap untuk arsip wali kelas."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-emerald-500 resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-base sm:text-xs text-slate-900 outline-none focus:border-emerald-500 resize-none"
                     />
                   </div>
                 </>
               )}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-end gap-2">
+            <div className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-200 bg-white flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsSendModalOpen(false)}

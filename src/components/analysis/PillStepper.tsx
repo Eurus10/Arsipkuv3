@@ -74,7 +74,7 @@ export const PillStepper: React.FC<PillStepperProps> = ({
         inputMode="numeric"
         value={value}
         onChange={handleInputChange}
-        className="w-full min-w-0 text-center font-extrabold text-slate-900 text-sm bg-transparent outline-none px-1 tabular-nums cursor-text"
+        className="w-full min-w-0 text-center font-bold text-slate-900 text-sm bg-transparent outline-none px-1 tabular-nums cursor-text"
       />
 
       {/* Plus Button */}

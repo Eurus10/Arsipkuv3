@@ -154,6 +154,12 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedSubId, setExpandedSubId] = useState<string | null>(null);
   const [isUpdatingSubject, setIsUpdatingSubject] = useState<string | null>(null);
+  const [revisingSubject, setRevisingSubject] = useState<{
+    submissionId: string;
+    subjectName: string;
+  } | null>(null);
+  const [subjectRevisionNote, setSubjectRevisionNote] = useState<string>('');
+  const [downloadingChecklistKey, setDownloadingChecklistKey] = useState<string | null>(null);
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -222,11 +228,25 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
 
       let subtitle = 'Sumatif Akhir Semester';
       if (sub.examType) {
-        subtitle = sub.examType === 'SAS' ? 'Sumatif Akhir Semester (SAS)'
-          : sub.examType === 'STS' ? 'Sumatif Tengah Semester (STS)'
-          : sub.examType === 'PTS' ? 'Penilaian Tengah Semester (PTS)'
-          : sub.examType === 'PAS' ? 'Penilaian Akhir Semester (PAS)'
-          : sub.examType;
+        const examLabel =
+          sub.examType === 'SAS'
+            ? 'Sumatif Akhir Semester (SAS)'
+            : sub.examType === 'STS'
+            ? 'Sumatif Tengah Semester (STS)'
+            : sub.examType === 'PTS'
+            ? 'Penilaian Tengah Semester (PTS)'
+            : sub.examType === 'PAS'
+            ? 'Penilaian Akhir Semester (PAS)'
+            : sub.examType;
+        if (
+          sub.submissionType !== 'session' &&
+          sub.subjectName &&
+          sub.subjectName !== 'Analisis Butir Soal'
+        ) {
+          subtitle = `${sub.subjectName} · ${examLabel}`;
+        } else {
+          subtitle = examLabel;
+        }
       } else if (sub.subjectName && sub.subjectName !== 'Analisis Butir Soal') {
         subtitle = sub.subjectName;
       }
@@ -415,6 +435,137 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       setTimeout(() => setActionWarningMsg(null), 5000);
     } finally {
       setUpdatingDocId(null);
+    }
+  };
+
+  // Handlers for Per-Subject Checklist Status & Excel Export
+  const handleUpdateSubjectChecklistStatus = async (
+    submissionId: string,
+    subjectName: string,
+    status: AnalysisSubmissionStatus,
+    adminNote?: string
+  ) => {
+    const busyKey = `${submissionId}::${subjectName}`;
+    if (isUpdatingSubject) return;
+    setIsUpdatingSubject(busyKey);
+    try {
+      await updateSingleSubjectStatus(submissionId, subjectName, status, adminNote);
+      if (status === 'revisi') {
+        setRevisingSubject(null);
+        setSubjectRevisionNote('');
+      }
+      const statusText =
+        status === 'telah_diprint'
+          ? 'ditandai Sudah Dicetak'
+          : status === 'disetujui'
+          ? 'disetujui'
+          : status === 'revisi'
+          ? 'diminta revisi ke guru'
+          : 'dikembalikan ke antrean Menunggu';
+      setActionSuccessMsg(`Mapel "${subjectName}" berhasil ${statusText}.`);
+      setTimeout(() => setActionSuccessMsg(null), 3000);
+    } catch (err: any) {
+      console.error('Failed to update single subject status:', err);
+      setActionWarningMsg(err?.message || `Gagal memperbarui status mapel "${subjectName}".`);
+      setTimeout(() => setActionWarningMsg(null), 5000);
+    } finally {
+      setIsUpdatingSubject(null);
+    }
+  };
+
+  const handleDownloadChecklistSubject = async (
+    sub: AnalysisSubmissionItem,
+    subjectName: string
+  ) => {
+    const dlKey = `${sub.id}::${subjectName}`;
+    if (downloadingChecklistKey) return;
+    setDownloadingChecklistKey(dlKey);
+    try {
+      let payload = sub.payload;
+      if (!payload || Object.keys(payload).length === 0) {
+        const loaded = await fetchSubmissionPayloadById(sub.id);
+        if (loaded) payload = loaded;
+      }
+
+      if (!payload || Object.keys(payload).length === 0) {
+        setActionWarningMsg(`Data berkas Excel untuk "${subjectName}" belum tersedia.`);
+        setTimeout(() => setActionWarningMsg(null), 4000);
+        return;
+      }
+
+      if (payload.mode === 'single_class' || sub.submissionType === 'single_class') {
+        if (payload.activeClassSession && payload.activeSubjectInSession) {
+          const studentsForClass =
+            payload.activeClassStudents && payload.activeClassStudents.length > 0
+              ? payload.activeClassStudents
+              : getStoredStudentsLocal().filter(
+                  (s) => s.classId.toLowerCase() === sub.classId.toLowerCase()
+                );
+          exportSingleSubjectToExcel(
+            payload.activeClassSession,
+            payload.activeSubjectInSession,
+            studentsForClass
+          );
+          setActionSuccessMsg(`File Excel "${subjectName}" Kelas ${sub.className} berhasil diunduh.`);
+          setTimeout(() => setActionSuccessMsg(null), 3000);
+          return;
+        }
+      }
+
+      if (payload.mode === 'multi_class' || sub.submissionType === 'multi_class') {
+        const storedStudents = getStoredStudentsLocal();
+        exportMultiClassSubjectToExcel({
+          subjectName: payload.subjectName || sub.subjectName,
+          teacherName: payload.teacherName || sub.teacherName,
+          examType: payload.examType || sub.examType,
+          schoolYear: payload.schoolYear || sub.schoolYear,
+          kktp: payload.kktp || sub.kktp,
+          classSessionsMap: payload.classSessionsMap || {},
+          allStudents:
+            payload.allStudents && payload.allStudents.length > 0
+              ? payload.allStudents
+              : storedStudents,
+          masterClasses:
+            payload.masterClasses && payload.masterClasses.length > 0
+              ? payload.masterClasses
+              : MASTER_CLASSES,
+          selectedClassIds: payload.selectedClassIds || [sub.classId],
+        });
+        setActionSuccessMsg(`File Excel "${subjectName}" multi-kelas berhasil diunduh.`);
+        setTimeout(() => setActionSuccessMsg(null), 3000);
+        return;
+      }
+
+      if (payload.session?.subjects && Array.isArray(payload.session.subjects)) {
+        const normalizedTarget = subjectName.trim().toLowerCase();
+        const targetSubject = payload.session.subjects.find(
+          (s: any) => ((s?.name || s?.subjectName || '') as string).trim().toLowerCase() === normalizedTarget
+        );
+        if (!targetSubject) {
+          setActionWarningMsg(`Data mapel "${subjectName}" tidak ditemukan di berkas sesi ini.`);
+          setTimeout(() => setActionWarningMsg(null), 4000);
+          return;
+        }
+        const studentsToUse =
+          payload.students && payload.students.length > 0
+            ? payload.students
+            : getStoredStudentsLocal().filter(
+                (s) => s.classId.toLowerCase() === (payload.session.classId || sub.classId || '').toLowerCase()
+              );
+        exportSingleSubjectToExcel(payload.session, targetSubject, studentsToUse);
+        setActionSuccessMsg(`File Excel "${subjectName}" Kelas ${sub.className} berhasil diunduh.`);
+        setTimeout(() => setActionSuccessMsg(null), 3000);
+        return;
+      }
+
+      setActionWarningMsg('Format berkas mapel tidak dikenali untuk ekspor Excel.');
+      setTimeout(() => setActionWarningMsg(null), 4000);
+    } catch (err) {
+      console.error('Failed to export checklist subject Excel:', err);
+      setActionWarningMsg(`Gagal mengunduh file Excel "${subjectName}".`);
+      setTimeout(() => setActionWarningMsg(null), 4000);
+    } finally {
+      setDownloadingChecklistKey(null);
     }
   };
 
@@ -1079,61 +1230,62 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                     const isAttendance = doc.sourceType === 'absensi';
                     const isGradeBook = doc.sourceType === 'nilai';
 
-                    return (
-                      <tr
-                        key={doc.id}
-                        className={`hover:bg-slate-50/80 transition-colors group ${
-                          !doc.isPrinted ? 'bg-amber-50/10' : ''
-                        }`}
-                      >
-                        {/* No */}
-                        <td className="py-3.5 px-3 text-center text-xs font-semibold text-slate-400 tabular-nums">
-                          {rowNumber}
-                        </td>
+                    const subjectStatuses = doc.rawAnalysis?.subjectStatuses;
+                    const subjectEntries = subjectStatuses ? Object.entries(subjectStatuses) : [];
+                    const isChecklistExpanded =
+                      expandedSubId === doc.id && subjectEntries.length > 0;
+                    const finishedSubjectsCount = subjectEntries.filter(
+                      ([, st]) => st.status === 'telah_diprint' || st.status === 'disetujui'
+                    ).length;
 
-                        {/* Dokumen: Icon + Title + Subtitle */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-xs ${
-                                isAttendance
-                                  ? 'bg-rose-50 border-rose-200 text-rose-500'
-                                  : isGradeBook
-                                  ? 'bg-sky-50 border-sky-200 text-sky-600'
-                                  : 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                              }`}
-                            >
-                              {isAttendance ? (
-                                <FileText className="w-4 h-4 stroke-[2]" />
-                              ) : isGradeBook ? (
-                                <BookOpen className="w-4 h-4 stroke-[2]" />
-                              ) : (
-                                <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#00875A] transition-colors truncate">
-                                {doc.title}
-                              </p>
-                              <p className="text-[11px] text-slate-500 font-medium truncate">
-                                {doc.subtitle}
-                              </p>
-                              {isGradeBook && doc.rawGrade?.teacherNote && (
-                                <p className="text-[10px] text-sky-700 font-medium truncate mt-0.5">
-                                  Catatan: {doc.rawGrade.teacherNote}
+                    return (
+                      <React.Fragment key={doc.id}>
+                        <tr
+                          className={`hover:bg-slate-50/80 transition-colors group ${
+                            !doc.isPrinted ? 'bg-amber-50/10' : ''
+                          }`}
+                        >
+                          {/* No */}
+                          <td className="py-3.5 px-3 text-center text-xs font-semibold text-slate-400 tabular-nums">
+                            {rowNumber}
+                          </td>
+
+                          {/* Dokumen: Icon + Title + Subtitle */}
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-xs ${
+                                  isAttendance
+                                    ? 'bg-rose-50 border-rose-200 text-rose-500'
+                                    : isGradeBook
+                                    ? 'bg-sky-50 border-sky-200 text-sky-600'
+                                    : 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                                }`}
+                              >
+                                {isAttendance ? (
+                                  <FileText className="w-4 h-4 stroke-[2]" />
+                                ) : isGradeBook ? (
+                                  <BookOpen className="w-4 h-4 stroke-[2]" />
+                                ) : (
+                                  <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#00875A] transition-colors truncate">
+                                  {doc.title}
                                 </p>
-                              )}
-                              {doc.rawAnalysis?.subjectStatuses &&
-                                Object.keys(doc.rawAnalysis.subjectStatuses).length > 0 && (
-                                  <div className="mt-1.5 flex items-center gap-2">
+                                <p className="text-[11px] text-slate-500 font-medium truncate">
+                                  {doc.subtitle}
+                                </p>
+                                {isGradeBook && doc.rawGrade?.teacherNote && (
+                                  <p className="text-[10px] text-sky-700 font-medium truncate mt-0.5">
+                                    Catatan: {doc.rawGrade.teacherNote}
+                                  </p>
+                                )}
+                                {subjectEntries.length > 0 && (
+                                  <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                                     <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200 tabular-nums">
-                                      {
-                                        Object.values(doc.rawAnalysis.subjectStatuses).filter(
-                                          (s) => s.status === 'telah_diprint' || s.status === 'disetujui'
-                                        ).length
-                                      }
-                                      /
-                                      {Object.keys(doc.rawAnalysis.subjectStatuses).length} Mapel Selesai
+                                      {finishedSubjectsCount}/{subjectEntries.length} Mapel Selesai
                                     </span>
                                     <button
                                       type="button"
@@ -1143,137 +1295,375 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                                       }}
                                       className="text-[11px] font-bold text-[#00875A] hover:underline cursor-pointer flex items-center gap-1"
                                     >
-                                      <span>{expandedSubId === doc.id ? 'Tutup Checklist' : 'Detail & Checklist Mapel'}</span>
+                                      <span>
+                                        {isChecklistExpanded ? 'Tutup Checklist' : 'Detail & Checklist Mapel'}
+                                      </span>
                                       <ChevronDown
                                         className={`w-3 h-3 transition-transform ${
-                                          expandedSubId === doc.id ? 'rotate-180' : ''
+                                          isChecklistExpanded ? 'rotate-180' : ''
                                         }`}
                                       />
                                     </button>
                                   </div>
                                 )}
+                              </div>
                             </div>
-                          </div>
-                        </td>
+                          </td>
 
-                        {/* Kelas: Rounded green badge */}
-                        <td className="py-3.5 px-3 text-center">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-xs inline-block shadow-2xs">
-                            {doc.className}
-                          </span>
-                        </td>
+                          {/* Kelas: Rounded green badge */}
+                          <td className="py-3.5 px-3 text-center">
+                            <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-xs inline-block shadow-2xs">
+                              {doc.className}
+                            </span>
+                          </td>
 
-                        {/* Disetor Oleh */}
-                        <td className="py-3.5 px-4">
-                          <p className="text-xs font-semibold text-slate-800 truncate">
-                            {doc.teacherName}
-                          </p>
-                          <p className="text-[10px] text-slate-400 font-medium">
-                            TP {doc.schoolYear}
-                          </p>
-                        </td>
+                          {/* Disetor Oleh */}
+                          <td className="py-3.5 px-4">
+                            <p className="text-xs font-semibold text-slate-800 truncate">
+                              {doc.teacherName}
+                            </p>
+                            <p className="text-[10px] text-slate-400 font-medium">
+                              TP {doc.schoolYear}
+                            </p>
+                          </td>
 
-                        {/* Tanggal Setor */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium whitespace-nowrap">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span>{formatDateTime(doc.submittedAt)}</span>
-                          </div>
-                        </td>
+                          {/* Tanggal Setor */}
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium whitespace-nowrap">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>{formatDateTime(doc.submittedAt)}</span>
+                            </div>
+                          </td>
 
-                        {/* Status Cetak */}
-                        <td className="py-3.5 px-4 text-center">
-                          {doc.isPrinted ? (
-                            <div className="inline-flex flex-col items-center">
-                              <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>Sudah Dicetak</span>
-                              </span>
-                              {doc.printedAt && (
-                                <span className="text-[10px] text-slate-400 font-medium mt-1">
-                                  {formatDateTime(doc.printedAt)}
+                          {/* Status Cetak */}
+                          <td className="py-3.5 px-4 text-center">
+                            {doc.isPrinted ? (
+                              <div className="inline-flex flex-col items-center">
+                                <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>Sudah Dicetak</span>
                                 </span>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="inline-flex flex-col items-center">
-                              <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs animate-pulse">
-                                <Printer className="w-3.5 h-3.5 text-amber-600" />
-                                <span>Belum Dicetak</span>
-                              </span>
-                            </div>
-                          )}
-                        </td>
-
-                        {/* Aksi: Unduh & Tandai Cetak */}
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center justify-center gap-2">
-                            {/* Tombol Unduh */}
-                            <button
-                              type="button"
-                              onClick={() => handleDownloadDoc(doc)}
-                              className="px-3 py-1.5 rounded-xl bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] font-bold text-xs inline-flex items-center gap-1.5 border border-[#C2E7CC] transition-all cursor-pointer shadow-xs active:scale-95"
-                              title="Unduh format Excel resmi"
-                            >
-                              <Download className="w-3.5 h-3.5 stroke-[2.2]" />
-                              <span>Unduh</span>
-                            </button>
-
-                            {/* Tombol Tandai Cetak / Batal Cetak */}
-                            {!doc.isPrinted ? (
-                              <button
-                                type="button"
-                                disabled={updatingDocId === doc.id}
-                                onClick={() => handleMarkAsPrinted(doc)}
-                                className="px-3.5 py-1.5 rounded-xl bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-wait"
-                                title="Tandai dokumen selesai dicetak (otomatis pindah ke bawah antrean)"
-                              >
-                                {updatingDocId === doc.id ? (
-                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                {doc.printedAt && (
+                                  <span className="text-[10px] text-slate-400 font-medium mt-1">
+                                    {formatDateTime(doc.printedAt)}
+                                  </span>
                                 )}
-                                <span>{updatingDocId === doc.id ? 'Menyimpan...' : 'Tandai Cetak'}</span>
-                              </button>
+                              </div>
                             ) : (
+                              <div className="inline-flex flex-col items-center">
+                                <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs animate-pulse">
+                                  <Printer className="w-3.5 h-3.5 text-amber-600" />
+                                  <span>Belum Dicetak</span>
+                                </span>
+                              </div>
+                            )}
+                          </td>
+
+                          {/* Aksi: Unduh & Tandai Cetak */}
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center justify-center gap-2">
+                              {/* Tombol Unduh */}
                               <button
                                 type="button"
-                                disabled={updatingDocId === doc.id}
-                                onClick={() => handleRevertToUnprinted(doc)}
-                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-all cursor-pointer shadow-2xs disabled:opacity-60"
-                                title="Kembalikan status ke Belum Dicetak"
+                                onClick={() => handleDownloadDoc(doc)}
+                                className="px-3 py-1.5 rounded-xl bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] font-bold text-xs inline-flex items-center gap-1.5 border border-[#C2E7CC] transition-all cursor-pointer shadow-xs active:scale-95"
+                                title="Unduh format Excel resmi"
                               >
-                                <RotateCcw className={`w-3.5 h-3.5 ${updatingDocId === doc.id ? 'animate-spin' : ''}`} />
+                                <Download className="w-3.5 h-3.5 stroke-[2.2]" />
+                                <span>Unduh</span>
                               </button>
-                            )}
 
-                            {/* Chat Diskusi Guru (Khusus Analisis) */}
-                            {doc.rawAnalysis && (
+                              {/* Tombol Tandai Cetak / Batal Cetak */}
+                              {!doc.isPrinted ? (
+                                <button
+                                  type="button"
+                                  disabled={updatingDocId === doc.id}
+                                  onClick={() => handleMarkAsPrinted(doc)}
+                                  className="px-3.5 py-1.5 rounded-xl bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-wait"
+                                  title="Tandai dokumen selesai dicetak (otomatis pindah ke bawah antrean)"
+                                >
+                                  {updatingDocId === doc.id ? (
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>{updatingDocId === doc.id ? 'Menyimpan...' : 'Tandai Cetak'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={updatingDocId === doc.id}
+                                  onClick={() => handleRevertToUnprinted(doc)}
+                                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-all cursor-pointer shadow-2xs disabled:opacity-60"
+                                  title="Kembalikan status ke Belum Dicetak"
+                                >
+                                  <RotateCcw className={`w-3.5 h-3.5 ${updatingDocId === doc.id ? 'animate-spin' : ''}`} />
+                                </button>
+                              )}
+
+                              {/* Chat Diskusi Guru (Khusus Analisis) */}
+                              {doc.rawAnalysis && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setChatSubmission(doc.rawAnalysis!);
+                                    setShowChatModal(true);
+                                  }}
+                                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-indigo-600 transition-all cursor-pointer shadow-2xs"
+                                  title="Buka ruang diskusi dengan guru"
+                                >
+                                  <MessageSquare className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+
+                              {/* Tombol Hapus Setoran */}
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setChatSubmission(doc.rawAnalysis!);
-                                  setShowChatModal(true);
-                                }}
-                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-indigo-600 transition-all cursor-pointer shadow-2xs"
-                                title="Buka ruang diskusi dengan guru"
+                                onClick={() => handleDeleteDoc(doc)}
+                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-all cursor-pointer shadow-2xs"
+                                title="Hapus dokumen dari antrean cetak"
                               >
-                                <MessageSquare className="w-3.5 h-3.5" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
-                            )}
+                            </div>
+                          </td>
+                        </tr>
 
-                            {/* Tombol Hapus Setoran */}
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDoc(doc)}
-                              className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-all cursor-pointer shadow-2xs"
-                              title="Hapus dokumen dari antrean cetak"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                        {/* Expandable Detail & Checklist Mapel Row */}
+                        {isChecklistExpanded && doc.rawAnalysis && (
+                          <tr className="bg-[#F6FAF8] border-b border-emerald-100">
+                            <td colSpan={7} className="px-4 py-3.5 sm:px-6">
+                              <div className="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-2xs space-y-3">
+                                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <BookOpen className="w-4 h-4 text-[#00875A] shrink-0" />
+                                    <h5 className="text-xs sm:text-sm font-bold text-slate-900">
+                                      Checklist Mapel · Kelas {doc.className}
+                                    </h5>
+                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold tabular-nums">
+                                      {finishedSubjectsCount}/{subjectEntries.length} Mapel Selesai
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExpandedSubId(null);
+                                      setRevisingSubject(null);
+                                      setSubjectRevisionNote('');
+                                    }}
+                                    className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer flex items-center gap-1"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                    <span>Tutup</span>
+                                  </button>
+                                </div>
+
+                                <div className="space-y-2">
+                                  {subjectEntries.map(([subjName, stat]) => {
+                                    const subAnalysis = doc.rawAnalysis!;
+                                    const busyKey = `${subAnalysis.id}::${subjName}`;
+                                    const isRowBusy = isUpdatingSubject === busyKey;
+                                    const isDownloadingThis = downloadingChecklistKey === busyKey;
+                                    const isRevisingThis =
+                                      revisingSubject?.submissionId === subAnalysis.id &&
+                                      revisingSubject?.subjectName === subjName;
+                                    const isPrinted = stat.status === 'telah_diprint';
+                                    const isApproved = stat.status === 'disetujui';
+                                    const isRevisi = stat.status === 'revisi';
+
+                                    return (
+                                      <div
+                                        key={subjName}
+                                        className="rounded-xl border border-slate-200/90 bg-slate-50/50 px-3.5 py-2.5 space-y-2"
+                                      >
+                                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                                          <div className="min-w-0 space-y-1">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                              <span className="text-xs sm:text-sm font-bold text-slate-900">
+                                                {subjName}
+                                              </span>
+                                              {stat.totalStudents !== undefined && (
+                                                <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                                                  ({stat.completedStudents ?? 0}/{stat.totalStudents} Siswa)
+                                                </span>
+                                              )}
+                                              {isPrinted ? (
+                                                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                                  <CheckCircle2 className="w-3 h-3" />
+                                                  <span>Sudah Dicetak</span>
+                                                </span>
+                                              ) : isApproved ? (
+                                                <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                                  <Check className="w-3 h-3" />
+                                                  <span>Disetujui</span>
+                                                </span>
+                                              ) : isRevisi ? (
+                                                <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                                  <AlertCircle className="w-3 h-3" />
+                                                  <span>Perlu Revisi</span>
+                                                </span>
+                                              ) : (
+                                                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                                  <Clock className="w-3 h-3" />
+                                                  <span>Menunggu</span>
+                                                </span>
+                                              )}
+                                            </div>
+
+                                            {(stat.printedAt || stat.approvedAt) && (
+                                              <p className="text-[10px] text-slate-400 font-medium">
+                                                {isPrinted && stat.printedAt
+                                                  ? `Dicetak: ${formatDateTime(stat.printedAt)}`
+                                                  : stat.approvedAt
+                                                  ? `Disetujui: ${formatDateTime(stat.approvedAt)}`
+                                                  : ''}
+                                              </p>
+                                            )}
+
+                                            {stat.revisionNote && (
+                                              <p className="text-[11px] text-rose-700 bg-rose-50/80 border border-rose-200/70 rounded-lg px-2.5 py-1 font-medium">
+                                                Catatan Revisi: {stat.revisionNote}
+                                              </p>
+                                            )}
+                                          </div>
+
+                                          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                                            <button
+                                              type="button"
+                                              disabled={!!downloadingChecklistKey}
+                                              onClick={() => handleDownloadChecklistSubject(subAnalysis, subjName)}
+                                              className="px-2.5 py-1.5 rounded-lg bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] border border-[#C2E7CC] text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
+                                              title={`Unduh Excel mapel ${subjName}`}
+                                            >
+                                              {isDownloadingThis ? (
+                                                <RefreshCw className="w-3 h-3 animate-spin" />
+                                              ) : (
+                                                <Download className="w-3 h-3" />
+                                              )}
+                                              <span>Unduh</span>
+                                            </button>
+
+                                            <button
+                                              type="button"
+                                              disabled={!!isUpdatingSubject}
+                                              onClick={() =>
+                                                handleUpdateSubjectChecklistStatus(
+                                                  subAnalysis.id,
+                                                  subjName,
+                                                  isPrinted ? 'menunggu' : 'telah_diprint'
+                                                )
+                                              }
+                                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
+                                                isPrinted
+                                                  ? 'bg-slate-200/80 hover:bg-slate-300 text-slate-700'
+                                                  : 'bg-[#00875A] hover:bg-[#00724C] text-white'
+                                              }`}
+                                              title={
+                                                isPrinted
+                                                  ? 'Kembalikan status cetak mapel ke Menunggu'
+                                                  : 'Tandai mapel ini Sudah Dicetak'
+                                              }
+                                            >
+                                              {isRowBusy ? (
+                                                <RefreshCw className="w-3 h-3 animate-spin" />
+                                              ) : isPrinted ? (
+                                                <RotateCcw className="w-3 h-3" />
+                                              ) : (
+                                                <Printer className="w-3 h-3" />
+                                              )}
+                                              <span>{isPrinted ? 'Batal Cetak' : 'Tandai Cetak'}</span>
+                                            </button>
+
+                                            {!isPrinted && !isApproved && (
+                                              <button
+                                                type="button"
+                                                disabled={!!isUpdatingSubject}
+                                                onClick={() =>
+                                                  handleUpdateSubjectChecklistStatus(
+                                                    subAnalysis.id,
+                                                    subjName,
+                                                    'disetujui'
+                                                  )
+                                                }
+                                                className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
+                                                title="Setujui analisis mapel ini"
+                                              >
+                                                <CheckCircle2 className="w-3 h-3" />
+                                                <span>Setujui</span>
+                                              </button>
+                                            )}
+
+                                            <button
+                                              type="button"
+                                              disabled={!!isUpdatingSubject}
+                                              onClick={() => {
+                                                if (isRevisingThis) {
+                                                  setRevisingSubject(null);
+                                                  setSubjectRevisionNote('');
+                                                } else {
+                                                  setRevisingSubject({
+                                                    submissionId: subAnalysis.id,
+                                                    subjectName: subjName,
+                                                  });
+                                                  setSubjectRevisionNote(stat.revisionNote || '');
+                                                }
+                                              }}
+                                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
+                                              title="Minta revisi ke guru untuk mapel ini"
+                                            >
+                                              <AlertTriangle className="w-3 h-3" />
+                                              <span>Revisi</span>
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        {isRevisingThis && (
+                                          <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                            <input
+                                              type="text"
+                                              value={subjectRevisionNote}
+                                              onChange={(e) => setSubjectRevisionNote(e.target.value)}
+                                              placeholder={`Tulis catatan revisi untuk ${subjName}...`}
+                                              className="flex-1 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-rose-400"
+                                            />
+                                            <div className="flex items-center gap-1.5 justify-end shrink-0">
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setRevisingSubject(null);
+                                                  setSubjectRevisionNote('');
+                                                }}
+                                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer"
+                                              >
+                                                Batal
+                                              </button>
+                                              <button
+                                                type="button"
+                                                disabled={!subjectRevisionNote.trim() || !!isUpdatingSubject}
+                                                onClick={() =>
+                                                  handleUpdateSubjectChecklistStatus(
+                                                    subAnalysis.id,
+                                                    subjName,
+                                                    'revisi',
+                                                    subjectRevisionNote.trim()
+                                                  )
+                                                }
+                                                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                              >
+                                                Kirim Revisi
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })
                 )}

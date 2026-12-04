@@ -16,6 +16,8 @@ import {
   AlertCircle,
   AlertTriangle,
   ShieldAlert,
+  ShieldCheck,
+  BookOpen,
   Download,
   ZoomIn,
   Maximize2,
@@ -24,8 +26,11 @@ import { getLocalBranding, AppBranding } from '../../services/brandingStorage';
 import { sendAnalysisSubmission } from '../../services/analysisSubmissionService';
 import { getActiveTeacherSession, normalizeTeacherName } from '../../services/teacherStorage';
 import { getEraporHomeroomForClass } from '../../services/analysis/eraporHomeroomBridge';
+import { calculateSubjectSummaryStats } from '../../services/analysis/analysisCalculationService';
 import { MASTER_CLASSES } from '../../data/masterExamData';
 import { isAdminLoggedIn } from '../../services/auth';
+import { AnalysisSession, AnalysisSubject } from '../../types/analysisTypes';
+import { Student } from '../../services/studentStorage';
 
 interface SendToPakZakiModalProps {
   isOpen: boolean;
@@ -71,6 +76,50 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
   const [isSending, setIsSending] = useState<boolean>(false);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [selectedSafeSubjectId, setSelectedSafeSubjectId] = useState<string>('');
+  const [sentSubjectLabel, setSentSubjectLabel] = useState<string>('');
+
+  const sessionObj = payload?.session as AnalysisSession | undefined;
+  const sessionSubjects: AnalysisSubject[] = Array.isArray(sessionObj?.subjects)
+    ? sessionObj.subjects
+    : [];
+  const sessionStudents: Student[] =
+    Array.isArray(payload?.students) && payload.students.length > 0
+      ? payload.students
+      : Array.isArray(sessionObj?.studentSnapshot)
+      ? (sessionObj.studentSnapshot as Student[])
+      : [];
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      setErrorMessage(null);
+      setSentSubjectLabel('');
+      return;
+    }
+    if (sessionSubjects.length === 0) {
+      setSelectedSafeSubjectId('');
+      return;
+    }
+    const stillExists = sessionSubjects.some((s) => s.subjectId === selectedSafeSubjectId);
+    if (stillExists) return;
+
+    const currentTeacher = getActiveTeacherSession()?.name || teacherName || '';
+    const normCurrent = currentTeacher ? normalizeTeacherName(currentTeacher) : '';
+
+    const matchedFilled = sessionSubjects.find(
+      (s) =>
+        Object.keys(s.studentResults || {}).length > 0 &&
+        s.teacherName &&
+        normCurrent &&
+        normalizeTeacherName(s.teacherName) === normCurrent
+    );
+    const firstFilled = sessionSubjects.find(
+      (s) => Object.keys(s.studentResults || {}).length > 0
+    );
+    setSelectedSafeSubjectId(
+      (matchedFilled || firstFilled || sessionSubjects[0])?.subjectId || ''
+    );
+  }, [isOpen, payload, teacherName]);
 
   const handleDownloadQris = () => {
     if (branding.personalQrisImageUrl) {
@@ -135,21 +184,63 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
     MASTER_CLASSES.find((c) => c.id.toUpperCase() === (classId || '').toUpperCase())?.waliKelas ||
     '';
 
+  const effectiveSenderName = activeSession?.name || teacherName || '';
+  const senderMatchesHomeroom =
+    !officialHomeroom ||
+    (effectiveSenderName &&
+      (normalizeTeacherName(effectiveSenderName) === normalizeTeacherName(officialHomeroom) ||
+        (activeSession?.loginAliases || []).some(
+          (a) => normalizeTeacherName(a) === normalizeTeacherName(officialHomeroom)
+        )));
+
   const isHomeroomMismatch = Boolean(
     !isAdmin &&
-    submissionType === 'session' &&
-    activeSession?.name &&
-    officialHomeroom &&
-    normalizeTeacherName(activeSession.name) !== normalizeTeacherName(officialHomeroom) &&
-    !(activeSession.loginAliases || []).some(
-      (a) => normalizeTeacherName(a) === normalizeTeacherName(officialHomeroom)
-    )
+      submissionType === 'session' &&
+      officialHomeroom &&
+      effectiveSenderName &&
+      !senderMatchesHomeroom
   );
 
+  const selectedSafeSubject = isHomeroomMismatch
+    ? sessionSubjects.find((s) => s.subjectId === selectedSafeSubjectId) ||
+      sessionSubjects[0] ||
+      null
+    : null;
+
+  const selectedSafeStats = selectedSafeSubject
+    ? calculateSubjectSummaryStats(
+        selectedSafeSubject,
+        sessionStudents,
+        sessionObj?.kktp || kktp
+      )
+    : null;
+
+  const displaySubjectName =
+    isHomeroomMismatch && selectedSafeSubject
+      ? selectedSafeSubject.subjectName
+      : subjectName;
+  const displayCompletedStudents =
+    isHomeroomMismatch && selectedSafeStats
+      ? selectedSafeStats.completedStudents
+      : completedStudents;
+  const displayTotalStudents =
+    isHomeroomMismatch && selectedSafeStats
+      ? totalStudents || selectedSafeStats.totalStudents
+      : totalStudents;
+  const displayAverageGrade =
+    isHomeroomMismatch && selectedSafeStats
+      ? selectedSafeStats.completedStudents > 0
+        ? Math.round(selectedSafeStats.averageGrade)
+        : undefined
+      : averageGrade;
+
+  const canSendAsSafeSingleSubject = Boolean(isHomeroomMismatch && selectedSafeSubject && sessionObj);
+  const isBlockedEmptySafeSubject = Boolean(isHomeroomMismatch && !selectedSafeSubject);
+
   const handleSend = async () => {
-    if (isHomeroomMismatch) {
+    if (isHomeroomMismatch && !canSendAsSafeSingleSubject) {
       setErrorMessage(
-        `Peringatan Otoritas: Anda login sebagai ${activeSession?.name}, sedangkan Wali Kelas resmi untuk ${className} adalah ${officialHomeroom}. Setoran paket kelas hanya dapat dikirim oleh Wali Kelas yang bersangkutan agar tidak menimpa nilai mapel lain. Silakan gunakan mode Guru Bidang untuk menyetorkan nilai mapel yang Anda ampu.`
+        'Belum ada mata pelajaran di sesi ini. Tambahkan dan isi minimal 1 mata pelajaran terlebih dahulu.'
       );
       return;
     }
@@ -158,28 +249,63 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
     setErrorMessage(null);
 
     try {
-      await sendAnalysisSubmission({
-        submissionType,
-        subjectName,
-        classId,
-        className,
-        examType,
-        schoolYear,
-        teacherId: activeSession?.id,
-        teacherRoleTitle: activeSession?.roleTitle,
-        teacherName:
+      if (canSendAsSafeSingleSubject && selectedSafeSubject && sessionObj && selectedSafeStats) {
+        const safeSenderName =
           activeSession?.name ||
           teacherName ||
+          selectedSafeSubject.teacherName ||
           branding.personalName ||
-          'Guru Pengampu',
-        kktp,
-        totalStudents,
-        completedStudents,
-        passedStudents,
-        averageGrade,
-        teacherNote: teacherNote.trim() || undefined,
-        payload,
-      });
+          'Guru Pengampu';
+
+        await sendAnalysisSubmission({
+          submissionType: 'single_class',
+          subjectName: selectedSafeSubject.subjectName,
+          classId,
+          className,
+          examType,
+          schoolYear,
+          teacherId: activeSession?.id,
+          teacherRoleTitle: activeSession?.roleTitle,
+          teacherName: safeSenderName,
+          kktp: sessionObj?.kktp || kktp,
+          totalStudents: totalStudents || selectedSafeStats.totalStudents,
+          completedStudents: selectedSafeStats.completedStudents,
+          passedStudents: selectedSafeStats.passedCount,
+          averageGrade: Math.round(selectedSafeStats.averageGrade),
+          teacherNote: teacherNote.trim() || undefined,
+          payload: {
+            mode: 'single_class',
+            activeClassSession: sessionObj,
+            activeSubjectInSession: selectedSafeSubject,
+            activeClassStudents: sessionStudents,
+          },
+        });
+        setSentSubjectLabel(selectedSafeSubject.subjectName);
+      } else {
+        await sendAnalysisSubmission({
+          submissionType,
+          subjectName,
+          classId,
+          className,
+          examType,
+          schoolYear,
+          teacherId: activeSession?.id,
+          teacherRoleTitle: activeSession?.roleTitle,
+          teacherName:
+            activeSession?.name ||
+            teacherName ||
+            branding.personalName ||
+            'Guru Pengampu',
+          kktp,
+          totalStudents,
+          completedStudents,
+          passedStudents,
+          averageGrade,
+          teacherNote: teacherNote.trim() || undefined,
+          payload,
+        });
+        setSentSubjectLabel(subjectName);
+      }
 
       setIsSuccess(true);
       if (onSuccess) {
@@ -201,26 +327,26 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[70] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !isSending) onClose();
       }}
     >
-      <div className="w-full max-w-lg bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5 text-slate-800 max-h-[92vh] overflow-y-auto font-sans">
+      <div className="w-full sm:max-w-lg bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl text-slate-800 h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col overflow-hidden font-sans">
         {/* Modal Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-slate-100 gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-xs shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:py-4 border-b border-slate-100 bg-white flex items-start justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shadow-xs shrink-0">
               <Send className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h3 className="text-base font-black text-slate-900">Kirim ke Pak Zaki</h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold border border-emerald-200">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-base font-bold text-slate-900">Kirim ke Pak Zaki</h3>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold border border-emerald-200">
                   Langsung
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 truncate">
                 Setorkan lembar analisis soal langsung ke sistem Pak Zaki
               </p>
             </div>
@@ -229,53 +355,108 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
             type="button"
             disabled={isSending}
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all disabled:opacity-50 shadow-xs"
+            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all disabled:opacity-50 shadow-xs shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Success Banner */}
-        {isSuccess ? (
-          <div className="py-8 text-center space-y-3 animate-[scaleIn_200ms_ease-out]">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 border-2 border-emerald-400 text-emerald-600 mx-auto flex items-center justify-center shadow-md">
-              <CheckCircle2 className="w-8 h-8" />
+        {/* Scrollable Content */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+          {/* Success Banner */}
+          {isSuccess ? (
+            <div className="py-8 text-center space-y-3 animate-[scaleIn_200ms_ease-out]">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 border-2 border-emerald-400 text-emerald-600 mx-auto flex items-center justify-center shadow-md">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900">Alhamdulillah, Berhasil Terkirim!</h4>
+              <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
+                Lembar analisis{' '}
+                <strong className="text-emerald-700">
+                  {sentSubjectLabel || displaySubjectName}
+                </strong>{' '}
+                untuk <strong className="text-slate-900">{className}</strong> telah berhasil
+                disetorkan langsung ke Pak Zaki.
+              </p>
             </div>
-            <h4 className="text-lg font-bold text-slate-900">Alhamdulillah, Berhasil Terkirim!</h4>
-            <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
-              Lembar analisis <strong className="text-emerald-700">{subjectName}</strong> untuk{' '}
-              <strong className="text-slate-900">{className}</strong> telah berhasil disetorkan langsung ke Pak Zaki.
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Warning Banner: Proteksi Otoritas Wali Kelas */}
-            {isHomeroomMismatch && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-2 shadow-xs">
-                <div className="flex items-center gap-2 font-black text-rose-900 text-sm">
-                  <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0" />
-                  <span>Proteksi Setoran: Pembatasan Wewenang Wali Kelas</span>
+          ) : (
+            <>
+              {/* Mode Kirim Aman (Konversi Otomatis Per-Mapel untuk Non-Wali Kelas) */}
+              {isHomeroomMismatch && (
+                <div className="p-4 rounded-2xl bg-sky-50/80 border border-sky-200 text-slate-800 text-xs space-y-3 shadow-xs">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="font-bold text-sky-950 text-sm leading-tight">
+                        Mode Kirim Aman (Per-Mapel)
+                      </div>
+                    <p className="text-[11px] leading-relaxed text-slate-600">
+                      Wali Kelas resmi <strong className="text-slate-900">{className}</strong>{' '}
+                      adalah <strong className="text-emerald-800">{officialHomeroom}</strong>.
+                      Agar nilai mapel guru lain tidak tertimpa, kiriman Anda otomatis dikirim
+                      sebagai <strong className="text-sky-800">1 mapel saja</strong> (aman tanpa
+                      mengulang input dari awal).
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[11px] leading-relaxed text-slate-700">
-                  Anda saat ini login sebagai <strong className="text-slate-900 font-bold">{activeSession?.name}</strong>, sedangkan Wali Kelas resmi untuk <strong className="text-slate-900 font-bold">{className}</strong> adalah <strong className="text-emerald-800 font-bold">{officialHomeroom}</strong>.
-                </p>
-                <p className="text-[11px] leading-relaxed text-amber-900 font-medium bg-amber-50 p-2.5 rounded-xl border border-amber-200">
-                  🛡️ <strong>Perlindungan Nilai Siswa:</strong> Pengiriman paket analisis lengkap kelas ini dinonaktifkan demi keamanan data, agar rekap nilai mata pelajaran milik guru atau wali kelas lain tidak terhapus atau tertimpa secara tidak sengaja.
-                </p>
-                <p className="text-[11px] leading-relaxed text-slate-600">
-                  💡 <strong>Solusi:</strong> Jika Anda mengajar di kelas ini (misalnya mapel Qur'an Hadits), silakan tutup jendela ini lalu gunakan mode <strong className="text-sky-700 font-bold">Guru Bidang</strong> untuk menyetorkan nilai mapel yang Anda ampu saja.
-                </p>
+
+                {sessionSubjects.length > 0 ? (
+                  <div className="space-y-1.5 pt-1">
+                    <label
+                      htmlFor="safe-single-subject-select"
+                      className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-sky-600" />
+                      <span>Pilih 1 Mata Pelajaran yang Ingin Dikirim:</span>
+                    </label>
+                    <select
+                      id="safe-single-subject-select"
+                      value={selectedSafeSubject?.subjectId || ''}
+                      onChange={(e) => setSelectedSafeSubjectId(e.target.value)}
+                      disabled={isSending}
+                      className="w-full px-3 py-2.5 rounded-xl bg-white border border-sky-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 transition-colors cursor-pointer"
+                    >
+                      {sessionSubjects.map((subj) => {
+                        const filledCount = Object.keys(subj.studentResults || {}).length;
+                        const totalTarget = totalStudents || sessionStudents.length;
+                        return (
+                          <option key={subj.subjectId} value={subj.subjectId}>
+                            {subj.subjectName} ({filledCount}/{totalTarget} siswa)
+                          </option>
+                        );
+                      })}
+                    </select>
+                    {selectedSafeStats && selectedSafeStats.completedStudents === 0 && (
+                      <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>
+                          Belum ada nilai terisi pada mapel ini. Pastikan memilih mapel yang sudah
+                          Anda kerjakan.
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium">
+                    Belum ada mata pelajaran di sesi ini. Tambahkan dan isi minimal 1 mata
+                    pelajaran terlebih dahulu.
+                  </div>
+                )}
               </div>
             )}
 
             {/* Summary Data Card */}
             <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2.5 shadow-xs">
-              <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/60">
-                <span className="text-slate-500 flex items-center gap-1.5">
+              <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/60 gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5 shrink-0">
                   <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
                   Mata Pelajaran:
                 </span>
-                <span className="font-bold text-slate-800">{subjectName}</span>
+                <span className="font-bold text-slate-800 text-right truncate">
+                  {displaySubjectName}
+                </span>
               </div>
 
               <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/60">
@@ -302,8 +483,8 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
                   Kelengkapan Nilai:
                 </span>
                 <span className="font-bold text-emerald-700">
-                  {completedStudents} dari {totalStudents} Siswa
-                  {averageGrade !== undefined ? ` • Rerata ${averageGrade}` : ''}
+                  {displayCompletedStudents} dari {displayTotalStudents} Siswa
+                  {displayAverageGrade !== undefined ? ` • Rerata ${displayAverageGrade}` : ''}
                 </span>
               </div>
             </div>
@@ -366,7 +547,7 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
                     ) : (
                       <div className="w-48 h-48 bg-slate-50 flex flex-col items-center justify-center p-3 text-slate-800 rounded-lg border border-slate-200">
                         <QrCode className="w-16 h-16 text-slate-700 mb-2" />
-                        <span className="text-[11px] font-black uppercase text-center leading-tight">
+                        <span className="text-[11px] font-bold uppercase text-center leading-tight">
                           {branding.personalQrisMerchantName || 'QRIS PAK ZAKI'}
                         </span>
                         <span className="text-[9px] text-slate-500 mt-1 font-mono">
@@ -432,53 +613,62 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                disabled={isSending}
-                onClick={onClose}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-700 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
-              >
-                Batal
-              </button>
+            </>
+          )}
+        </div>
 
-              <button
-                type="button"
-                disabled={isSending || isHomeroomMismatch}
-                onClick={handleSend}
-                className={`px-5 py-2.5 rounded-xl text-xs font-black flex items-center gap-2 transition-all ${
-                  isHomeroomMismatch
-                    ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                    : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm cursor-pointer disabled:opacity-50'
-                }`}
-              >
-                {isSending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
-                    <span>Sedang Mengirim...</span>
-                  </>
-                ) : isHomeroomMismatch ? (
-                  <>
-                    <ShieldAlert className="w-4 h-4 text-rose-500" />
-                    <span>Setoran Dikunci (Bukan Wali Kelas)</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4 text-white" />
-                    <span>🚀 Kirim Sekarang ke Pak Zaki</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </>
+        {/* Pinned Footer Action Buttons */}
+        {!isSuccess && (
+          <div className="px-4 sm:px-6 py-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-slate-50/90 border-t border-slate-200/80 flex items-center justify-end gap-2.5 shrink-0">
+            <button
+              type="button"
+              disabled={isSending}
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              disabled={isSending || isBlockedEmptySafeSubject}
+              onClick={handleSend}
+              className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+                isBlockedEmptySafeSubject
+                  ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                  : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm cursor-pointer disabled:opacity-50'
+              }`}
+            >
+              {isSending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>Sedang Mengirim...</span>
+                </>
+              ) : isBlockedEmptySafeSubject ? (
+                <>
+                  <ShieldAlert className="w-4 h-4 text-rose-500" />
+                  <span>Belum Ada Mapel untuk Dikirim</span>
+                </>
+              ) : canSendAsSafeSingleSubject ? (
+                <>
+                  <Send className="w-4 h-4 text-white" />
+                  <span>Kirim Mapel Ini ke Pak Zaki</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4 text-white" />
+                  <span>🚀 Kirim Sekarang ke Pak Zaki</span>
+                </>
+              )}
+            </button>
+          </div>
         )}
       </div>
 
       {/* Full Zoomed QRIS Modal Overlay */}
       {isZoomedQris && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
           onClick={() => setIsZoomedQris(false)}
         >
           <div
@@ -516,7 +706,7 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
               ) : (
                 <div className="w-full aspect-square bg-slate-50 flex flex-col items-center justify-center p-4 text-slate-800 rounded-lg border border-slate-200">
                   <QrCode className="w-24 h-24 text-slate-700 mb-2" />
-                  <span className="text-xs font-black uppercase text-center leading-tight">
+                  <span className="text-xs font-bold uppercase text-center leading-tight">
                     {branding.personalQrisMerchantName || 'QRIS PAK ZAKI'}
                   </span>
                   <span className="text-[10px] text-slate-500 mt-1 font-mono font-bold">

@@ -38,10 +38,37 @@
 /* Mobile Smooth Scroll & GPU Performance Enhancements */
 @media (max-width: 640px) {
   .mobile-smooth-card {
-    content-visibility: auto;
-    contain-intrinsic-size: 320px;
+    -webkit-transform: translateZ(0);
     transform: translateZ(0);
-    backface-visibility: hidden;
+  }
+}
+
+/* Progressive vh + dvh helpers for cross-browser mobile modals */
+.mobile-modal-full {
+  height: 100vh;
+  height: 100dvh;
+}
+.mobile-modal-max-90 {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+.mobile-modal-max-88 {
+  max-height: 88vh;
+  max-height: 88dvh;
+}
+.mobile-modal-max-85 {
+  max-height: 85vh;
+  max-height: 85dvh;
+}
+
+/* Prevent iOS Safari automatic zoom on focused inputs/selects (<16px) */
+@media (max-width: 767px) {
+  @supports (-webkit-touch-callout: none) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.no-ios-zoom),
+    select:not(.no-ios-zoom),
+    textarea:not(.no-ios-zoom) {
+      font-size: 16px;
+    }
   }
 }
 
