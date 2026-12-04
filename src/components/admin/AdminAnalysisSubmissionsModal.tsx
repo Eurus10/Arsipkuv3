@@ -697,9 +697,14 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
 
       const kktp = sub.kktp || 75;
       const subjectSheets: RekapSemuaMapelSubjectSheet[] = (sub.subjects || []).map((subj) => {
+        const numHarian = subj.numHarian || 0;
         const rows: NilaiStudentRow[] = students.map((st, idx) => {
           const sc = subj.scores?.[st.id] || {};
-          const avg = calculateStudentAverageScore(sc, subj.numChapters || 4);
+          const avg = calculateStudentAverageScore(sc, subj.numChapters || 4, numHarian);
+          const harianScores: (number | string)[] = [];
+          for (let i = 0; i < numHarian; i++) {
+            harianScores.push(sc.harian?.[i] ?? '');
+          }
           const formatifScores: (number | string)[] = [];
           for (let i = 0; i < (subj.numChapters || 4); i++) {
             formatifScores.push(sc.formatif?.[i] ?? '');
@@ -707,6 +712,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
           return {
             no: idx + 1,
             nama: st.name,
+            harianScores,
             formatifScores,
             sts: sc.sts ?? '',
             sas: sc.sas ?? '',
@@ -716,6 +722,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
         return {
           subjectName: subj.subjectName,
           numChapters: subj.numChapters || 4,
+          numHarian,
           kktp: subj.kktp || kktp,
           students: rows,
         };
@@ -730,7 +737,11 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
         const failedNotes: string[] = [];
 
         (sub.subjects || []).forEach((subj) => {
-          const avg = calculateStudentAverageScore(subj.scores?.[st.id], subj.numChapters || 4);
+          const avg = calculateStudentAverageScore(
+            subj.scores?.[st.id],
+            subj.numChapters || 4,
+            subj.numHarian || 0
+          );
           subjectAverages[subj.subjectName] = avg;
           const status = evaluatePassStatus(avg, subj.kktp || kktp);
           if (avg !== '') {

@@ -190,6 +190,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const [semester, setSemester] = useState(initialCtx?.semester || 'Ganjil');
   const [schoolYear, setSchoolYear] = useState(initialCtx?.schoolYear || '2026-2027');
   const [numChapters, setNumChapters] = useState<number>(4);
+  const [numHarian, setNumHarian] = useState<number>(0);
   const [headmasterName, setHeadmasterName] = useState('H. M. HALIM MUSTOMI, S.Pd.');
   const activeTeacherSession = useMemo(() => getActiveTeacherSession(), [isOpen]);
 
@@ -386,6 +387,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     if (existing) {
       setScores(existing.scores || {});
       setNumChapters(existing.numChapters || 4);
+      setNumHarian(existing.numHarian ?? 0);
       setHeadmasterName(existing.headmasterName || 'H. M. HALIM MUSTOMI, S.Pd.');
       if (activeTeacherSession?.name) {
         setTeacherName(activeTeacherSession.name);
@@ -399,6 +401,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       setSaveNotice(timeStr ? `Draft dimuat (${timeStr})` : 'Draft dimuat');
     } else {
       setScores({});
+      setNumHarian(0);
       if (!skipNextTeacherResetRef.current) {
         setTeacherName(resolveDefaultTeacherForClass(selectedClass));
       }
@@ -422,15 +425,20 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     resolveDefaultTeacherForClass,
   ]);
 
-  // Keep activeColumnKey valid when numChapters shrinks
+  // Keep activeColumnKey valid when numChapters or numHarian shrinks
   useEffect(() => {
     if (activeColumnKey.startsWith('bab_')) {
       const idx = Number(activeColumnKey.replace('bab_', ''));
       if (idx >= numChapters) {
         setActiveColumnKey('bab_0');
       }
+    } else if (activeColumnKey.startsWith('harian_')) {
+      const idx = Number(activeColumnKey.replace('harian_', ''));
+      if (idx >= numHarian) {
+        setActiveColumnKey('bab_0');
+      }
     }
-  }, [numChapters, activeColumnKey]);
+  }, [numChapters, numHarian, activeColumnKey]);
 
   // Auto-save debounced to localStorage
   useEffect(() => {
@@ -438,7 +446,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
     const alreadySaved = Boolean(getDaftarNilaiDraft(currentDraftId));
     const hasScores = hasAnyScoreInMap(scores);
-    if (!hasScores && !alreadySaved) return;
+    if (!hasScores && !alreadySaved && numHarian === 0) return;
 
     const timer = window.setTimeout(() => {
       const nextDrafts = saveDaftarNilaiDraft({
@@ -448,6 +456,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         classId: selectedClass,
         subjectName: subjectName.trim() || 'Mata Pelajaran',
         numChapters,
+        numHarian,
         kktp,
         headmasterName,
         teacherName,
@@ -468,6 +477,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     selectedClass,
     subjectName,
     numChapters,
+    numHarian,
     kktp,
     headmasterName,
     teacherName,
@@ -482,6 +492,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       classId: selectedClass,
       subjectName: subjectName.trim() || 'Mata Pelajaran',
       numChapters,
+      numHarian,
       kktp,
       headmasterName,
       teacherName,
@@ -505,6 +516,20 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     const t = window.setTimeout(() => setErrorBanner(null), 5000);
     return () => window.clearTimeout(t);
   }, [errorBanner]);
+
+  const handleHarianChange = (studentId: string, harianIdx: number, rawVal: string) => {
+    const parsed = sanitizeScoreInput(rawVal);
+    setScores((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        harian: {
+          ...(prev[studentId]?.harian || {}),
+          [harianIdx]: parsed,
+        },
+      },
+    }));
+  };
 
   const handleFormatifChange = (studentId: string, chapIdx: number, rawVal: string) => {
     const parsed = sanitizeScoreInput(rawVal);
@@ -536,6 +561,10 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     if (!sc) return '';
     if (colKey === 'sts') return sc.sts ?? '';
     if (colKey === 'sas') return sc.sas ?? '';
+    if (colKey.startsWith('harian_')) {
+      const idx = Number(colKey.replace('harian_', ''));
+      return sc.harian?.[idx] ?? '';
+    }
     if (colKey.startsWith('bab_')) {
       const idx = Number(colKey.replace('bab_', ''));
       return sc.formatif?.[idx] ?? '';
@@ -546,6 +575,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const setScoreByColumnKey = (studentId: string, colKey: string, val: string) => {
     if (colKey === 'sts' || colKey === 'sas') {
       handleStsSasChange(studentId, colKey, val);
+    } else if (colKey.startsWith('harian_')) {
+      const idx = Number(colKey.replace('harian_', ''));
+      handleHarianChange(studentId, idx, val);
     } else if (colKey.startsWith('bab_')) {
       const idx = Number(colKey.replace('bab_', ''));
       handleFormatifChange(studentId, idx, val);
@@ -554,17 +586,20 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
   const assessmentColumns = useMemo(() => {
     const cols: { key: string; label: string; group: string }[] = [];
+    for (let i = 0; i < numHarian; i++) {
+      cols.push({ key: `harian_${i}`, label: `Harian ${i + 1}`, group: 'Harian' });
+    }
     for (let i = 0; i < numChapters; i++) {
       cols.push({ key: `bab_${i}`, label: `BAB ${i + 1}`, group: 'Formatif' });
     }
     cols.push({ key: 'sts', label: 'STS', group: 'Sumatif' });
     cols.push({ key: 'sas', label: 'SAS', group: 'Sumatif' });
     return cols;
-  }, [numChapters]);
+  }, [numChapters, numHarian]);
 
   const draftStats = useMemo(
-    () => countDraftStats(scores, numChapters, filteredStudents),
-    [scores, numChapters, filteredStudents]
+    () => countDraftStats(scores, numChapters, filteredStudents, numHarian),
+    [scores, numChapters, filteredStudents, numHarian]
   );
 
   // External teacher submissions for the same class/semester/TP (so Walas can merge Guru Mapel scores)
@@ -607,6 +642,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         liveOverride: {
           subjectName,
           numChapters,
+          numHarian,
           scores,
         },
         externalDraftsMap,
@@ -620,6 +656,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       filteredStudents,
       subjectName,
       numChapters,
+      numHarian,
       scores,
       externalDraftsMap,
       savedDrafts,
@@ -692,13 +729,13 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       .filter(({ student }) => {
         if (q && !student.name.toLowerCase().includes(q)) return false;
         if (viewMode === 'cards' && cardFilter !== 'all') {
-          const stProgress = countStudentFilledFields(scores[student.id], numChapters);
+          const stProgress = countStudentFilledFields(scores[student.id], numChapters, numHarian);
           if (cardFilter === 'complete' && !stProgress.isComplete) return false;
           if (cardFilter === 'incomplete' && stProgress.isComplete) return false;
         }
         return true;
       });
-  }, [filteredStudents, searchQuery, viewMode, cardFilter, scores, numChapters]);
+  }, [filteredStudents, searchQuery, viewMode, cardFilter, scores, numChapters, numHarian]);
 
   const filteredRecapRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -752,6 +789,10 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     if (nextChapters !== numChapters) {
       setNumChapters(nextChapters);
     }
+    const nextHarian = Math.max(numHarian, payload.suggestedNumHarian || 0);
+    if (nextHarian !== numHarian) {
+      setNumHarian(nextHarian);
+    }
 
     const activeCols = payload.columns.filter((c) => c.targetField !== 'ignore');
     let importedStudentsCount = 0;
@@ -763,6 +804,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         if (!row.matchedStudentId) return;
         const stId = row.matchedStudentId;
         const existing: StudentScoreData = {
+          harian: { ...(next[stId]?.harian || {}) },
           formatif: { ...(next[stId]?.formatif || {}) },
           sts: next[stId]?.sts ?? '',
           sas: next[stId]?.sas ?? '',
@@ -782,6 +824,14 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
           } else if (col.targetField === 'sas') {
             if (payload.mergeMode === 'overwrite' || existing.sas === '' || existing.sas === undefined) {
               existing.sas = cellVal;
+              rowHadWrite = true;
+            }
+          } else if (col.targetField.startsWith('harian_')) {
+            const idx = Number(col.targetField.replace('harian_', ''));
+            const cur = existing.harian?.[idx];
+            if (payload.mergeMode === 'overwrite' || cur === '' || cur === undefined) {
+              if (!existing.harian) existing.harian = {};
+              existing.harian[idx] = cellVal;
               rowHadWrite = true;
             }
           } else if (col.targetField.startsWith('bab_')) {
@@ -812,7 +862,12 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
     const rows: NilaiStudentRow[] = filteredStudents.map((st, idx) => {
       const sc = scores[st.id] || {};
-      const avg = calculateStudentAverageScore(sc, numChapters);
+      const avg = calculateStudentAverageScore(sc, numChapters, numHarian);
+
+      const harianScores: (number | string)[] = [];
+      for (let i = 0; i < numHarian; i++) {
+        harianScores.push(sc.harian?.[i] ?? '');
+      }
 
       const formatifScores: (number | string)[] = [];
       for (let i = 0; i < numChapters; i++) {
@@ -822,6 +877,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       return {
         no: idx + 1,
         nama: st.name,
+        harianScores,
         formatifScores,
         sts: sc.sts ?? '',
         sas: sc.sas ?? '',
@@ -840,6 +896,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       teacherName,
       teacherRoleLabel,
       numChapters,
+      numHarian,
       kktp: effectiveKktp,
       dateStr: new Date().toLocaleDateString('id-ID', {
         day: 'numeric',
@@ -855,7 +912,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     const subjectSheets: RekapSemuaMapelSubjectSheet[] = classRecap.subjectSummaries.map((sum) => {
       const rows: NilaiStudentRow[] = filteredStudents.map((st, idx) => {
         const sc = sum.scores[st.id] || {};
-        const avg = calculateStudentAverageScore(sc, sum.numChapters);
+        const avg = calculateStudentAverageScore(sc, sum.numChapters, sum.numHarian);
+        const harianScores: (number | string)[] = [];
+        for (let i = 0; i < sum.numHarian; i++) {
+          harianScores.push(sc.harian?.[i] ?? '');
+        }
         const formatifScores: (number | string)[] = [];
         for (let i = 0; i < sum.numChapters; i++) {
           formatifScores.push(sc.formatif?.[i] ?? '');
@@ -863,6 +924,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         return {
           no: idx + 1,
           nama: st.name,
+          harianScores,
           formatifScores,
           sts: sc.sts ?? '',
           sas: sc.sas ?? '',
@@ -872,6 +934,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       return {
         subjectName: sum.subjectName,
         numChapters: sum.numChapters,
+        numHarian: sum.numHarian,
         kktp: effectiveKktp,
         students: rows,
       };
@@ -940,6 +1003,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
           return {
             subjectName: sum.subjectName,
             numChapters: sum.numChapters,
+            numHarian: sum.numHarian,
             kktp: effectiveKktp,
             averageScore: typeof sum.classAverage === 'number' ? sum.classAverage : 0,
             passedCount: sum.passedCount,
@@ -1120,22 +1184,22 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
             </div>
           )}
 
-          {/* Controls Bar: Mobile Collapsible Summary + Full Controls */}
+          {/* Controls Bar: Mobile Collapsible Summary + Compact Controls */}
           <div className="bg-white border-b border-slate-200 shrink-0">
             {/* Mobile Compact Summary Toggle */}
-            <div className="md:hidden px-4 py-2.5 flex items-center justify-between gap-2">
+            <div className="md:hidden px-3.5 py-2 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate">
                   Kelas {selectedClass} · {subjectName || 'Pilih Mapel'}
                 </p>
-                <p className="text-[11px] text-slate-500 truncate">
-                  Semester {semester} · TP {schoolYear} · {numChapters} Bab
+                <p className="text-[11px] text-slate-500 truncate tabular-nums">
+                  Smt {semester} · TP {schoolYear} · {numHarian > 0 ? `${numHarian} Harian · ` : ''}{numChapters} Bab
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSettingsExpandedMobile((v) => !v)}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <span>Pengaturan</span>
                 {settingsExpandedMobile ? (
@@ -1146,16 +1210,16 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               </button>
             </div>
 
-            {/* Settings Grid (Always shown >= md, toggled < md) */}
+            {/* Compact Settings Grid (Always shown >= md, toggled < md) */}
             <div
               className={`${
                 settingsExpandedMobile ? 'block' : 'hidden'
-              } md:block px-4 sm:px-6 py-3.5 border-t md:border-t-0 border-slate-100 bg-slate-50/50`}
+              } md:block px-3.5 sm:px-5 py-2.5 border-t md:border-t-0 border-slate-100 bg-slate-50/50`}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-2">
                 {/* Mata Pelajaran */}
                 <div className="sm:col-span-2 md:col-span-3 lg:col-span-4">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     Mata Pelajaran
                   </label>
                   {!isCustomSubject ? (
@@ -1172,7 +1236,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           setSubjectName(e.target.value);
                         }
                       }}
-                      className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                     >
                       {DEFAULT_DAFTAR_NILAI_SUBJECTS.map((subj) => (
                         <option key={subj} value={subj}>
@@ -1188,7 +1252,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         value={subjectName}
                         onChange={(e) => setSubjectName(e.target.value)}
                         placeholder="Ketik nama mapel..."
-                        className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
+                        className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                       />
                       <button
                         type="button"
@@ -1198,7 +1262,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                             setSubjectName(DEFAULT_DAFTAR_NILAI_SUBJECTS[1]);
                           }
                         }}
-                        className="px-2.5 min-h-[40px] rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
+                        className="px-2.5 min-h-[36px] rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
                       >
                         Daftar
                       </button>
@@ -1208,11 +1272,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
                 {/* Kelas */}
                 <div className="md:col-span-3 lg:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Kelas</label>
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Kelas</label>
                   <select
                     value={selectedClass}
                     onChange={(e) => setSelectedClass(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {availableClasses.map((cls) => (
@@ -1225,11 +1289,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
                 {/* Semester */}
                 <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Semester</label>
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Semester</label>
                   <select
                     value={semester}
                     onChange={(e) => setSemester(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     <option value="Ganjil">Semester Ganjil</option>
                     <option value="Genap">Semester Genap</option>
@@ -1238,13 +1302,13 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
                 {/* Tahun Pelajaran */}
                 <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     Tahun Pelajaran
                   </label>
                   <select
                     value={SCHOOL_YEAR_OPTIONS.includes(schoolYear) ? schoolYear : '2026-2027'}
                     onChange={(e) => setSchoolYear(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     {SCHOOL_YEAR_OPTIONS.map((yr) => (
                       <option key={yr} value={yr}>
@@ -1254,27 +1318,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </select>
                 </div>
 
-                {/* Jumlah Bab */}
-                <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Kolom Formatif
-                  </label>
-                  <select
-                    value={numChapters}
-                    onChange={(e) => setNumChapters(Number(e.target.value))}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                  >
-                    {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-                      <option key={n} value={n}>
-                        {n} Bab Formatif
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 {/* KKTP */}
                 <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     KKTP (Kelulusan)
                   </label>
                   <input
@@ -1287,196 +1333,227 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       if (!Number.isFinite(val)) return;
                       setKktp(Math.min(100, Math.max(1, val)));
                     }}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
                   />
                 </div>
 
+                {/* Kolom Nilai Harian (Opsional) */}
+                <div className="md:col-span-3 lg:col-span-2">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                    Kolom Nilai Harian
+                  </label>
+                  <select
+                    value={numHarian}
+                    onChange={(e) => setNumHarian(Number(e.target.value))}
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                  >
+                    <option value={0}>0 (Tanpa Harian)</option>
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Kolom Harian
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Kolom Nilai Bab */}
+                <div className="md:col-span-3 lg:col-span-2">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                    Kolom Nilai Bab
+                  </label>
+                  <select
+                    value={numChapters}
+                    onChange={(e) => setNumChapters(Number(e.target.value))}
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                  >
+                    {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Bab Formatif
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 {/* Kepala Sekolah */}
-                <div className="md:col-span-2 lg:col-span-5">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <div className="md:col-span-3 lg:col-span-4">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     Kepala Sekolah
                   </label>
                   <input
                     type="text"
                     value={headmasterName}
                     onChange={(e) => setHeadmasterName(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                   />
                 </div>
 
                 {/* Wali Kelas / Guru Mata Pelajaran */}
-                <div className="md:col-span-2 lg:col-span-5">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <div className="md:col-span-3 lg:col-span-4">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     {isHomeroom ? 'Wali Kelas / Guru Kelas' : 'Guru Mata Pelajaran'}
                   </label>
                   <input
                     type="text"
                     value={teacherName}
                     onChange={(e) => setTeacherName(e.target.value)}
-                    className="w-full min-h-[40px] bg-white border border-slate-200 text-slate-900 rounded-xl px-3 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
+                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Target Mapel Checklist & Quick Progress Status Strip */}
-            <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {/* Compact Target Mapel Dropdown + Mode Switcher + Quick Actions */}
+            <div className="px-3.5 sm:px-5 py-2 border-t border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setIsTargetModalOpen(true)}
-                  className="min-h-[36px] px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer tabular-nums"
+                  className="min-h-[34px] px-2.5 py-1 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 tabular-nums"
                 >
-                  <ListChecks className="w-4 h-4" />
+                  <ListChecks className="w-3.5 h-3.5" />
                   <span>Target Mapel ({targetSubjects.length})</span>
                 </button>
-                <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
+
+                <select
+                  aria-label="Pilih target mata pelajaran"
+                  value={
+                    isCurrentSubjectInTarget
+                      ? classRecap.subjectSummaries.find(
+                          (s) => normalizeSubjectKey(s.subjectName) === normalizeSubjectKey(subjectName)
+                        )?.subjectName || ''
+                      : ''
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleSwitchSubjectDirect(e.target.value);
+                    }
+                  }}
+                  className="min-h-[34px] max-w-full sm:max-w-[270px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer tabular-nums"
+                >
+                  {!isCurrentSubjectInTarget && (
+                    <option value="">Pindah ke Mapel Target...</option>
+                  )}
+                  {classRecap.subjectSummaries.map((sum) => (
+                    <option key={sum.subjectName} value={sum.subjectName}>
+                      {sum.isComplete ? '✓ ' : sum.filledCells > 0 ? '• ' : '○ '}
+                      {sum.subjectName} ({sum.completeStudents}/{sum.totalStudents})
+                    </option>
+                  ))}
+                </select>
+
+                <span className="text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
                   Siap setor:{' '}
                   <b className={classRecap.allTargetsComplete ? 'text-emerald-700' : 'text-amber-700'}>
-                    {classRecap.completedTargetsCount}/{targetSubjects.length} mapel lengkap
+                    {classRecap.completedTargetsCount}/{targetSubjects.length} mapel
                   </b>
                 </span>
+
                 {!isCurrentSubjectInTarget && (
                   <button
                     type="button"
                     onClick={() => handleToggleTargetSubject(subjectName)}
-                    className="min-h-[30px] px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="min-h-[30px] px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>Centang &ldquo;{subjectName}&rdquo; ke Target</span>
+                    <span>Masukkan &ldquo;{subjectName}&rdquo;</span>
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                {classRecap.subjectSummaries.map((sum) => {
-                  const isActive =
-                    normalizeSubjectKey(sum.subjectName) === normalizeSubjectKey(subjectName);
-                  return (
-                    <button
-                      key={sum.subjectName}
-                      type="button"
-                      onClick={() => handleSwitchSubjectDirect(sum.subjectName)}
-                      title={`${sum.subjectName} — ${sum.completeStudents}/${sum.totalStudents} siswa lengkap`}
-                      className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer tabular-nums ${
-                        isActive
-                          ? 'bg-slate-900 border-slate-900 text-white'
-                          : sum.isComplete
-                          ? 'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50'
-                          : sum.filledCells > 0
-                          ? 'bg-white border-amber-200 text-amber-800 hover:bg-amber-50'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          sum.isComplete
-                            ? 'bg-emerald-500'
-                            : sum.filledCells > 0
-                            ? 'bg-amber-500'
-                            : 'bg-slate-300'
-                        }`}
-                      />
-                      <span className="max-w-[140px] truncate">{sum.subjectName}</span>
-                      <span
-                        className={`text-[10px] font-bold ${
-                          isActive
-                            ? 'text-slate-300'
-                            : sum.isComplete
-                            ? 'text-emerald-600'
-                            : 'text-slate-400'
-                        }`}
-                      >
-                        {sum.completeStudents}/{sum.totalStudents}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                {/* View Mode Switcher */}
+                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 overflow-x-auto max-w-full">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('cards')}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                      viewMode === 'cards'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Kartu</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('column')}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                      viewMode === 'column'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <ListOrdered className="w-3.5 h-3.5" />
+                    <span>Per Kolom</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('table')}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                      viewMode === 'table'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Table2 className="w-3.5 h-3.5" />
+                    <span>Tabel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('recap')}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                      viewMode === 'recap'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    <span>Rekap Mapel</span>
+                  </button>
+                </div>
 
-            {/* Mode Switcher + Secondary Action Toolbar */}
-            <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 bg-white">
-              {/* View Mode Switcher */}
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 overflow-x-auto max-w-full">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('cards')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                    viewMode === 'cards'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>Kartu</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('column')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                    viewMode === 'column'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <ListOrdered className="w-3.5 h-3.5" />
-                  <span>Per Kolom</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                    viewMode === 'table'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Table2 className="w-3.5 h-3.5" />
-                  <span>Tabel</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('recap')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                    viewMode === 'recap'
-                      ? 'bg-white text-emerald-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <BarChart3 className="w-3.5 h-3.5" />
-                  <span>Rekap Mapel</span>
-                </button>
-              </div>
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (numHarian < 8) setNumHarian((n) => Math.min(8, n + 1));
+                    }}
+                    title="Tambah 1 kolom Nilai Harian selain Nilai Bab"
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{numHarian > 0 ? `Harian (${numHarian})` : 'Nilai Harian'}</span>
+                  </button>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsImportModalOpen(true)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Import Excel</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsImportModalOpen(true)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Import Excel</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleManualSaveDraft}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Simpan Draft</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleManualSaveDraft}
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5 text-slate-500" />
+                    <span className="hidden sm:inline">Simpan</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setIsResetConfirmOpen(true)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Reset</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsResetConfirmOpen(true)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                    title="Reset nilai kelas ini"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1550,8 +1627,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       <div className="space-y-3">
                         {displayedStudentsForMobile.map(({ student, no }) => {
                           const sc = scores[student.id] || {};
-                          const avg = calculateStudentAverageScore(sc, numChapters);
-                          const stProgress = countStudentFilledFields(sc, numChapters);
+                          const avg = calculateStudentAverageScore(sc, numChapters, numHarian);
+                          const stProgress = countStudentFilledFields(sc, numChapters, numHarian);
                           const passStatus = evaluatePassStatus(avg, effectiveKktp);
 
                           return (
@@ -1606,11 +1683,31 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                               </div>
 
                               <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+                                {Array.from({ length: numHarian }).map((_, harianIdx) => {
+                                  const val = sc.harian?.[harianIdx] ?? '';
+                                  return (
+                                    <label
+                                      key={`h-${harianIdx}`}
+                                      className="block rounded-xl border border-sky-200 bg-sky-50/50 focus-within:bg-white focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/15 p-2 transition-colors"
+                                    >
+                                      <span className="block text-[10px] font-bold text-sky-800 uppercase mb-1">
+                                        Harian {harianIdx + 1}
+                                      </span>
+                                      <ScoreInput
+                                        value={val}
+                                        placeholder="-"
+                                        onCommit={(v) => handleHarianChange(student.id, harianIdx, v)}
+                                        className="w-full min-h-[28px] bg-transparent text-sm font-bold text-slate-900 tabular-nums outline-none"
+                                      />
+                                    </label>
+                                  );
+                                })}
+
                                 {Array.from({ length: numChapters }).map((_, chapIdx) => {
                                   const val = sc.formatif?.[chapIdx] ?? '';
                                   return (
                                     <label
-                                      key={chapIdx}
+                                      key={`f-${chapIdx}`}
                                       className="block rounded-xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/15 p-2 transition-colors"
                                     >
                                       <span className="block text-[10px] font-bold text-amber-800 uppercase mb-1">
@@ -1706,7 +1803,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
                       {displayedStudentsForMobile.map(({ student, no }, listIdx) => {
                         const val = getScoreByColumnKey(student.id, activeColumnKey);
-                        const avg = calculateStudentAverageScore(scores[student.id], numChapters);
+                        const avg = calculateStudentAverageScore(scores[student.id], numChapters, numHarian);
                         const passStatus = evaluatePassStatus(avg, effectiveKktp);
                         return (
                           <div
@@ -1767,28 +1864,28 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
                 {/* VIEW 3: FORMAL DESKTOP LEGGER TABLE + KOP + SIGNATURES */}
                 {viewMode === 'table' && (
-                  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs text-slate-900">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs text-slate-900">
                     {/* KOP Title */}
-                    <div className="text-center pb-3 mb-4 border-b border-slate-200">
-                      <h1 className="text-base font-extrabold tracking-wide uppercase text-slate-900">
+                    <div className="text-center pb-2 mb-3 border-b border-slate-200">
+                      <h1 className="text-sm sm:text-base font-bold tracking-wide uppercase text-slate-900">
                         DAFTAR NILAI PESERTA DIDIK
                       </h1>
                     </div>
 
-                    {/* Structured KOP Identity Metadata with aligned colons */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1.5 text-xs text-slate-700 mb-5 px-1">
-                      <div className="space-y-1.5">
-                        <div className="grid grid-cols-[124px_10px_1fr] items-baseline">
+                    {/* Compact Structured KOP Identity Metadata */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-1 text-xs text-slate-700 mb-3.5 px-1 max-w-4xl">
+                      <div className="space-y-1">
+                        <div className="grid grid-cols-[120px_8px_1fr] items-baseline">
                           <span className="font-semibold text-slate-600">NAMA SEKOLAH</span>
                           <span className="font-semibold text-slate-400">:</span>
                           <span className="font-bold text-slate-900">SDIT AL FIKRI</span>
                         </div>
-                        <div className="grid grid-cols-[124px_10px_1fr] items-baseline">
+                        <div className="grid grid-cols-[120px_8px_1fr] items-baseline">
                           <span className="font-semibold text-slate-600">MATA PELAJARAN</span>
                           <span className="font-semibold text-slate-400">:</span>
                           <span className="font-bold text-emerald-800 uppercase">{subjectName || '-'}</span>
                         </div>
-                        <div className="grid grid-cols-[124px_10px_1fr] items-baseline">
+                        <div className="grid grid-cols-[120px_8px_1fr] items-baseline">
                           <span className="font-semibold text-slate-600">KELAS / SEMESTER</span>
                           <span className="font-semibold text-slate-400">:</span>
                           <span className="font-bold text-slate-900">
@@ -1797,18 +1894,18 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 md:justify-self-end w-full md:max-w-[340px]">
-                        <div className="grid grid-cols-[148px_10px_1fr] items-baseline">
+                      <div className="space-y-1">
+                        <div className="grid grid-cols-[132px_8px_1fr] items-baseline">
                           <span className="font-semibold text-slate-600">NSS / NPSN</span>
                           <span className="font-semibold text-slate-400">:</span>
                           <span className="font-bold text-slate-900 tabular-nums">102280302038 / 20614083</span>
                         </div>
-                        <div className="grid grid-cols-[148px_10px_1fr] items-baseline">
+                        <div className="grid grid-cols-[132px_8px_1fr] items-baseline">
                           <span className="font-semibold text-slate-600">TAHUN PELAJARAN</span>
                           <span className="font-semibold text-slate-400">:</span>
                           <span className="font-bold text-slate-900 tabular-nums">{schoolYear}</span>
                         </div>
-                        <div className="grid grid-cols-[148px_10px_1fr] items-baseline">
+                        <div className="grid grid-cols-[132px_8px_1fr] items-baseline">
                           <span className="font-semibold text-slate-600">KKTP KETUNTASAN</span>
                           <span className="font-semibold text-slate-400">:</span>
                           <span className="font-bold text-emerald-800 tabular-nums">{effectiveKktp}</span>
@@ -1822,6 +1919,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         <colgroup>
                           <col className="w-10" />
                           <col className="w-[210px]" />
+                          {Array.from({ length: numHarian }).map((_, i) => (
+                            <col key={`col-h-${i}`} />
+                          ))}
                           {Array.from({ length: numChapters }).map((_, i) => (
                             <col key={`col-f-${i}`} />
                           ))}
@@ -1844,6 +1944,14 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                             >
                               NAMA PESERTA DIDIK
                             </th>
+                            {numHarian > 0 && (
+                              <th
+                                colSpan={numHarian}
+                                className="border-b border-r border-slate-300 px-2 py-1.5 text-center bg-sky-100/90 text-sky-950"
+                              >
+                                NILAI HARIAN
+                              </th>
+                            )}
                             <th
                               colSpan={numChapters}
                               className="border-b border-r border-slate-300 px-2 py-1.5 text-center bg-amber-100/90 text-amber-950"
@@ -1871,6 +1979,14 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           </tr>
 
                           <tr className="bg-slate-50 text-slate-800 font-bold">
+                            {Array.from({ length: numHarian }).map((_, i) => (
+                              <th
+                                key={`h-head-${i}`}
+                                className="border-b border-r border-slate-300 py-1.5 text-center bg-sky-50 text-sky-900 text-[11px]"
+                              >
+                                H {i + 1}
+                              </th>
+                            ))}
                             {Array.from({ length: numChapters }).map((_, i) => (
                               <th
                                 key={`f-head-${i}`}
@@ -1890,7 +2006,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         <tbody className="divide-y divide-slate-200">
                           {filteredStudents.map((st, idx) => {
                             const sc = scores[st.id] || {};
-                            const avg = calculateStudentAverageScore(sc, numChapters);
+                            const avg = calculateStudentAverageScore(sc, numChapters, numHarian);
                             const passStatus = evaluatePassStatus(avg, effectiveKktp);
 
                             const moveVertical = (colKey: string, delta: number) => {
@@ -1910,6 +2026,33 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                 >
                                   {st.name}
                                 </td>
+
+                                {Array.from({ length: numHarian }).map((_, harianIdx) => {
+                                  const colKey = `harian_${harianIdx}`;
+                                  return (
+                                    <td key={colKey} className="border-r border-slate-200 p-0 bg-sky-50/20">
+                                      <ScoreInput
+                                        inputRef={(el) => {
+                                          tableInputRefs.current[`${idx}:${colKey}`] = el;
+                                        }}
+                                        value={sc.harian?.[harianIdx] ?? ''}
+                                        onCommit={(v) =>
+                                          handleHarianChange(st.id, harianIdx, v)
+                                        }
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                                            e.preventDefault();
+                                            moveVertical(colKey, 1);
+                                          } else if (e.key === 'ArrowUp') {
+                                            e.preventDefault();
+                                            moveVertical(colKey, -1);
+                                          }
+                                        }}
+                                        className="w-full min-h-[36px] text-center bg-transparent outline-none focus:bg-sky-50 focus:ring-1 focus:ring-inset focus:ring-sky-400 font-semibold text-xs text-slate-900 tabular-nums"
+                                      />
+                                    </td>
+                                  );
+                                })}
 
                                 {Array.from({ length: numChapters }).map((_, chapIdx) => {
                                   const colKey = `bab_${chapIdx}`;
@@ -2372,8 +2515,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
       {/* Saved Browser Drafts Manager Modal */}
       {isDraftsModalOpen && (
-        <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-2xl mobile-modal-max-85 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-0 flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[86dvh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
@@ -2409,7 +2552,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   const stats = countDraftStats(
                     draft.scores || {},
                     draft.numChapters || 4,
-                    classStudents.length > 0 ? classStudents : undefined
+                    classStudents.length > 0 ? classStudents : undefined,
+                    draft.numHarian ?? 0
                   );
                   const dateLabel = new Date(draft.updatedAt).toLocaleString('id-ID', {
                     day: 'numeric',
@@ -2496,8 +2640,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
       {/* Target Subject Checklist Modal */}
       {isTargetModalOpen && (
-        <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-xl mobile-modal-max-88 flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
@@ -2632,8 +2776,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
       {/* Kirim ke Pak Zaki Modal (Blocked until 100% of checked target subjects are complete) */}
       {isSendModalOpen && (
-        <div className="fixed inset-0 z-[82] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-lg mobile-modal-max-88 flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-[82] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div
@@ -2863,6 +3007,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               <colgroup>
                 <col className="w-8" />
                 <col className="w-[175px]" />
+                {Array.from({ length: numHarian }).map((_, i) => (
+                  <col key={`p-col-h-${i}`} />
+                ))}
                 {Array.from({ length: numChapters }).map((_, i) => (
                   <col key={`p-col-f-${i}`} />
                 ))}
@@ -2879,6 +3026,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   <th rowSpan={2} className="border border-slate-900 px-2 py-1 text-left">
                     NAMA PESERTA DIDIK
                   </th>
+                  {numHarian > 0 && (
+                    <th colSpan={numHarian} className="border border-slate-900 px-1 py-1 text-center bg-sky-100">
+                      NILAI HARIAN
+                    </th>
+                  )}
                   <th colSpan={numChapters} className="border border-slate-900 px-1 py-1 text-center">
                     NILAI FORMATIF
                   </th>
@@ -2893,6 +3045,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </th>
                 </tr>
                 <tr className="bg-slate-100 text-slate-900 font-bold">
+                  {Array.from({ length: numHarian }).map((_, i) => (
+                    <th key={`p-h-${i}`} className="border border-slate-900 w-9 text-center py-0.5 bg-sky-50">
+                      H {i + 1}
+                    </th>
+                  ))}
                   {Array.from({ length: numChapters }).map((_, i) => (
                     <th key={`p-f-${i}`} className="border border-slate-900 w-10 text-center py-0.5">
                       BAB {i + 1}
@@ -2905,12 +3062,17 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               <tbody>
                 {filteredStudents.map((st, idx) => {
                   const sc = scores[st.id] || {};
-                  const avg = calculateStudentAverageScore(sc, numChapters);
+                  const avg = calculateStudentAverageScore(sc, numChapters, numHarian);
                   const passStatus = evaluatePassStatus(avg, effectiveKktp);
                   return (
                     <tr key={`p-r-${st.id}`}>
                       <td className="border border-slate-900 text-center py-1">{idx + 1}</td>
                       <td className="border border-slate-900 px-2 py-1 font-semibold">{st.name}</td>
+                      {Array.from({ length: numHarian }).map((_, i) => (
+                        <td key={`p-hv-${i}`} className="border border-slate-900 text-center py-1">
+                          {sc.harian?.[i] ?? ''}
+                        </td>
+                      ))}
                       {Array.from({ length: numChapters }).map((_, i) => (
                         <td key={`p-v-${i}`} className="border border-slate-900 text-center py-1">
                           {sc.formatif?.[i] ?? ''}

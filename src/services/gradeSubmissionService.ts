@@ -22,6 +22,7 @@ export type GradeSubmissionStatus = 'menunggu' | 'telah_diprint' | 'disetujui' |
 export interface GradeSubmissionSubjectSnapshot {
   subjectName: string;
   numChapters: number;
+  numHarian?: number;
   kktp: number;
   averageScore: number;
   passedCount: number;

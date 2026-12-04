@@ -28,6 +28,7 @@ export interface DaftarNilaiImportPayload {
   rows: MatchedImportRow[];
   mergeMode: ImportMergeMode;
   suggestedNumChapters: number;
+  suggestedNumHarian: number;
 }
 
 interface DaftarNilaiImportModalProps {
@@ -255,20 +256,32 @@ export const DaftarNilaiImportModal: React.FC<DaftarNilaiImportModalProps> = ({
     return Math.min(8, Math.max(2, highestIdx + 1));
   }, [activeScoreColumns]);
 
+  const computedSuggestedHarian = useMemo(() => {
+    let highestIdx = -1;
+    activeScoreColumns.forEach((col) => {
+      if (col.targetField.startsWith('harian_')) {
+        const idx = Number(col.targetField.replace('harian_', ''));
+        if (idx > highestIdx) highestIdx = idx;
+      }
+    });
+    return highestIdx >= 0 ? Math.min(8, highestIdx + 1) : 0;
+  }, [activeScoreColumns]);
+
   const handleConfirmApply = () => {
     onApplyImport({
       columns,
       rows,
       mergeMode,
       suggestedNumChapters: computedSuggestedChapters,
+      suggestedNumHarian: computedSuggestedHarian,
     });
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm">
-      <div className="bg-white border border-slate-200 sm:rounded-2xl rounded-t-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm">
+      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-5xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
         {/* Modal Header */}
         <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -349,7 +362,7 @@ export const DaftarNilaiImportModal: React.FC<DaftarNilaiImportModalProps> = ({
                   <span>Bagaimana pencocokan data bekerja?</span>
                 </div>
                 <ul className="space-y-1 pl-6 list-disc">
-                  <li>Sistem otomatis mengenali kolom <b>Nama Siswa / Nama Peserta Didik</b> serta nilai <b>BAB 1–8</b>, <b>STS/PTS</b>, dan <b>SAS/PAS</b>.</li>
+                  <li>Sistem otomatis mengenali kolom <b>Nama Siswa / Nama Peserta Didik</b> serta nilai <b>Harian (H1–H8)</b>, <b>BAB 1–8</b>, <b>STS/PTS</b>, dan <b>SAS/PAS</b>.</li>
                   <li>Kolom <b>Rata-Rata / Jumlah</b> pada Excel akan diabaikan otomatis karena sistem menghitung ulang secara langsung.</li>
                   <li>Sebelum diterapkan, Anda dapat memeriksa dan mengubah kecocokan nama siswa maupun pemetaan kolom satu per satu.</li>
                 </ul>

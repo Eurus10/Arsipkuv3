@@ -8,7 +8,6 @@ import {
   FolderUp,
   Settings2,
   Trash2,
-  Edit3,
   BarChart3,
   CheckCircle2,
   Clock3,
@@ -158,19 +157,6 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
     });
     return map;
   }, [session.subjects, classStudents, session.kktp, session.studentSnapshot]);
-
-  const firstTargetSubject = useMemo(() => {
-    if (session.subjects.length === 0) return null;
-    const incomplete = session.subjects.find((subj) => {
-      const item = subjectStatsMap.get(subj.subjectId);
-      return (
-        !item ||
-        item.stats.totalStudents === 0 ||
-        item.stats.completedStudents < item.stats.totalStudents
-      );
-    });
-    return incomplete || session.subjects[0];
-  }, [session.subjects, subjectStatsMap]);
 
   const visibleSubjects = showAllSubjects
     ? session.subjects
@@ -332,22 +318,16 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
         </div>
       )}
 
-      {/* 2. PRIMARY EMERALD CTA: INPUT NILAI */}
+      {/* 2. PRIMARY EMERALD CTA: TAMBAH MAPEL BARU */}
       <button
         type="button"
-        onClick={() => {
-          if (firstTargetSubject) {
-            onOpenStudentInput(firstTargetSubject);
-          } else {
-            onAddSubject();
-          }
-        }}
-        className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0B8A53] to-[#057343] hover:from-[#097A49] hover:to-[#04643A] active:scale-[0.99] text-white font-bold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
+        onClick={onAddSubject}
+        className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0B8A53] to-[#057343] hover:from-[#097A49] hover:to-[#04643A] active:scale-[0.99] text-white font-semibold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <Edit3 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <Plus className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
           <span className="truncate">
-            {firstTargetSubject ? 'Input Nilai' : 'Tambah Mata Pelajaran Pertama'}
+            Tambah Mapel Baru
           </span>
         </div>
         <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
@@ -563,12 +543,12 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
             {/* MODAL PENGATURAN SESI WALI KELAS */}
             {isSessionSettingsOpen && (
               <div
-                className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
+                className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out] font-sans"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setIsSessionSettingsOpen(false);
                 }}
               >
-                <div className="w-full sm:max-w-lg bg-white border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[88dvh] flex flex-col overflow-hidden">
+                <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-xl max-h-[88dvh] flex flex-col overflow-hidden">
                   <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
                     <div>
                       <h3 className="text-base font-bold text-slate-900">
@@ -634,26 +614,28 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
                       </button>
                     </div>
 
-                    {session.subjects.length > 0 && (
+                    {session.subjects.length > 0 ? (
                       <div className="space-y-2 pt-1">
-                        <span className="block text-xs font-bold text-slate-700">
-                          Kelola Mapel di Sesi Ini ({session.subjects.length})
-                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="block text-xs font-semibold text-slate-700">
+                            Atur Jumlah &amp; Bobot Soal per Mapel ({session.subjects.length})
+                          </span>
+                        </div>
                         <div className="space-y-2">
                           {session.subjects.map((subj) => (
                             <div
                               key={subj.subjectId}
-                              className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                              className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                             >
                               <div className="min-w-0">
-                                <span className="block text-xs font-bold text-slate-900 truncate">
+                                <span className="block text-xs font-semibold text-slate-900 truncate">
                                   {subj.subjectName}
                                 </span>
-                                <span className="block text-[11px] text-slate-500 truncate">
-                                  {subj.config.pgCount} PG · {subj.config.isianCount} Isian · {subj.config.cCount} {subj.config.cType || 'Uraian'}
+                                <span className="block text-[11px] text-slate-500 truncate tabular-nums">
+                                  {subj.config.pgCount} PG (×{subj.config.pgWeight}) · {subj.config.isianCount} Isian (×{subj.config.isianWeight}) · {subj.config.cCount} {subj.config.cType || 'Uraian'} (×{subj.config.cWeight})
                                 </span>
                               </div>
-                              <div className="flex items-center gap-1 shrink-0">
+                              <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -671,10 +653,11 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
                                     setIsSessionSettingsOpen(false);
                                     onEditSubjectConfig(subj);
                                   }}
-                                  className="p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer"
-                                  title="Ubah bobot & konfigurasi soal"
+                                  className="px-2.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                                  title="Ubah jumlah soal PG/Isian/Uraian & bobot"
                                 >
                                   <Settings2 className="w-3.5 h-3.5" />
+                                  <span>Soal &amp; Bobot</span>
                                 </button>
                                 <button
                                   type="button"
@@ -689,7 +672,7 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
                                   }}
                                   className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                                     confirmDeleteId === subj.subjectId
-                                      ? 'bg-rose-600 border-rose-600 text-white text-[11px] font-bold px-2.5'
+                                      ? 'bg-rose-600 border-rose-600 text-white text-[11px] font-semibold px-2.5'
                                       : 'bg-white hover:bg-rose-50 border-slate-200 hover:border-rose-200 text-rose-600'
                                   }`}
                                   title="Hapus mapel"
@@ -704,6 +687,10 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
                             </div>
                           ))}
                         </div>
+                      </div>
+                    ) : (
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                        Tambahkan mata pelajaran terlebih dahulu untuk mengatur jumlah soal PG, Isian, Uraian, dan bobot nilainya.
                       </div>
                     )}
                   </div>

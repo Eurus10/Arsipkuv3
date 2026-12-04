@@ -77,6 +77,7 @@ export interface JadwalExportParams {
 export interface NilaiStudentRow {
   no?: number;
   nama: string;
+  harianScores?: (number | string)[];
   formatifScores?: (number | string)[];
   sumatifScores?: (number | string)[];
   sts?: number | string;
@@ -107,6 +108,7 @@ export interface NilaiExportParams {
   teacherName?: string;
   teacherRoleLabel?: string;
   numChapters?: number;
+  numHarian?: number;
   kktp?: number;
   students: NilaiStudentRow[];
 }
@@ -114,6 +116,7 @@ export interface NilaiExportParams {
 export interface RekapSemuaMapelSubjectSheet {
   subjectName: string;
   numChapters: number;
+  numHarian?: number;
   kktp: number;
   students: NilaiStudentRow[];
 }
@@ -418,7 +421,9 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
     ws[ref] = { v: val, t: typeof val === 'number' ? 'n' : 's', s: style || {} };
   };
 
-  const colFormatifStart = 2;
+  const numHarian = Math.max(0, params.numHarian ?? 0);
+  const colHarianStart = 2;
+  const colFormatifStart = colHarianStart + numHarian;
   const colSumatifStart = colFormatifStart + numChapters;
   const colSts = colSumatifStart;
   const colSas = colSts + 1;
@@ -442,6 +447,13 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
   setCell(6, 1, 'NAMA PESERTA DIDIK', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, 1, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
 
+  if (numHarian > 0) {
+    setCell(6, colHarianStart, 'NILAI HARIAN', { font: { sz: 9, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
+    for (let i = 0; i < numHarian; i++) {
+      setCell(7, colHarianStart + i, `H ${i + 1}`, { font: { sz: 8, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
+    }
+  }
+
   setCell(6, colFormatifStart, 'NILAI FORMATIF', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   for (let i = 0; i < numChapters; i++) {
     setCell(7, colFormatifStart + i, `BAB ${i + 1}`, { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
@@ -458,6 +470,9 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
     { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
     { s: { r: 6, c: 0 }, e: { r: 7, c: 0 } },
     { s: { r: 6, c: 1 }, e: { r: 7, c: 1 } },
+    ...(numHarian > 0
+      ? [{ s: { r: 6, c: colHarianStart }, e: { r: 6, c: colHarianStart + numHarian - 1 } }]
+      : []),
     { s: { r: 6, c: colFormatifStart }, e: { r: 6, c: colFormatifStart + numChapters - 1 } },
     { s: { r: 6, c: colSumatifStart }, e: { r: 6, c: colSas } },
     { s: { r: 6, c: colRataRata }, e: { r: 7, c: colRataRata } },
@@ -474,6 +489,11 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
     const rowIdx = startRow + idx;
     setCell(rowIdx, 0, s.no || idx + 1, { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
     setCell(rowIdx, 1, s.nama, { font: { sz: 9 }, alignment: { horizontal: 'left' }, border: BORDER_THIN });
+
+    for (let i = 0; i < numHarian; i++) {
+      const val = s.harianScores?.[i] ?? '';
+      setCell(rowIdx, colHarianStart + i, val ?? '', { font: { sz: 9 }, alignment: { horizontal: 'center' }, border: BORDER_THIN });
+    }
 
     for (let i = 0; i < numChapters; i++) {
       const val = s.formatifScores?.[i] ?? (i === 0 ? s.bab1 : i === 1 ? s.bab2 : i === 2 ? s.bab3 : i === 3 ? s.bab4 : '');
@@ -521,6 +541,7 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
     { wch: 5 },
     { wch: Math.max(26, ...params.students.map((s) => (s.nama || '').length + 4)) },
   ];
+  for (let i = 0; i < numHarian; i++) cols.push({ wch: 7 });
   for (let i = 0; i < numChapters; i++) cols.push({ wch: 8 });
   cols.push({ wch: 8 }, { wch: 8 }, { wch: 14 });
   if (includeKktpCol) cols.push({ wch: 15 });
@@ -697,6 +718,7 @@ export const exportDaftarNilaiRekapSemuaMapelToExcel = (params: RekapSemuaMapelE
       teacherName: params.teacherName,
       teacherRoleLabel,
       numChapters: subj.numChapters,
+      numHarian: subj.numHarian,
       kktp: subj.kktp,
       students: subj.students,
     });

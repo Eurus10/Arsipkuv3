@@ -4,6 +4,7 @@ import type { TeacherUser } from '../../types';
 import { DEFAULT_CLASS_TEACHERS } from '../../types/raporSts';
 
 export interface StudentScoreData {
+  harian?: Record<number, number | ''>;
   formatif?: Record<number, number | ''>;
   sts?: number | '';
   sas?: number | '';
@@ -16,6 +17,7 @@ export interface DaftarNilaiDraft {
   classId: string;
   subjectName: string;
   numChapters: number;
+  numHarian?: number;
   kktp?: number;
   headmasterName: string;
   teacherName: string;
@@ -39,6 +41,7 @@ export interface SubjectProgressSummary {
   draftId: string;
   hasDraft: boolean;
   numChapters: number;
+  numHarian: number;
   kktp: number;
   totalStudents: number;
   filledStudents: number;
@@ -93,6 +96,14 @@ export type ImportTargetField =
   | 'ignore'
   | 'sts'
   | 'sas'
+  | 'harian_0'
+  | 'harian_1'
+  | 'harian_2'
+  | 'harian_3'
+  | 'harian_4'
+  | 'harian_5'
+  | 'harian_6'
+  | 'harian_7'
   | 'bab_0'
   | 'bab_1'
   | 'bab_2'
@@ -138,6 +149,7 @@ export interface ImportedExcelParseResult {
   columns: ImportedColumnDef[];
   rows: MatchedImportRow[];
   suggestedNumChapters: number;
+  suggestedNumHarian: number;
 }
 
 export const DEFAULT_DAFTAR_NILAI_SUBJECTS: string[] = [
@@ -199,10 +211,19 @@ export const sanitizeScoreInput = (val: string): number | '' => {
 
 export const calculateStudentAverageScore = (
   scoreData: StudentScoreData | undefined,
-  numChapters: number
+  numChapters: number,
+  numHarian = 0
 ): number | '' => {
   if (!scoreData) return '';
   const values: number[] = [];
+
+  for (let i = 0; i < numHarian; i++) {
+    const val = scoreData.harian?.[i];
+    if (val !== undefined && val !== '') {
+      const num = Number(val);
+      if (Number.isFinite(num)) values.push(num);
+    }
+  }
 
   for (let i = 0; i < numChapters; i++) {
     const val = scoreData.formatif?.[i];
@@ -228,12 +249,17 @@ export const calculateStudentAverageScore = (
 
 export const countStudentFilledFields = (
   scoreData: StudentScoreData | undefined,
-  numChapters: number
+  numChapters: number,
+  numHarian = 0
 ): { filled: number; total: number; isComplete: boolean } => {
-  const total = numChapters + 2;
+  const total = numHarian + numChapters + 2;
   if (!scoreData) return { filled: 0, total, isComplete: false };
 
   let filled = 0;
+  for (let i = 0; i < numHarian; i++) {
+    const val = scoreData.harian?.[i];
+    if (val !== undefined && val !== '') filled++;
+  }
   for (let i = 0; i < numChapters; i++) {
     const val = scoreData.formatif?.[i];
     if (val !== undefined && val !== '') filled++;
@@ -247,16 +273,17 @@ export const countStudentFilledFields = (
 export const countDraftStats = (
   scores: Record<string, StudentScoreData>,
   numChapters: number,
-  targetStudents?: Student[]
+  targetStudents?: Student[],
+  numHarian = 0
 ): { filledStudents: number; completeStudents: number; filledCells: number; totalCells: number } => {
   const keys = targetStudents ? targetStudents.map((s) => s.id) : Object.keys(scores);
   let filledStudents = 0;
   let completeStudents = 0;
   let filledCells = 0;
-  const totalCells = keys.length * (numChapters + 2);
+  const totalCells = keys.length * (numHarian + numChapters + 2);
 
   keys.forEach((id) => {
-    const st = countStudentFilledFields(scores[id], numChapters);
+    const st = countStudentFilledFields(scores[id], numChapters, numHarian);
     if (st.filled > 0) filledStudents++;
     if (st.isComplete) completeStudents++;
     filledCells += st.filled;
@@ -270,8 +297,11 @@ export const hasAnyScoreInMap = (scores: Record<string, StudentScoreData>): bool
     if (!sc) return false;
     if (sc.sts !== undefined && sc.sts !== '') return true;
     if (sc.sas !== undefined && sc.sas !== '') return true;
-    if (sc.formatif) {
-      return Object.values(sc.formatif).some((v) => v !== undefined && v !== '');
+    if (sc.harian && Object.values(sc.harian).some((v) => v !== undefined && v !== '')) {
+      return true;
+    }
+    if (sc.formatif && Object.values(sc.formatif).some((v) => v !== undefined && v !== '')) {
+      return true;
     }
     return false;
   });
@@ -484,12 +514,14 @@ export const buildClassMultiSubjectRecap = (params: {
   liveOverride?: {
     subjectName: string;
     numChapters: number;
+    numHarian?: number;
     scores: Record<string, StudentScoreData>;
   };
   externalDraftsMap?: Record<
     string,
     {
       numChapters: number;
+      numHarian?: number;
       scores: Record<string, StudentScoreData>;
       teacherName?: string;
     }
@@ -519,30 +551,35 @@ export const buildClassMultiSubjectRecap = (params: {
 
     let effectiveScores: Record<string, StudentScoreData> = {};
     let numChapters = 4;
+    let numHarian = 0;
     let sourceLabel: string | undefined;
 
     if (isLive && params.liveOverride) {
       effectiveScores = params.liveOverride.scores;
       numChapters = params.liveOverride.numChapters;
+      numHarian = params.liveOverride.numHarian ?? 0;
     } else if (draft && hasAnyScoreInMap(draft.scores || {})) {
       effectiveScores = draft.scores;
       numChapters = draft.numChapters || 4;
+      numHarian = draft.numHarian ?? 0;
     } else if (ext && hasAnyScoreInMap(ext.scores || {})) {
       effectiveScores = ext.scores;
       numChapters = ext.numChapters || 4;
+      numHarian = ext.numHarian ?? 0;
       sourceLabel = ext.teacherName ? `Sinkron: ${ext.teacherName}` : 'Sinkron Guru Mapel';
     } else if (draft) {
       effectiveScores = draft.scores || {};
       numChapters = draft.numChapters || 4;
+      numHarian = draft.numHarian ?? 0;
     }
 
-    const stats = countDraftStats(effectiveScores, numChapters, params.students);
+    const stats = countDraftStats(effectiveScores, numChapters, params.students, numHarian);
     const avgs: number[] = [];
     let passedCount = 0;
     let failedCount = 0;
 
     params.students.forEach((st) => {
-      const avg = calculateStudentAverageScore(effectiveScores[st.id], numChapters);
+      const avg = calculateStudentAverageScore(effectiveScores[st.id], numChapters, numHarian);
       if (avg !== '') {
         avgs.push(Number(avg));
         if (Number(avg) >= params.kktp) passedCount++;
@@ -558,6 +595,7 @@ export const buildClassMultiSubjectRecap = (params: {
       draftId,
       hasDraft: Boolean(draft || ext || (isLive && hasAnyScoreInMap(effectiveScores))),
       numChapters,
+      numHarian,
       kktp: params.kktp,
       totalStudents: params.students.length,
       filledStudents: stats.filledStudents,
@@ -586,8 +624,8 @@ export const buildClassMultiSubjectRecap = (params: {
 
     subjectSummaries.forEach((sum) => {
       const sc = sum.scores[st.id];
-      const fieldInfo = countStudentFilledFields(sc, sum.numChapters);
-      const avg = calculateStudentAverageScore(sc, sum.numChapters);
+      const fieldInfo = countStudentFilledFields(sc, sum.numChapters, sum.numHarian);
+      const avg = calculateStudentAverageScore(sc, sum.numChapters, sum.numHarian);
       const status = evaluatePassStatus(avg, params.kktp);
 
       subjectResults[sum.subjectName] = {
@@ -760,7 +798,8 @@ const parseCellNumericValue = (raw: unknown): ImportedRowCellValue => {
 const inferTargetFieldFromHeader = (
   headerLabel: string,
   parentLabel: string,
-  usedBabIndices: Set<number>
+  usedBabIndices: Set<number>,
+  usedHarianIndices: Set<number>
 ): ImportTargetField => {
   const cleanLabel = (headerLabel || '').trim().toUpperCase();
   const cleanParent = (parentLabel || '').trim().toUpperCase();
@@ -782,6 +821,25 @@ const inferTargetFieldFromHeader = (
     return 'sas';
   }
 
+  const harianMatch =
+    cleanLabel.match(/^(?:HARIAN|NH|H|TUGAS)\s*[-_.:#]?\s*(\d{1,2})$/i) ||
+    combined.match(/(?:NILAI\s*HARIAN|HARIAN)\s*[-_.:#]?\s*(\d{1,2})/i);
+  if (harianMatch) {
+    const idx = Number(harianMatch[1]) - 1;
+    if (idx >= 0 && idx <= 7) {
+      usedHarianIndices.add(idx);
+      return `harian_${idx}` as ImportTargetField;
+    }
+  }
+
+  if (/^\d{1,2}$/.test(cleanLabel) && /HARIAN/.test(cleanParent) && !/FORMATIF|BAB/.test(cleanParent)) {
+    const idx = Number(cleanLabel) - 1;
+    if (idx >= 0 && idx <= 7) {
+      usedHarianIndices.add(idx);
+      return `harian_${idx}` as ImportTargetField;
+    }
+  }
+
   const babMatch =
     cleanLabel.match(/(?:BAB|FORMATIF|UH|PH|TP|KD|TEMA|LM)\s*[-_.:#]?\s*(\d{1,2})/i) ||
     combined.match(/(?:BAB|FORMATIF|UH|PH|TP)\s*[-_.:#]?\s*(\d{1,2})/i);
@@ -794,11 +852,21 @@ const inferTargetFieldFromHeader = (
   }
 
   // Subheader only contains a number under FORMATIF / NILAI FORMATIF
-  if (/^\d{1,2}$/.test(cleanLabel) && /FORMATIF|HARIAN|BAB|TP/.test(cleanParent)) {
+  if (/^\d{1,2}$/.test(cleanLabel) && /FORMATIF|BAB|TP/.test(cleanParent)) {
     const idx = Number(cleanLabel) - 1;
     if (idx >= 0 && idx <= 7) {
       usedBabIndices.add(idx);
       return `bab_${idx}` as ImportTargetField;
+    }
+  }
+
+  // Fallback for generic "HARIAN" without index
+  if (/HARIAN/.test(combined) && !/FORMATIF|BAB/.test(combined)) {
+    for (let i = 0; i < 8; i++) {
+      if (!usedHarianIndices.has(i)) {
+        usedHarianIndices.add(i);
+        return `harian_${i}` as ImportTargetField;
+      }
     }
   }
 
@@ -819,12 +887,24 @@ export const getImportTargetFieldLabel = (field: ImportTargetField): string => {
   if (field === 'ignore') return 'Abaikan';
   if (field === 'sts') return 'STS (Sumatif Tengah)';
   if (field === 'sas') return 'SAS (Sumatif Akhir)';
+  if (field.startsWith('harian_')) {
+    const idx = Number(field.replace('harian_', ''));
+    return `Harian ${idx + 1}`;
+  }
   const idx = Number(field.replace('bab_', ''));
   return `BAB ${idx + 1}`;
 };
 
 export const getAllImportTargetOptions = (): { value: ImportTargetField; label: string }[] => [
   { value: 'ignore', label: 'Abaikan Kolom' },
+  { value: 'harian_0', label: 'Harian 1 (Nilai Harian)' },
+  { value: 'harian_1', label: 'Harian 2 (Nilai Harian)' },
+  { value: 'harian_2', label: 'Harian 3 (Nilai Harian)' },
+  { value: 'harian_3', label: 'Harian 4 (Nilai Harian)' },
+  { value: 'harian_4', label: 'Harian 5 (Nilai Harian)' },
+  { value: 'harian_5', label: 'Harian 6 (Nilai Harian)' },
+  { value: 'harian_6', label: 'Harian 7 (Nilai Harian)' },
+  { value: 'harian_7', label: 'Harian 8 (Nilai Harian)' },
   { value: 'bab_0', label: 'BAB 1 (Formatif)' },
   { value: 'bab_1', label: 'BAB 2 (Formatif)' },
   { value: 'bab_2', label: 'BAB 3 (Formatif)' },
@@ -1029,6 +1109,7 @@ export const parseDaftarNilaiExcelFile = async (
 
   // Build column definitions excluding NO and NAMA
   const usedBabIndices = new Set<number>();
+  const usedHarianIndices = new Set<number>();
   const rawCandidateCols: ImportedColumnDef[] = [];
 
   for (let c = 0; c < maxCols; c++) {
@@ -1051,7 +1132,12 @@ export const parseDaftarNilaiExcelFile = async (
 
     if (!effectiveLabel && !parentLabel && sampleValues.length === 0) continue;
 
-    const targetField = inferTargetFieldFromHeader(effectiveLabel || `Kolom ${c + 1}`, parentLabel, usedBabIndices);
+    const targetField = inferTargetFieldFromHeader(
+      effectiveLabel || `Kolom ${c + 1}`,
+      parentLabel,
+      usedBabIndices,
+      usedHarianIndices
+    );
     rawCandidateCols.push({
       colIndex: c,
       headerLabel: effectiveLabel || parentLabel || `Kolom ${c + 1}`,
@@ -1126,10 +1212,14 @@ export const parseDaftarNilaiExcelFile = async (
   const matchedRows = rematchImportRowsWithStudents(rawRowsForMatching, targetStudents);
 
   let highestBabIdx = 3; // Default minimum 4 chapters
+  let highestHarianIdx = -1;
   rawCandidateCols.forEach((col) => {
     if (col.targetField.startsWith('bab_')) {
       const idx = Number(col.targetField.replace('bab_', ''));
       if (idx > highestBabIdx) highestBabIdx = idx;
+    } else if (col.targetField.startsWith('harian_')) {
+      const idx = Number(col.targetField.replace('harian_', ''));
+      if (idx > highestHarianIdx) highestHarianIdx = idx;
     }
   });
 
@@ -1143,5 +1233,6 @@ export const parseDaftarNilaiExcelFile = async (
     columns: rawCandidateCols,
     rows: matchedRows,
     suggestedNumChapters: Math.min(8, Math.max(2, highestBabIdx + 1)),
+    suggestedNumHarian: highestHarianIdx >= 0 ? Math.min(8, highestHarianIdx + 1) : 0,
   };
 };
