@@ -775,7 +775,7 @@ export const AdminTeacherManagerModal: React.FC<
       deviceName.includes('ios')
     ) {
       return (
-        <Smartphone className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
+        <Smartphone className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
       );
     }
 
@@ -789,12 +789,12 @@ export const AdminTeacherManagerModal: React.FC<
       )
     ) {
       return (
-        <Tablet className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
+        <Tablet className="w-3.5 h-3.5 text-indigo-600 flex-shrink-0" />
       );
     }
 
     return (
-      <Laptop className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+      <Laptop className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
     );
   };
 
@@ -859,37 +859,37 @@ export const AdminTeacherManagerModal: React.FC<
   // =====================================================
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-[#181B26] border border-[#272D3E] rounded-3xl p-5 sm:p-7 shadow-2xl my-8 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm animate-fade-in overflow-y-auto text-slate-900">
+      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xl my-6 flex flex-col max-h-[90vh]">
 
         {/* =================================================
             HEADER
         ================================================= */}
 
-        <div className="relative flex flex-col sm:flex-row sm:items-start gap-4 pb-5 border-b border-[#242A3C] mb-5 pr-0 sm:pr-12">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/10">
-            <Users className="w-6 h-6" />
+        <div className="relative flex flex-col sm:flex-row sm:items-start gap-3.5 pb-4 border-b border-slate-200 mb-4 pr-10">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center flex-shrink-0">
+            <Users className="w-5 h-5" />
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider max-w-full">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase tracking-wider max-w-full">
                 <ShieldCheck className="w-3 h-3 flex-shrink-0" />
                 <span className="truncate">Whitelist Guru SDIT AL FIKRI</span>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[10px] font-semibold">
-                <Radio className="w-2.5 h-2.5 text-cyan-400 animate-pulse flex-shrink-0" />
-                <span>Realtime Sync</span>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-[10px] font-semibold">
+                <Radio className="w-3 h-3 text-cyan-600 flex-shrink-0" />
+                <span>Sinkronisasi Langsung</span>
               </div>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-white font-heading leading-tight break-words">
-              Kelola Akses & Monitoring Perangkat Guru
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-tight break-words">
+              Kelola Akses &amp; Monitoring Perangkat Guru
             </h2>
 
-            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl leading-5">
-              Kelola identitas login guru, alias, status akses, perangkat aktif, dan kuota sesi dalam satu panel.
+            <p className="text-xs text-slate-500 mt-0.5 max-w-3xl leading-5">
+              Kelola identitas login guru, alias panggilan, status akses, perangkat aktif, dan kuota sesi dalam satu panel.
             </p>
           </div>
 
@@ -897,7 +897,7 @@ export const AdminTeacherManagerModal: React.FC<
             type="button"
             onClick={onClose}
             aria-label="Tutup panel whitelist guru"
-            className="absolute top-0 right-0 w-9 h-9 rounded-full bg-[#1F2332] hover:bg-[#2A3044] text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-0 right-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -910,135 +910,103 @@ export const AdminTeacherManagerModal: React.FC<
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
 
           {/* TOTAL GURU */}
-
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus('all')
-            }
-            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+            onClick={() => setFilterStatus('all')}
+            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
               filterStatus === 'all'
-                ? 'bg-[#181D2E] border-indigo-500/50 shadow-md shadow-indigo-500/10 ring-1 ring-indigo-500/30'
-                : 'bg-[#12141D] border-[#242A3D] hover:border-[#353D54]'
+                ? 'bg-indigo-50/70 border-indigo-400 ring-1 ring-indigo-300 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200 hover:border-slate-300 hover:bg-white'
             }`}
           >
             <div className="flex items-center gap-3">
-
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0">
                 <Users className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
                   Total Guru
                 </p>
-
-                <p className="text-base font-extrabold text-white">
+                <p className="text-base font-bold text-slate-900">
                   {teachers.length}
                 </p>
               </div>
-
             </div>
           </button>
 
           {/* ONLINE */}
-
           <button
             type="button"
             onClick={() =>
-              setFilterStatus(
-                filterStatus === 'online'
-                  ? 'all'
-                  : 'online'
-              )
+              setFilterStatus(filterStatus === 'online' ? 'all' : 'online')
             }
-            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
               filterStatus === 'online'
-                ? 'bg-[#142323] border-emerald-500/50 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-500/30'
-                : 'bg-[#12141D] border-[#242A3D] hover:border-[#353D54]'
+                ? 'bg-emerald-50/70 border-emerald-400 ring-1 ring-emerald-300 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200 hover:border-slate-300 hover:bg-white'
             }`}
           >
             <div className="flex items-center gap-3">
-
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
                 <UserCheck className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
                   Guru Aktif (Online)
                 </p>
-
-                <p className="text-base font-extrabold text-emerald-400">
+                <p className="text-base font-bold text-emerald-700">
                   {counts.online}
                 </p>
               </div>
-
             </div>
           </button>
 
           {/* SESI TERHUBUNG */}
-
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus('all')
-            }
-            className="p-3 rounded-2xl border text-left transition-all cursor-pointer bg-[#12141D] border-[#242A3D] hover:border-[#353D54]"
+            onClick={() => setFilterStatus('all')}
+            className="p-3 rounded-xl border text-left transition-all cursor-pointer bg-slate-50/80 border-slate-200 hover:border-slate-300 hover:bg-white"
             title="Menampilkan semua guru yang memiliki sesi aktif"
           >
             <div className="flex items-center gap-3">
-
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center flex-shrink-0">
                 <Laptop className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
                   Sesi Terhubung
                 </p>
-
-                <p className="text-base font-extrabold text-cyan-300">
+                <p className="text-base font-bold text-cyan-700">
                   {totalActiveSessions} Perangkat
                 </p>
               </div>
-
             </div>
           </button>
 
           {/* BLOCKED */}
-
           <button
             type="button"
             onClick={() =>
-              setFilterStatus(
-                filterStatus === 'blocked'
-                  ? 'all'
-                  : 'blocked'
-              )
+              setFilterStatus(filterStatus === 'blocked' ? 'all' : 'blocked')
             }
-            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
               filterStatus === 'blocked'
-                ? 'bg-[#261318] border-rose-500/50 shadow-md shadow-rose-500/10 ring-1 ring-rose-500/30'
-                : 'bg-[#12141D] border-[#242A3D] hover:border-[#353D54]'
+                ? 'bg-rose-50/70 border-rose-400 ring-1 ring-rose-300 shadow-sm'
+                : 'bg-slate-50/80 border-slate-200 hover:border-slate-300 hover:bg-white'
             }`}
           >
             <div className="flex items-center gap-3">
-
-              <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
                 <UserX className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
                   Diblokir
                 </p>
-
-                <p className="text-base font-extrabold text-rose-400">
+                <p className="text-base font-bold text-rose-700">
                   {counts.blocked}
                 </p>
               </div>
-
             </div>
           </button>
 
@@ -1049,16 +1017,13 @@ export const AdminTeacherManagerModal: React.FC<
         ================================================= */}
 
         {error && (
-          <div className="p-3 mb-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <div className="p-3 mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
             <span>{error}</span>
-
             <button
               type="button"
-              onClick={() =>
-                setError('')
-              }
-              className="ml-auto text-rose-300 hover:text-white"
+              onClick={() => setError('')}
+              className="ml-auto text-rose-500 hover:text-rose-800 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1066,19 +1031,13 @@ export const AdminTeacherManagerModal: React.FC<
         )}
 
         {successMessage && (
-          <div className="p-3 mb-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-
-            <span>
-              {successMessage}
-            </span>
-
+          <div className="p-3 mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <span>{successMessage}</span>
             <button
               type="button"
-              onClick={() =>
-                setSuccessMessage('')
-              }
-              className="ml-auto text-emerald-300 hover:text-white"
+              onClick={() => setSuccessMessage('')}
+              className="ml-auto text-emerald-600 hover:text-emerald-900 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1089,20 +1048,20 @@ export const AdminTeacherManagerModal: React.FC<
             UNREGISTERED TEACHERS DETECTED ALERT BANNER
         ================================================= */}
         {pendingUnregistered.length > 0 && (
-          <div className="mb-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-slate-200 space-y-3 shadow-lg animate-fade-in">
+          <div className="mb-4 p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-slate-800 space-y-3 animate-fade-in">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
-                  <AlertCircle className="w-4 h-4 text-amber-400" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+                  <AlertCircle className="w-4 h-4 text-amber-600" />
                 </div>
                 <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                     <span>Terdeteksi Sesi Guru Belum Terdaftar di Whitelist</span>
-                    <span className="px-2 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
                       {pendingUnregistered.length} Guru
                     </span>
                   </h4>
-                  <p className="text-[11px] text-amber-200/80">
+                  <p className="text-[11px] text-amber-800">
                     Guru berikut terdeteksi aktif di aplikasi namun namanya belum ada di whitelist. Daftarkan agar sesi perangkatnya tercatat.
                   </p>
                 </div>
@@ -1113,17 +1072,17 @@ export const AdminTeacherManagerModal: React.FC<
               {pendingUnregistered.map((signal) => (
                 <div
                   key={signal.id}
-                  className="bg-[#12141D] border border-amber-500/25 rounded-xl p-3 flex flex-col justify-between gap-2.5"
+                  className="bg-white border border-amber-200 rounded-xl p-3 flex flex-col justify-between gap-2.5 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white">{signal.name}</span>
-                        <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[10px] font-medium border border-amber-500/30">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-bold text-slate-900">{signal.name}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold border border-amber-200">
                           {signal.roleTitle || 'Guru SDIT'}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
+                      <p className="text-[10px] text-slate-500 mt-0.5">
                         Perangkat: {signal.deviceInfo || 'Browser Mobile/Desktop'}
                       </p>
                     </div>
@@ -1131,22 +1090,22 @@ export const AdminTeacherManagerModal: React.FC<
                     <button
                       type="button"
                       onClick={() => handleDismissSignal(signal.id)}
-                      className="text-slate-500 hover:text-slate-300 p-1 rounded-lg"
+                      className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
                       title="Sembunyikan pemberitahuan"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-1 border-t border-white/5">
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
                     <button
                       type="button"
                       disabled={isProcessingUnregistered === signal.id}
                       onClick={() => handleQuickRegisterUnregistered(signal)}
-                      className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>{isProcessingUnregistered === signal.id ? 'Mendaftarkan...' : '+ Daftarkan ke Whitelist'}</span>
+                      <span>{isProcessingUnregistered === signal.id ? 'Mendaftarkan...' : 'Daftarkan ke Whitelist'}</span>
                     </button>
 
                     <button
@@ -1156,7 +1115,7 @@ export const AdminTeacherManagerModal: React.FC<
                         setAliasTargetSignal(signal);
                         setSelectedTeacherForAlias(teachers[0]?.id || '');
                       }}
-                      className="py-1.5 px-2.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                      className="py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer"
                       title="Jadikan nama ini sebagai alias dari guru yang sudah terdaftar"
                     >
                       <span>+ Alias</span>
@@ -1168,15 +1127,15 @@ export const AdminTeacherManagerModal: React.FC<
 
             {/* Modal Link Alias */}
             {aliasTargetSignal && (
-              <div className="p-3 bg-[#0d1017] border border-indigo-500/40 rounded-xl space-y-2 mt-2">
+              <div className="p-3 bg-white border border-indigo-200 rounded-xl space-y-2 mt-2 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-indigo-300">
-                    Jadikan "{aliasTargetSignal.name}" sebagai alias untuk guru:
+                  <span className="text-xs font-bold text-indigo-700">
+                    Jadikan &quot;{aliasTargetSignal.name}&quot; sebagai alias untuk guru:
                   </span>
                   <button
                     type="button"
                     onClick={() => setAliasTargetSignal(null)}
-                    className="text-slate-400 hover:text-white"
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1185,7 +1144,7 @@ export const AdminTeacherManagerModal: React.FC<
                   <select
                     value={selectedTeacherForAlias}
                     onChange={(e) => setSelectedTeacherForAlias(e.target.value)}
-                    className="flex-1 bg-[#181B26] border border-[#272D3E] text-white text-xs rounded-lg p-2 focus:outline-none focus:border-indigo-500"
+                    className="flex-1 bg-white border border-slate-300 text-slate-900 text-xs rounded-lg p-2 focus:outline-none focus:border-indigo-500"
                   >
                     {teachers.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -1197,7 +1156,7 @@ export const AdminTeacherManagerModal: React.FC<
                     type="button"
                     onClick={handleLinkAliasToTeacher}
                     disabled={!selectedTeacherForAlias || isProcessingUnregistered === aliasTargetSignal.id}
-                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg shadow transition-all cursor-pointer disabled:opacity-50"
+                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-50"
                   >
                     Simpan Alias
                   </button>
@@ -1212,40 +1171,29 @@ export const AdminTeacherManagerModal: React.FC<
         ================================================= */}
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-3">
-
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-
             <input
               type="text"
               value={search}
-              onChange={(e) =>
-                setSearch(e.target.value)
-              }
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama, alias, ID guru, jabatan, atau catatan..."
-              className="w-full bg-[#12141D] border border-[#2B3144] focus:border-emerald-400 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none transition-all"
+              className="w-full bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all"
             />
           </div>
 
           <div className="flex items-center gap-2">
-
             <button
               type="button"
               onClick={() => {
                 setIsAdding(!isAdding);
                 setEditingTeacher(null);
               }}
-              className="px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs rounded-2xl flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer whitespace-nowrap"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" />
-
-              <span>
-                {isAdding
-                  ? 'Tutup Form'
-                  : 'Tambah Guru Baru'}
-              </span>
+              <Plus className="w-4 h-4" />
+              <span>{isAdding ? 'Tutup Form' : 'Tambah Guru Baru'}</span>
             </button>
-
           </div>
         </div>
 
@@ -1254,36 +1202,27 @@ export const AdminTeacherManagerModal: React.FC<
         ================================================= */}
 
         <div className="flex flex-wrap items-center gap-2 min-h-10 py-1 mb-4">
-
-          <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 mr-1 flex-shrink-0">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
-            <span className="hidden sm:inline">
-              Filter:
-            </span>
+          <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-1 flex-shrink-0">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <span className="hidden sm:inline">Filter:</span>
           </div>
 
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus('all')
-            }
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            onClick={() => setFilterStatus('all')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               filterStatus === 'all'
-                ? 'bg-slate-200 text-slate-950 shadow-sm'
-                : 'bg-[#12141D] text-slate-400 hover:text-white border border-[#242A3D]'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-
-            <span>
-              Semua
-            </span>
-
+            <span>Semua</span>
             <span
-              className={`px-1.5 py-0.2 text-[10px] rounded-full font-black ${
+              className={`px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
                 filterStatus === 'all'
-                  ? 'bg-slate-950/15 text-slate-950'
-                  : 'bg-[#1F2332] text-slate-300'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-200 text-slate-700'
               }`}
             >
               {counts.all}
@@ -1292,26 +1231,20 @@ export const AdminTeacherManagerModal: React.FC<
 
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus('online')
-            }
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            onClick={() => setFilterStatus('online')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               filterStatus === 'online'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                : 'bg-[#12141D] text-emerald-400 hover:text-emerald-300 border border-[#242A3D]'
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'bg-slate-50 text-emerald-700 hover:bg-emerald-50 border border-slate-200'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-
-            <span>
-              Sesi Aktif (Online)
-            </span>
-
+            <span className={`w-2 h-2 rounded-full ${filterStatus === 'online' ? 'bg-white' : 'bg-emerald-500'}`} />
+            <span>Sesi Aktif (Online)</span>
             <span
-              className={`px-1.5 py-0.2 text-[10px] rounded-full font-black ${
+              className={`px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
                 filterStatus === 'online'
-                  ? 'bg-slate-950/15 text-slate-950'
-                  : 'bg-emerald-500/20 text-emerald-300'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-emerald-100 text-emerald-700'
               }`}
             >
               {counts.online}
@@ -1320,26 +1253,20 @@ export const AdminTeacherManagerModal: React.FC<
 
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus('offline')
-            }
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            onClick={() => setFilterStatus('offline')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               filterStatus === 'offline'
-                ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/20'
-                : 'bg-[#12141D] text-indigo-400 hover:text-indigo-300 border border-[#242A3D]'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-50 text-indigo-700 hover:bg-indigo-50 border border-slate-200'
             }`}
           >
             <UserCheck className="w-3.5 h-3.5" />
-
-            <span>
-              Pernah Login (Offline)
-            </span>
-
+            <span>Pernah Login (Offline)</span>
             <span
-              className={`px-1.5 py-0.2 text-[10px] rounded-full font-black ${
+              className={`px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
                 filterStatus === 'offline'
                   ? 'bg-white/20 text-white'
-                  : 'bg-indigo-500/20 text-indigo-300'
+                  : 'bg-indigo-100 text-indigo-700'
               }`}
             >
               {counts.offline}
@@ -1348,30 +1275,20 @@ export const AdminTeacherManagerModal: React.FC<
 
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus(
-                'never_logged_in'
-              )
-            }
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              filterStatus ===
-              'never_logged_in'
-                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                : 'bg-[#12141D] text-amber-400 hover:text-amber-300 border border-[#242A3D]'
+            onClick={() => setFilterStatus('never_logged_in')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              filterStatus === 'never_logged_in'
+                ? 'bg-amber-500 text-white shadow-sm'
+                : 'bg-slate-50 text-amber-700 hover:bg-amber-50 border border-slate-200'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-
-            <span>
-              Belum Pernah Login
-            </span>
-
+            <span>Belum Pernah Login</span>
             <span
-              className={`px-1.5 py-0.2 text-[10px] rounded-full font-black ${
-                filterStatus ===
-                'never_logged_in'
-                  ? 'bg-slate-950/15 text-slate-950'
-                  : 'bg-amber-500/20 text-amber-300'
+              className={`px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
+                filterStatus === 'never_logged_in'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-amber-100 text-amber-800'
               }`}
             >
               {counts.neverLoggedIn}
@@ -1380,32 +1297,25 @@ export const AdminTeacherManagerModal: React.FC<
 
           <button
             type="button"
-            onClick={() =>
-              setFilterStatus('blocked')
-            }
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            onClick={() => setFilterStatus('blocked')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               filterStatus === 'blocked'
-                ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20'
-                : 'bg-[#12141D] text-rose-400 hover:text-rose-300 border border-[#242A3D]'
+                ? 'bg-rose-600 text-white shadow-sm'
+                : 'bg-slate-50 text-rose-700 hover:bg-rose-50 border border-slate-200'
             }`}
           >
             <UserX className="w-3.5 h-3.5" />
-
-            <span>
-              Diblokir
-            </span>
-
+            <span>Diblokir</span>
             <span
-              className={`px-1.5 py-0.2 text-[10px] rounded-full font-black ${
+              className={`px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
                 filterStatus === 'blocked'
                   ? 'bg-white/20 text-white'
-                  : 'bg-rose-500/20 text-rose-300'
+                  : 'bg-rose-100 text-rose-700'
               }`}
             >
               {counts.blocked}
             </span>
           </button>
-
         </div>
 
         {/* =================================================
@@ -1415,134 +1325,93 @@ export const AdminTeacherManagerModal: React.FC<
         {isAdding && (
           <form
             onSubmit={handleAddTeacher}
-            className="p-4 sm:p-5 mb-5 rounded-2xl bg-[#12141D] border border-emerald-500/30 space-y-3 animate-fade-in"
+            className="p-4 sm:p-5 mb-5 rounded-2xl bg-emerald-50/40 border border-emerald-200 space-y-3 animate-fade-in"
           >
             <div className="flex items-center justify-between">
-
-              <h3 className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+              <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
                 Tambah Guru ke Whitelist
               </h3>
-
               <button
                 type="button"
-                onClick={() =>
-                  setIsAdding(false)
-                }
-                className="text-slate-400 hover:text-white text-xs"
+                onClick={() => setIsAdding(false)}
+                className="text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
-
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Nama Lengkap / Panggilan Guru *
                 </label>
-
                 <input
                   type="text"
                   value={name}
-                  onChange={(e) =>
-                    setName(e.target.value)
-                  }
+                  onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Bu Rini / Pak Megi / Rini"
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                  className="w-full bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Peran / Jabatan / Kelas
                 </label>
-
                 <input
                   type="text"
                   value={roleTitle}
-                  onChange={(e) =>
-                    setRoleTitle(
-                      e.target.value
-                    )
-                  }
+                  onChange={(e) => setRoleTitle(e.target.value)}
                   placeholder="Contoh: Guru Kelas 5 / Guru PAI"
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                  className="w-full bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Maksimal Kuota Perangkat
                 </label>
-
                 <select
                   value={maxDevices}
-                  onChange={(e) =>
-                    setMaxDevices(
-                      Number(
-                        e.target.value
-                      )
-                    )
-                  }
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  onChange={(e) => setMaxDevices(Number(e.target.value))}
+                  className="w-full bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none"
                 >
-                  <option value={1}>
-                    1 Perangkat (Hanya 1 HP atau 1 Laptop)
-                  </option>
-
-                  <option value={2}>
-                    2 Perangkat (Rekomendasi: 1 Laptop + 1 HP)
-                  </option>
-
-                  <option value={3}>
-                    3 Perangkat
-                  </option>
-
-                  <option value={5}>
-                    5 Perangkat (Fleksibel)
-                  </option>
+                  <option value={1}>1 Perangkat (Hanya 1 HP atau 1 Laptop)</option>
+                  <option value={2}>2 Perangkat (Rekomendasi: 1 Laptop + 1 HP)</option>
+                  <option value={3}>3 Perangkat</option>
+                  <option value={5}>5 Perangkat (Fleksibel)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Catatan / Keterangan (Opsional)
                 </label>
-
                 <input
                   type="text"
                   value={note}
-                  onChange={(e) =>
-                    setNote(e.target.value)
-                  }
+                  onChange={(e) => setNote(e.target.value)}
                   placeholder="Contoh: Koordinator Level 3"
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                  className="w-full bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
                 />
               </div>
-
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-
               <button
                 type="button"
-                onClick={() =>
-                  setIsAdding(false)
-                }
-                className="px-4 py-2 bg-[#1F2332] hover:bg-[#2A3044] text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                onClick={() => setIsAdding(false)}
+                className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
               >
                 Batal
               </button>
-
               <button
                 type="submit"
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
               >
                 Simpan Guru
               </button>
-
             </div>
           </form>
         )}
@@ -1554,140 +1423,104 @@ export const AdminTeacherManagerModal: React.FC<
         {editingTeacher && (
           <form
             onSubmit={handleSaveEdit}
-            className="p-4 sm:p-5 mb-5 rounded-2xl bg-[#12141D] border border-amber-500/30 space-y-3 animate-fade-in"
+            className="p-4 sm:p-5 mb-5 rounded-2xl bg-amber-50/40 border border-amber-200 space-y-3 animate-fade-in"
           >
             <div className="flex items-center justify-between">
-
-              <h3 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                Edit Data Guru:{' '}
-                {editingTeacher.name}
+              <h3 className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+                Edit Data Guru: {editingTeacher.name}
               </h3>
-
               <button
                 type="button"
-                onClick={() =>
-                  setEditingTeacher(null)
-                }
-                className="text-slate-400 hover:text-white text-xs"
+                onClick={() => setEditingTeacher(null)}
+                className="text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
-
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Nama Guru *
                 </label>
-
                 <input
                   type="text"
                   value={editName}
-                  onChange={(e) =>
-                    setEditName(
-                      e.target.value
-                    )
-                  }
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full bg-white border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Peran / Jabatan / Kelas
                 </label>
-
                 <input
                   type="text"
                   value={editRoleTitle}
-                  onChange={(e) =>
-                    setEditRoleTitle(
-                      e.target.value
-                    )
-                  }
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  onChange={(e) => setEditRoleTitle(e.target.value)}
+                  className="w-full bg-white border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Maksimal Kuota Perangkat
                 </label>
-
                 <select
                   value={editMaxDevices}
-                  onChange={(e) =>
-                    setEditMaxDevices(
-                      Number(
-                        e.target.value
-                      )
-                    )
-                  }
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  onChange={(e) => setEditMaxDevices(Number(e.target.value))}
+                  className="w-full bg-white border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none"
                 >
-                  <option value={1}>
-                    1 Perangkat
-                  </option>
-
-                  <option value={2}>
-                    2 Perangkat
-                  </option>
-
-                  <option value={3}>
-                    3 Perangkat
-                  </option>
-
-                  <option value={5}>
-                    5 Perangkat
-                  </option>
+                  <option value={1}>1 Perangkat</option>
+                  <option value={2}>2 Perangkat</option>
+                  <option value={3}>3 Perangkat</option>
+                  <option value={5}>5 Perangkat</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Catatan / Keterangan
                 </label>
-
                 <input
                   type="text"
                   value={editNote}
-                  onChange={(e) =>
-                    setEditNote(
-                      e.target.value
-                    )
-                  }
-                  className="w-full bg-[#1A1E2B] border border-[#2B3144] focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  onChange={(e) => setEditNote(e.target.value)}
+                  className="w-full bg-white border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none"
                 />
               </div>
-
             </div>
 
-            <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] p-3.5 sm:p-4">
+            <div className="rounded-xl border border-cyan-200 bg-white p-3.5 sm:p-4">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-cyan-300 uppercase tracking-wider">Alias Login Guru</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[9px] font-bold text-cyan-300">LOGIN</span>
+                    <span className="text-xs font-bold text-cyan-800 uppercase tracking-wider">Alias Login Guru</span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[9px] font-bold text-cyan-700">LOGIN</span>
                   </div>
-                  <p className="text-[10px] leading-4 text-slate-500 mt-1">
+                  <p className="text-[11px] leading-4 text-slate-500 mt-1">
                     Alias hanya menjadi nama panggilan saat login. Semua alias tetap mengarah ke ID guru yang sama.
                   </p>
                 </div>
-                <div className="text-[10px] text-slate-500 shrink-0">ID: <span className="text-slate-300 font-mono">{editingTeacher.id}</span></div>
+                <div className="text-[10px] text-slate-500 shrink-0">
+                  ID: <span className="text-slate-700 font-mono">{editingTeacher.id}</span>
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-1.5 min-h-7 mb-3">
                 {editAliases.length > 0 ? (
                   editAliases.map((alias) => (
-                    <span key={alias} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1A2230] border border-cyan-500/20 text-[11px] text-cyan-200">
+                    <span
+                      key={alias}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-[11px] font-medium text-cyan-800"
+                    >
                       {alias}
                       <button
                         type="button"
                         onClick={() => removeEditAlias(alias)}
-                        className="text-slate-500 hover:text-rose-300 transition-colors cursor-pointer"
+                        className="text-cyan-500 hover:text-rose-600 transition-colors cursor-pointer"
                         aria-label={`Hapus alias ${alias}`}
                       >
                         <X className="w-3 h-3" />
@@ -1695,7 +1528,7 @@ export const AdminTeacherManagerModal: React.FC<
                     </span>
                   ))
                 ) : (
-                  <span className="text-[10px] text-slate-600 py-1">Belum ada alias login.</span>
+                  <span className="text-[11px] text-slate-400 py-1">Belum ada alias login.</span>
                 )}
               </div>
 
@@ -1711,12 +1544,12 @@ export const AdminTeacherManagerModal: React.FC<
                     }
                   }}
                   placeholder="Contoh: Mae / Bu Mae"
-                  className="flex-1 min-w-0 bg-[#1A1E2B] border border-[#2B3144] focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+                  className="flex-1 min-w-0 bg-white border border-slate-300 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={addEditAlias}
-                  className="px-4 py-2 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/25 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 inline mr-1" /> Tambah Alias
                 </button>
@@ -1724,24 +1557,19 @@ export const AdminTeacherManagerModal: React.FC<
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-
               <button
                 type="button"
-                onClick={() =>
-                  setEditingTeacher(null)
-                }
-                className="px-4 py-2 bg-[#1F2332] hover:bg-[#2A3044] text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                onClick={() => setEditingTeacher(null)}
+                className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
               >
                 Batal
               </button>
-
               <button
                 type="submit"
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
               >
                 Simpan Perubahan
               </button>
-
             </div>
           </form>
         )}
@@ -1751,544 +1579,346 @@ export const AdminTeacherManagerModal: React.FC<
         ================================================= */}
 
         {isLoading ? (
-
-          <div className="py-14 text-center text-slate-400 text-xs flex-1 flex flex-col items-center justify-center">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400" />
-
-            <span>
-              Menghubungkan ke basis data guru...
-            </span>
+          <div className="py-14 text-center text-slate-500 text-xs flex-1 flex flex-col items-center justify-center">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
+            <span>Menghubungkan ke basis data guru...</span>
           </div>
-
         ) : filteredTeachers.length === 0 ? (
-
-          <div className="py-12 text-center bg-[#12141D] rounded-2xl border border-[#262C3E] text-slate-400 text-xs flex-1 flex flex-col items-center justify-center p-6">
-
-            <Users className="w-8 h-8 mx-auto mb-2 text-slate-500" />
+          <div className="py-12 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 text-xs flex-1 flex flex-col items-center justify-center p-6">
+            <Users className="w-8 h-8 mx-auto mb-2 text-slate-400" />
 
             {search ? (
               <p>
-                Tidak ada data guru yang cocok
-                dengan kata kunci &quot;
-                {search}
-                &quot;.
+                Tidak ada data guru yang cocok dengan kata kunci &quot;{search}&quot;.
               </p>
             ) : filterStatus === 'online' ? (
-              <p>
-                Tidak ada guru dengan sesi
-                aktif / online saat ini.
-              </p>
+              <p>Tidak ada guru dengan sesi aktif / online saat ini.</p>
             ) : filterStatus === 'offline' ? (
-              <p>
-                Tidak ada guru yang sedang
-                offline.
-              </p>
-            ) : filterStatus ===
-              'never_logged_in' ? (
-              <p>
-                Semua guru dalam whitelist
-                sudah pernah login ke portal
-                minimal 1 kali.
-              </p>
-            ) : filterStatus ===
-              'blocked' ? (
-              <p>
-                Tidak ada akun guru yang
-                sedang diblokir.
-              </p>
+              <p>Tidak ada guru yang sedang offline.</p>
+            ) : filterStatus === 'never_logged_in' ? (
+              <p>Semua guru dalam whitelist sudah pernah login ke portal minimal 1 kali.</p>
+            ) : filterStatus === 'blocked' ? (
+              <p>Tidak ada akun guru yang sedang diblokir.</p>
             ) : (
-              <p>
-                Belum ada data guru di
-                whitelist.
-              </p>
+              <p>Belum ada data guru di whitelist.</p>
             )}
 
-            {(filterStatus !== 'all' ||
-              search) && (
+            {(filterStatus !== 'all' || search) && (
               <button
                 type="button"
                 onClick={() => {
-                  setFilterStatus(
-                    'all'
-                  );
+                  setFilterStatus('all');
                   setSearch('');
                 }}
-                className="mt-3 px-3.5 py-1.5 bg-[#1F2332] hover:bg-[#2A3044] text-slate-300 hover:text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                className="mt-3 px-3.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
               >
-                Reset Filter &
-                Pencarian
+                Reset Filter &amp; Pencarian
               </button>
             )}
-
           </div>
-
         ) : (
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 overflow-y-auto pr-1 flex-1 max-h-[500px]">
+            {filteredTeachers.map((t) => {
+              const activeCount = t.activeSessions?.length || 0;
+              const isExpanded = expandedTeacherId === t.id;
+              const isBlocked = t.status === 'blocked';
 
-            {filteredTeachers.map(
-              (t) => {
-                const activeCount =
-                  t.activeSessions
-                    ?.length || 0;
-
-                const isExpanded =
-                  expandedTeacherId ===
-                  t.id;
-
-                const isBlocked =
-                  t.status ===
-                  'blocked';
-
-                return (
-                  <div
-                    key={t.id}
-                    className={`relative flex flex-col justify-between p-4 rounded-2xl border transition-all duration-200 ${
-                      isBlocked
-                        ? 'bg-[#1a1215] border-rose-500/30'
-                        : activeCount > 0
-                        ? 'bg-[#131926] border-emerald-500/30 shadow-md shadow-emerald-500/5'
-                        : 'bg-[#12141D] border-[#24293A] hover:border-[#353D54]'
-                    }`}
-                  >
-
-                    {/* CARD HEADER */}
-
-                    <div>
-
-                      <div className="flex items-start justify-between gap-2.5 mb-2.5">
-
-                        <div className="flex items-center gap-3 min-w-0">
-
-                          <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-xs shadow-sm ${
-                              isBlocked
-                                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                                : activeCount > 0
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                : 'bg-[#1C202E] text-slate-300 border border-[#2E354A]'
-                            }`}
-                          >
-                            {(t.name ||
-                              '??')
-                              .slice(
-                                0,
-                                2
-                              )
-                              .toUpperCase()}
-                          </div>
-
-                          <div className="min-w-0">
-
-                            <div className="flex items-center gap-1.5 flex-wrap">
-
-                              <h4 className="text-sm font-bold text-white truncate max-w-[150px] sm:max-w-[180px]">
-                                {t.name}
-                              </h4>
-
-                              {isBlocked ? (
-
-                                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">
-                                  Diblokir
-                                </span>
-
-                              ) : activeCount > 0 ? (
-
-                                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1">
-
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-
-                                  Online
-
-                                </span>
-
-                              ) : (
-
-                                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#1C202E] text-slate-400 border border-[#2E354A]">
-                                  Offline
-                                </span>
-
-                              )}
-
-                            </div>
-
-                            <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                              {t.roleTitle ||
-                                'Guru SDIT AL FIKRI'}
-                            </p>
-
-                            <div className="text-[9px] text-slate-600 font-mono mt-0.5 truncate">
-                              ID: {t.id}
-                            </div>
-
-                          </div>
+              return (
+                <div
+                  key={t.id}
+                  className={`relative flex flex-col justify-between p-4 rounded-2xl border transition-all duration-200 ${
+                    isBlocked
+                      ? 'bg-rose-50/40 border-rose-200'
+                      : activeCount > 0
+                      ? 'bg-emerald-50/35 border-emerald-200 shadow-sm'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  {/* CARD HEADER */}
+                  <div>
+                    <div className="flex items-start justify-between gap-2.5 mb-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-xs ${
+                            isBlocked
+                              ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                              : activeCount > 0
+                              ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          {(t.name || '??').slice(0, 2).toUpperCase()}
                         </div>
 
-                        {/* ACTIONS */}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="text-sm font-bold text-slate-900 truncate max-w-[150px] sm:max-w-[180px]">
+                              {t.name}
+                            </h4>
 
-                        <div className="flex items-center gap-1 flex-shrink-0">
+                            {isBlocked ? (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-semibold">
+                                Diblokir
+                              </span>
+                            ) : activeCount > 0 ? (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                                Online
+                              </span>
+                            ) : (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-medium">
+                                Offline
+                              </span>
+                            )}
+                          </div>
 
-                          {onPreviewTeacher && !isBlocked && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onPreviewTeacher(t);
-                                onClose();
-                              }}
-                              title="Preview e-Rapor sebagai guru ini"
-                              className="p-1.5 bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 hover:text-violet-200 rounded-lg border border-violet-500/20 transition-colors cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                          )}
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                            {t.roleTitle || 'Guru SDIT AL FIKRI'}
+                          </p>
 
+                          <div className="text-[9.5px] text-slate-400 font-mono mt-0.5 truncate">
+                            ID: {t.id}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* ACTIONS */}
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        {onPreviewTeacher && !isBlocked && (
                           <button
                             type="button"
                             onClick={() => {
-                              setEditingTeacher(
-                                t
-                              );
-
-                              setEditName(
-                                t.name
-                              );
-
-                              setEditRoleTitle(
-                                t.roleTitle ||
-                                  ''
-                              );
-
-                              setEditMaxDevices(
-                                t.maxDevices ||
-                                  2
-                              );
-
-                              setEditNote(
-                                t.note ||
-                                  ''
-                              );
-
-                              setEditAliases(
-                                Array.isArray(t.loginAliases)
-                                  ? [...t.loginAliases]
-                                  : []
-                              );
-
-                              setNewAlias('');
-
-                              setIsAdding(
-                                false
-                              );
+                              onPreviewTeacher(t);
+                              onClose();
                             }}
-                            title="Edit guru"
-                            className="p-1.5 bg-[#1C202E] hover:bg-amber-500/20 text-slate-400 hover:text-amber-400 rounded-lg border border-[#2E354A] transition-colors cursor-pointer"
+                            title="Preview e-Rapor sebagai guru ini"
+                            className="p-1.5 bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-lg border border-violet-200 transition-colors cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTeacher(t);
+                            setEditName(t.name);
+                            setEditRoleTitle(t.roleTitle || '');
+                            setEditMaxDevices(t.maxDevices || 2);
+                            setEditNote(t.note || '');
+                            setEditAliases(
+                              Array.isArray(t.loginAliases) ? [...t.loginAliases] : []
+                            );
+                            setNewAlias('');
+                            setIsAdding(false);
+                          }}
+                          title="Edit guru"
+                          className="p-1.5 bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-700 rounded-lg border border-slate-200 hover:border-amber-200 transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(t)}
+                          title={isBlocked ? 'Buka Blokir' : 'Blokir Akses'}
+                          className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                            isBlocked
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-200'
+                          }`}
+                        >
+                          {isBlocked ? (
+                            <Unlock className="w-3.5 h-3.5" />
+                          ) : (
+                            <Lock className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTeacher(t)}
+                          disabled={processingTeacherId === t.id}
+                          title="Hapus guru"
+                          className="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 rounded-lg border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {processingTeacherId === t.id ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* METADATA */}
+                    <div className="flex items-center gap-2 flex-wrap text-[11px] mb-2 text-slate-600">
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                        <Laptop className="w-3 h-3 text-cyan-600" />
+                        <span>
+                          Perangkat:{' '}
+                          <strong
+                            className={
+                              activeCount >= t.maxDevices
+                                ? 'text-amber-700'
+                                : 'text-slate-900'
+                            }
+                          >
+                            {activeCount}/{t.maxDevices}
+                          </strong>
+                        </span>
+                      </div>
+
+                      {t.lastLoginAt ? (
+                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                          <Clock className="w-3 h-3 text-slate-500" />
+                          <span>
+                            {new Date(t.lastLoginAt).toLocaleDateString('id-ID')}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-500">
+                          Belum pernah login
+                        </div>
+                      )}
+
+                      {t.note && (
+                        <span className="text-[10.5px] text-slate-500 italic truncate max-w-[160px]">
+                          • {t.note}
+                        </span>
+                      )}
+                    </div>
+
+                    {(t.loginAliases?.length || 0) > 0 && (
+                      <div className="flex items-start gap-1.5 text-[10px] mb-2">
+                        <span className="text-slate-500 shrink-0 pt-0.5">Alias:</span>
+                        <div className="flex flex-wrap gap-1">
+                          {t.loginAliases?.slice(0, 4).map((alias) => (
+                            <span
+                              key={alias}
+                              className="px-1.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 font-medium"
+                            >
+                              {alias}
+                            </span>
+                          ))}
+                          {(t.loginAliases?.length || 0) > 4 && (
+                            <span className="px-1.5 py-0.5 text-slate-500">
+                              +{(t.loginAliases?.length || 0) - 4}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* SESSION AREA */}
+                  <div className="mt-2 pt-2.5 border-t border-slate-200/80">
+                    {activeCount > 0 ? (
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">
+                            {activeCount} Perangkat Terhubung
+                          </span>
 
                           <button
                             type="button"
                             onClick={() =>
-                              handleToggleStatus(
-                                t
-                              )
+                              setExpandedTeacherId(isExpanded ? null : t.id)
                             }
-                            title={
-                              isBlocked
-                                ? 'Buka Blokir'
-                                : 'Blokir Akses'
-                            }
-                            className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
-                              isBlocked
-                                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/30'
-                                : 'bg-[#1C202E] hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border-[#2E354A]'
-                            }`}
+                            className="text-[10.5px] font-semibold text-cyan-700 hover:text-cyan-900 underline cursor-pointer"
                           >
-                            {isBlocked ? (
-                              <Unlock className="w-3.5 h-3.5" />
-                            ) : (
-                              <Lock className="w-3.5 h-3.5" />
-                            )}
+                            {isExpanded ? 'Tutup Detail' : 'Kelola Sesi'}
                           </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTeacher(t)}
-                            disabled={processingTeacherId === t.id}
-                            title="Hapus guru"
-                            className="p-1.5 bg-[#1C202E] hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-lg border border-[#2E354A] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {processingTeacherId === t.id ? (
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-
                         </div>
 
-                      </div>
-
-                      {/* METADATA */}
-
-                      <div className="flex items-center gap-2 flex-wrap text-[11px] mb-2 text-slate-400">
-
-                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#181C28] border border-[#262E42]">
-
-                          <Laptop className="w-3 h-3 text-cyan-400" />
-
-                          <span>
-                            Perangkat:{' '}
-                            <strong
-                              className={
-                                activeCount >=
-                                t.maxDevices
-                                  ? 'text-amber-400'
-                                  : 'text-slate-200'
-                              }
-                            >
-                              {activeCount}/
-                              {t.maxDevices}
-                            </strong>
-                          </span>
-
-                        </div>
-
-                        {t.lastLoginAt ? (
-
-                          <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#181C28] border border-[#262E42]">
-
-                            <Clock className="w-3 h-3 text-slate-400" />
-
-                            <span>
-                              {new Date(
-                                t.lastLoginAt
-                              ).toLocaleDateString(
-                                'id-ID'
-                              )}
-                            </span>
-
-                          </div>
-
-                        ) : (
-
-                          <div className="px-2 py-0.5 rounded-lg bg-[#181C28] border border-[#262E42] text-slate-500">
-                            Belum pernah login
-                          </div>
-
-                        )}
-
-                        {t.note && (
-                          <span className="text-[10px] text-slate-400 italic truncate max-w-[150px]">
-                            • {t.note}
-                          </span>
-                        )}
-
-                      </div>
-
-                      {(t.loginAliases?.length || 0) > 0 && (
-                        <div className="flex items-start gap-1.5 text-[10px] mb-2">
-                          <span className="text-slate-500 shrink-0 pt-0.5">Alias:</span>
-                          <div className="flex flex-wrap gap-1">
-                            {t.loginAliases?.slice(0, 4).map((alias) => (
-                              <span key={alias} className="px-1.5 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/15 text-cyan-300">
-                                {alias}
-                              </span>
+                        {!isExpanded && (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {t.activeSessions?.map((s, idx) => (
+                              <div
+                                key={s.deviceId || `${t.id}-device-${idx}`}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] text-slate-700"
+                                title={`${s.deviceName || 'Perangkat'} (${s.browser || 'Browser'})`}
+                              >
+                                {getDeviceIcon(s)}
+                                <span className="truncate max-w-[130px]">
+                                  {s.deviceName || getDeviceLabel(s)}
+                                </span>
+                              </div>
                             ))}
-                            {(t.loginAliases?.length || 0) > 4 && (
-                              <span className="px-1.5 py-0.5 text-slate-500">+{(t.loginAliases?.length || 0) - 4}</span>
-                            )}
                           </div>
-                        </div>
-                      )}
+                        )}
 
-                    </div>
+                        {isExpanded && (
+                          <div className="space-y-1.5 mt-2 animate-fade-in">
+                            {t.activeSessions?.map((s, idx) => (
+                              <div
+                                key={s.deviceId || `${t.id}-expanded-${idx}`}
+                                className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 text-[11px]"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
+                                    {getDeviceIcon(s)}
+                                  </div>
 
-                    {/* SESSION AREA */}
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-slate-800 truncate">
+                                      {s.deviceName || getDeviceLabel(s)}
+                                    </p>
+                                    <p className="text-[10px] text-slate-500 truncate">
+                                      {s.browser || 'Browser'} •{' '}
+                                      {s.lastActiveAt
+                                        ? new Date(s.lastActiveAt).toLocaleTimeString('id-ID', {
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                          })
+                                        : '--:--'}
+                                    </p>
+                                  </div>
+                                </div>
 
-                    <div className="mt-2 pt-2 border-t border-[#212638]">
-
-                      {activeCount > 0 ? (
-
-                        <div>
-
-                          <div className="flex items-center justify-between mb-1.5">
-
-                            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide">
-                              {activeCount}{' '}
-                              Perangkat Terhubung
-                            </span>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedTeacherId(
-                                  isExpanded
-                                    ? null
-                                    : t.id
-                                )
-                              }
-                              className="text-[10px] font-semibold text-cyan-400 hover:text-cyan-300 underline cursor-pointer"
-                            >
-                              {isExpanded
-                                ? 'Tutup Detail'
-                                : 'Kelola Sesi'}
-                            </button>
-
+                                <button
+                                  type="button"
+                                  onClick={() => handleKickDevice(t.id, s.deviceId)}
+                                  disabled={
+                                    processingTeacherId === t.id &&
+                                    processingDeviceId === s.deviceId
+                                  }
+                                  className="px-2 py-1 text-[10px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition-colors cursor-pointer flex-shrink-0 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {processingTeacherId === t.id &&
+                                  processingDeviceId === s.deviceId ? (
+                                    <RefreshCw className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    'Cabut'
+                                  )}
+                                </button>
+                              </div>
+                            ))}
                           </div>
-
-                          {!isExpanded && (
-                            <div className="flex items-center gap-1.5 flex-wrap">
-
-                              {t.activeSessions?.map(
-                                (
-                                  s,
-                                  idx
-                                ) => (
-                                  <div
-                                    key={
-                                      s.deviceId ||
-                                      `${t.id}-device-${idx}`
-                                    }
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#181D2B] border border-[#2A334B] text-[10px] text-slate-300"
-                                    title={`${s.deviceName || 'Perangkat'} (${s.browser || 'Browser'})`}
-                                  >
-                                    {getDeviceIcon(
-                                      s
-                                    )}
-
-                                    <span className="truncate max-w-[120px]">
-                                      {s.deviceName ||
-                                        getDeviceLabel(
-                                          s
-                                        )}
-                                    </span>
-                                  </div>
-                                )
-                              )}
-
-                            </div>
-                          )}
-
-                          {isExpanded && (
-                            <div className="space-y-1.5 mt-2 animate-fade-in">
-
-                              {t.activeSessions?.map(
-                                (
-                                  s,
-                                  idx
-                                ) => (
-                                  <div
-                                    key={
-                                      s.deviceId ||
-                                      `${t.id}-expanded-${idx}`
-                                    }
-                                    className="flex items-center justify-between p-2 rounded-xl bg-[#171B26] border border-[#293044] text-[11px]"
-                                  >
-
-                                    <div className="flex items-center gap-2 min-w-0">
-
-                                      <div className="w-6 h-6 rounded-lg bg-[#1F2536] flex items-center justify-center flex-shrink-0">
-                                        {getDeviceIcon(
-                                          s
-                                        )}
-                                      </div>
-
-                                      <div className="min-w-0">
-
-                                        <p className="font-semibold text-slate-200 truncate">
-                                          {s.deviceName ||
-                                            getDeviceLabel(
-                                              s
-                                            )}
-                                        </p>
-
-                                        <p className="text-[10px] text-slate-400 truncate">
-                                          {s.browser ||
-                                            'Browser'}{' '}
-                                          •{' '}
-                                          {s.lastActiveAt
-                                            ? new Date(
-                                                s.lastActiveAt
-                                              ).toLocaleTimeString(
-                                                'id-ID',
-                                                {
-                                                  hour: '2-digit',
-                                                  minute:
-                                                    '2-digit',
-                                                }
-                                              )
-                                            : '--:--'}
-                                        </p>
-
-                                      </div>
-                                    </div>
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleKickDevice(t.id, s.deviceId)
-                                      }
-                                      disabled={
-                                        processingTeacherId === t.id &&
-                                        processingDeviceId === s.deviceId
-                                      }
-                                      className="px-2 py-0.5 text-[10px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded-lg transition-colors cursor-pointer flex-shrink-0 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                      {processingTeacherId === t.id &&
-                                      processingDeviceId === s.deviceId ? (
-                                        <RefreshCw className="w-3 h-3 animate-spin" />
-                                      ) : (
-                                        'Cabut'
-                                      )}
-                                    </button>
-
-                                  </div>
-                                )
-                              )}
-
-                            </div>
-                          )}
-
-                        </div>
-
-                      ) : (
-
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 py-0.5">
-
-                          <span>
-                            Tidak ada sesi aktif
-                          </span>
-
-                          <span className="text-[10px] text-slate-600">
-                            Kuota:{' '}
-                            {t.maxDevices}{' '}
-                            device
-                          </span>
-
-                        </div>
-
-                      )}
-
-                    </div>
-
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between text-[11px] text-slate-400 py-0.5">
+                        <span>Tidak ada sesi aktif</span>
+                        <span className="text-[10px] text-slate-500">
+                          Kuota: {t.maxDevices} device
+                        </span>
+                      </div>
+                    )}
                   </div>
-                );
-              }
-            )}
-
+                </div>
+              );
+            })}
           </div>
         )}
 
         {/* =================================================
             CUSTOM CONFIRMATION MODAL
-            Menghindari window.confirm() yang bisa diblokir oleh
-            preview/iframe AI Studio.
         ================================================= */}
 
         {pendingConfirmation && (
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 setPendingConfirmation(null);
@@ -2299,24 +1929,24 @@ export const AdminTeacherManagerModal: React.FC<
               role="dialog"
               aria-modal="true"
               aria-labelledby="teacher-confirm-title"
-              className="w-full max-w-md rounded-2xl border border-[#30384F] bg-[#111522] shadow-2xl p-5"
+              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl p-5"
             >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center flex-shrink-0">
-                  <AlertCircle className="w-5 h-5 text-rose-300" />
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center flex-shrink-0">
+                  <AlertCircle className="w-5 h-5 text-rose-600" />
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <h3
                     id="teacher-confirm-title"
-                    className="text-sm font-bold text-white"
+                    className="text-sm font-bold text-slate-900"
                   >
                     {pendingConfirmation.type === 'delete'
                       ? 'Hapus data guru?'
                       : 'Cabut sesi perangkat?'}
                   </h3>
 
-                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
                     {pendingConfirmation.type === 'delete'
                       ? `Guru "${pendingConfirmation.teacher.name}" akan dihapus dari daftar whitelist akses.`
                       : `Sesi ${pendingConfirmation.deviceName} milik ${pendingConfirmation.teacherName} akan dicabut.`}
@@ -2328,7 +1958,7 @@ export const AdminTeacherManagerModal: React.FC<
                 <button
                   type="button"
                   onClick={() => setPendingConfirmation(null)}
-                  className="px-4 py-2 rounded-xl border border-[#30384F] bg-[#1B2030] hover:bg-[#252C3E] text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2345,7 +1975,7 @@ export const AdminTeacherManagerModal: React.FC<
                       );
                     }
                   }}
-                  className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {pendingConfirmation.type === 'delete'
                     ? 'Ya, Hapus'
@@ -2360,39 +1990,24 @@ export const AdminTeacherManagerModal: React.FC<
             FOOTER
         ================================================= */}
 
-        <div className="mt-4 pt-3 border-t border-[#242A3C] flex items-center justify-between text-xs text-slate-400">
-
+        <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
           <div className="flex items-center gap-2">
-
             <span>
-              Total:{' '}
-              <strong className="text-white">
-                {teachers.length}
-              </strong>{' '}
-              Guru
+              Total: <strong className="text-slate-900">{teachers.length}</strong> Guru
             </span>
-
+            <span>•</span>
             <span>
-              •
+              <strong className="text-emerald-700">{totalActiveSessions}</strong> Sesi Aktif
             </span>
-
-            <span>
-              <strong className="text-emerald-400">
-                {totalActiveSessions}
-              </strong>{' '}
-              Sesi Aktif
-            </span>
-
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-[#1F2332] hover:bg-[#282E40] text-slate-200 font-semibold rounded-xl transition-colors cursor-pointer"
+            className="px-5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold rounded-xl transition-colors cursor-pointer"
           >
             Tutup Panel
           </button>
-
         </div>
 
       </div>

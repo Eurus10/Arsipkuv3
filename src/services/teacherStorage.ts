@@ -13,6 +13,7 @@ import { TeacherUser, TeacherDeviceSession } from '../types';
 import {
   getOrGenerateDeviceId,
   getDeviceFriendlyName,
+  syncCurrentAccountToActivatedToken,
 } from './tokenAuthService';
 
 const TEACHERS_TABLE = 'teachers';
@@ -1268,6 +1269,11 @@ export async function loginTeacherByName(
   );
 
   saveActiveTeacherSession(serverTeacher);
+  syncCurrentAccountToActivatedToken({
+    accountName: serverTeacher.name,
+    accountId: serverTeacher.id,
+    accountRole: serverTeacher.roleTitle || 'Guru SDIT AL FIKRI',
+  }).catch(() => {});
 
   return {
     success: true,
@@ -1660,6 +1666,11 @@ export async function silentSyncActiveTeacherSession(): Promise<{
         };
 
         saveActiveTeacherSession(syncedTeacher);
+        syncCurrentAccountToActivatedToken({
+          accountName: syncedTeacher.name,
+          accountId: syncedTeacher.id,
+          accountRole: syncedTeacher.roleTitle || 'Guru SDIT AL FIKRI',
+        }).catch(() => {});
 
         // If there was an unregistered signal for this teacher, dismiss it now
         const slug = inputNormalized.replace(/[^a-z0-9]/g, '_');

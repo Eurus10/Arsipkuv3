@@ -19,6 +19,9 @@ export interface DeviceInfo {
   browser: string;
   activatedAt: string;
   lastActiveAt: string;
+  accountName?: string;
+  accountId?: string;
+  accountRole?: string;
 }
 
 export interface AccessToken {
@@ -38,6 +41,50 @@ const TOKENS_COLLECTION = 'access_tokens';
 const USER_TOKEN_KEY = 'sdit_activated_access_token';
 const LOCAL_TOKENS_BACKUP_KEY = 'sdit_system_access_tokens_list';
 const DEVICE_ID_KEY = 'sdit_device_fingerprint_id';
+const ACTIVE_TEACHER_SESSION_KEY = 'sdit_active_teacher_session_v1';
+const ADMIN_LOGGED_IN_KEY = 'sdit_admin_logged_in';
+
+interface AccountContextInfo {
+  accountName?: string;
+  accountId?: string;
+  accountRole?: string;
+}
+
+const getCurrentAccountContext = (): AccountContextInfo => {
+  try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
+      return {};
+    }
+
+    const rawTeacher = localStorage.getItem(ACTIVE_TEACHER_SESSION_KEY);
+    if (rawTeacher) {
+      const parsed = JSON.parse(rawTeacher) as {
+        id?: string;
+        name?: string;
+        roleTitle?: string;
+        status?: string;
+      };
+      if (parsed && parsed.name && parsed.status !== 'blocked') {
+        return {
+          accountName: parsed.name.trim(),
+          accountId: parsed.id || '',
+          accountRole: parsed.roleTitle?.trim() || 'Guru SDIT AL FIKRI',
+        };
+      }
+    }
+
+    if (localStorage.getItem(ADMIN_LOGGED_IN_KEY) === 'true') {
+      return {
+        accountName: 'Administrator',
+        accountId: 'ADMIN',
+        accountRole: 'Admin Portal',
+      };
+    }
+  } catch {
+    // Ignore localStorage parse errors
+  }
+  return {};
+};
 
 // Default starter token if no internet/firestore yet
 const DEFAULT_SYSTEM_TOKENS: AccessToken[] = [
@@ -550,16 +597,25 @@ export const activateUserToken = async (
     };
   }
 
-  // Update or append this device info
+  // Update or append this device info (including current logged-in account metadata)
   const nowIso = new Date().toISOString();
+  const accountCtx = getCurrentAccountContext();
   let updatedDevices: DeviceInfo[] = [...existingDevices];
 
   if (currentDeviceIndex >= 0) {
+    const prev = updatedDevices[currentDeviceIndex];
     updatedDevices[currentDeviceIndex] = {
-      ...updatedDevices[currentDeviceIndex],
+      ...prev,
       deviceName,
       browser,
       lastActiveAt: nowIso,
+      ...(accountCtx.accountName
+        ? {
+            accountName: accountCtx.accountName,
+            accountId: accountCtx.accountId || '',
+            accountRole: accountCtx.accountRole || '',
+          }
+        : {}),
     };
   } else {
     updatedDevices.push({
@@ -568,6 +624,13 @@ export const activateUserToken = async (
       browser,
       activatedAt: nowIso,
       lastActiveAt: nowIso,
+      ...(accountCtx.accountName
+        ? {
+            accountName: accountCtx.accountName,
+            accountId: accountCtx.accountId || '',
+            accountRole: accountCtx.accountRole || '',
+          }
+        : {}),
     });
   }
 
@@ -586,8 +649,79 @@ export const activateUserToken = async (
   return {
     success: true,
     token: found,
-    message: `Aktivasi berhasil! Selamat datang, ${found.clientName}. (Perangkat: ${deviceName} - Slot ${updatedDevices.length}/${maxAllowed})`,
+    message: `Aktivasi berhasil! Selamat datang, ${found.clientName}. (Slot ${updatedDevices.length}/${maxAllowed})`,
   };
+};
+
+/**
+ * Sync the currently logged-in account (teacher/admin) onto the active token's device slot.
+ * Skips Firestore writes if the account metadata is already up to date.
+ */
+export const syncCurrentAccountToActivatedToken = async (
+  explicitAccount?: AccountContextInfo
+): Promise<void> => {
+  const activeToken = getUserActivatedToken();
+  if (!activeToken) return;
+
+  const account = explicitAccount?.accountName
+    ? explicitAccount
+    : getCurrentAccountContext();
+  if (!account.accountName) return;
+
+  const myDeviceId = getOrGenerateDeviceId();
+  const localDevices = activeToken.devices || [];
+  const localDev = localDevices.find((d) => d.deviceId === myDeviceId);
+
+  if (
+    localDev &&
+    localDev.accountName === account.accountName &&
+    (localDev.accountId || '') === (account.accountId || '') &&
+    (localDev.accountRole || '') === (account.accountRole || '')
+  ) {
+    return;
+  }
+
+  try {
+    const cleanCode = activeToken.code.toUpperCase();
+    const tokenDocRef = doc(db, TOKENS_COLLECTION, cleanCode);
+    const snap = await getDoc(tokenDocRef);
+    if (!snap.exists()) return;
+
+    const serverData = snap.data();
+    const serverDevices: DeviceInfo[] = Array.isArray(serverData.devices)
+      ? [...serverData.devices]
+      : [];
+    const idx = serverDevices.findIndex((d) => d.deviceId === myDeviceId);
+    if (idx === -1) return;
+
+    const current = serverDevices[idx];
+    if (
+      current.accountName === account.accountName &&
+      (current.accountId || '') === (account.accountId || '') &&
+      (current.accountRole || '') === (account.accountRole || '')
+    ) {
+      activeToken.devices = serverDevices;
+      localStorage.setItem(USER_TOKEN_KEY, JSON.stringify(activeToken));
+      return;
+    }
+
+    const { deviceName, browser } = getDeviceFriendlyName();
+    serverDevices[idx] = {
+      ...current,
+      deviceName: current.deviceName || deviceName,
+      browser: current.browser || browser,
+      accountName: account.accountName,
+      accountId: account.accountId || '',
+      accountRole: account.accountRole || '',
+      lastActiveAt: new Date().toISOString(),
+    };
+
+    await updateDoc(tokenDocRef, { devices: serverDevices });
+    activeToken.devices = serverDevices;
+    localStorage.setItem(USER_TOKEN_KEY, JSON.stringify(activeToken));
+  } catch (err) {
+    console.warn('Failed to sync account info to active token slot:', err);
+  }
 };
 
 /**
@@ -718,6 +852,29 @@ export const verifyActiveTokenRealtime = async (
       return { isValid: false, message: 'Perangkat ini telah dicabut (kicked) dari daftar lisensi aktif oleh Administrator.' };
     }
 
+    // Sync current account info to server slot if missing or changed
+    let syncedDevices = serverDevices;
+    const accountCtx = getCurrentAccountContext();
+    const myIdx = serverDevices.findIndex((d) => d.deviceId === myDeviceId);
+    if (myIdx >= 0 && accountCtx.accountName) {
+      const myDev = serverDevices[myIdx];
+      if (
+        myDev.accountName !== accountCtx.accountName ||
+        (myDev.accountId || '') !== (accountCtx.accountId || '') ||
+        (myDev.accountRole || '') !== (accountCtx.accountRole || '')
+      ) {
+        syncedDevices = [...serverDevices];
+        syncedDevices[myIdx] = {
+          ...myDev,
+          accountName: accountCtx.accountName,
+          accountId: accountCtx.accountId || '',
+          accountRole: accountCtx.accountRole || '',
+          lastActiveAt: new Date().toISOString(),
+        };
+        updateDoc(tokenDocRef, { devices: syncedDevices }).catch(() => {});
+      }
+    }
+
     // Update local snapshot with server data
     const updatedLocalToken: AccessToken = {
       ...activeToken,
@@ -725,6 +882,7 @@ export const verifyActiveTokenRealtime = async (
       status: serverData.status || activeToken.status,
       maxDevices: typeof serverData.maxDevices === 'number' ? serverData.maxDevices : activeToken.maxDevices,
       scope: serverData.scope || activeToken.scope,
+      devices: syncedDevices,
     };
     localStorage.setItem(USER_TOKEN_KEY, JSON.stringify(updatedLocalToken));
 
