@@ -97,6 +97,10 @@ import {
   evaluatePassStatus,
   normalizeClassId,
 } from '../../services/administrasi/daftarNilaiStorageService';
+import {
+  findBestSubjectInSession,
+  isSameCanonicalSubject,
+} from '../../services/analysis/analysisSubjectAliasing';
 
 interface AdminAnalysisSubmissionsModalProps {
   isOpen: boolean;
@@ -473,6 +477,32 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
     }
   };
 
+  const findTargetSubjectInSession = (session: any, subjectName: string) => {
+    if (!session?.subjects || !Array.isArray(session.subjects)) return null;
+    const normalizedTarget = subjectName.trim().toLowerCase();
+    const exactMatch = session.subjects.find(
+      (s: any) =>
+        ((s?.subjectName || s?.name || '') as string).trim().toLowerCase() === normalizedTarget
+    );
+    if (exactMatch) return exactMatch;
+
+    const normalizedSession = {
+      ...session,
+      subjects: session.subjects.map((s: any) => ({
+        ...s,
+        subjectName: s?.subjectName || s?.name || '',
+      })),
+    };
+    const bestMatch = findBestSubjectInSession(normalizedSession, subjectName);
+    if (bestMatch) return bestMatch;
+
+    return (
+      session.subjects.find((s: any) =>
+        isSameCanonicalSubject((s?.subjectName || s?.name || '') as string, subjectName)
+      ) || null
+    );
+  };
+
   const handleDownloadChecklistSubject = async (
     sub: AnalysisSubmissionItem,
     subjectName: string
@@ -482,8 +512,10 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
     setDownloadingChecklistKey(dlKey);
     try {
       let payload = sub.payload;
+      let fetchedFresh = false;
       if (!payload || Object.keys(payload).length === 0) {
         const loaded = await fetchSubmissionPayloadById(sub.id);
+        fetchedFresh = true;
         if (loaded) payload = loaded;
       }
 
@@ -491,6 +523,23 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
         setActionWarningMsg(`Data berkas Excel untuk "${subjectName}" belum tersedia.`);
         setTimeout(() => setActionWarningMsg(null), 4000);
         return;
+      }
+
+      // Jika payload berasal dari cache lokal lama dan belum memuat mapel yang diminta,
+      // coba tarik ulang payload terbaru dari Supabase sebelum menganggap tidak ada.
+      if (
+        !fetchedFresh &&
+        payload.mode !== 'single_class' &&
+        sub.submissionType !== 'single_class' &&
+        payload.mode !== 'multi_class' &&
+        sub.submissionType !== 'multi_class' &&
+        (!payload.session?.subjects || !findTargetSubjectInSession(payload.session, subjectName))
+      ) {
+        const freshLoaded = await fetchSubmissionPayloadById(sub.id);
+        fetchedFresh = true;
+        if (freshLoaded && Object.keys(freshLoaded).length > 0) {
+          payload = freshLoaded;
+        }
       }
 
       if (payload.mode === 'single_class' || sub.submissionType === 'single_class') {
@@ -537,22 +586,23 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       }
 
       if (payload.session?.subjects && Array.isArray(payload.session.subjects)) {
-        const normalizedTarget = subjectName.trim().toLowerCase();
-        const targetSubject = payload.session.subjects.find(
-          (s: any) => ((s?.name || s?.subjectName || '') as string).trim().toLowerCase() === normalizedTarget
-        );
+        const targetSubject = findTargetSubjectInSession(payload.session, subjectName);
         if (!targetSubject) {
           setActionWarningMsg(`Data mapel "${subjectName}" tidak ditemukan di berkas sesi ini.`);
           setTimeout(() => setActionWarningMsg(null), 4000);
           return;
         }
+        const safeTargetSubject = {
+          ...targetSubject,
+          subjectName: targetSubject.subjectName || targetSubject.name || subjectName,
+        };
         const studentsToUse =
           payload.students && payload.students.length > 0
             ? payload.students
             : getStoredStudentsLocal().filter(
                 (s) => s.classId.toLowerCase() === (payload.session.classId || sub.classId || '').toLowerCase()
               );
-        exportSingleSubjectToExcel(payload.session, targetSubject, studentsToUse);
+        exportSingleSubjectToExcel(payload.session, safeTargetSubject, studentsToUse);
         setActionSuccessMsg(`File Excel "${subjectName}" Kelas ${sub.className} berhasil diunduh.`);
         setTimeout(() => setActionSuccessMsg(null), 3000);
         return;
@@ -573,14 +623,32 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
   const handleDownloadAnalysis = async (sub: AnalysisSubmissionItem) => {
     try {
       let payload = sub.payload;
+      let fetchedFresh = false;
       if (!payload || Object.keys(payload).length === 0) {
         const loaded = await fetchSubmissionPayloadById(sub.id);
+        fetchedFresh = true;
         if (loaded) payload = loaded;
       }
 
       if (!payload || Object.keys(payload).length === 0) {
         alert('Data berkas analisis tidak tersedia.');
         return;
+      }
+
+      // Pastikan payload sesi menyertakan seluruh mapel yang tercatat di checklist terbaru
+      if (
+        !fetchedFresh &&
+        sub.submissionType === 'session' &&
+        payload.session?.subjects &&
+        sub.subjectStatuses &&
+        Object.keys(sub.subjectStatuses).some(
+          (subjKey) => !findTargetSubjectInSession(payload.session, subjKey)
+        )
+      ) {
+        const freshLoaded = await fetchSubmissionPayloadById(sub.id);
+        if (freshLoaded && Object.keys(freshLoaded).length > 0) {
+          payload = freshLoaded;
+        }
       }
 
       if (payload.mode === 'single_class' || sub.submissionType === 'single_class') {

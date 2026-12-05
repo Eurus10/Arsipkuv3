@@ -1868,6 +1868,26 @@ const handleExportAllClasses = () => {
             )}
           </button>
         )}
+
+        {/* Footer Aksi Bawah: Tambah Mapel / Kelas tanpa perlu scroll ke atas */}
+        <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenAddSubjectModal}
+            className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Tambah Mapel Baru</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenAddClassModal}
+            className="py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-700 hover:text-emerald-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
+          >
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span>Tambah Kelas</span>
+          </button>
+        </div>
       </div>
 
       {typeof document !== 'undefined' &&

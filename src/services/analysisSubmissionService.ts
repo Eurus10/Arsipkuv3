@@ -18,6 +18,7 @@ import { isAdminLoggedIn } from './auth';
 import { normalizeTeacherName } from './teacherStorage';
 import { getEraporHomeroomForClass } from './analysis/eraporHomeroomBridge';
 import { MASTER_CLASSES } from '../data/masterExamData';
+import { isSameCanonicalSubject } from './analysis/analysisSubjectAliasing';
 
 const LOCAL_STORAGE_KEY = 'sdit_analysis_submissions_v1';
 const FIRESTORE_COLLECTION = 'analysis_submissions';
@@ -60,6 +61,30 @@ function normalizeSubmissionKey(value: unknown): string {
     .trim()
     .replace(/\s+/g, ' ')
     .toLocaleLowerCase('id-ID');
+}
+
+/**
+ * Pastikan cache payload lokal hanya dipertahankan jika snapshot server (updatedAt,
+ * submittedAt, serta daftar mapel di subjectStatuses) masih sama persis dengan cache.
+ * Jika guru mengirim ulang atau menambah mapel baru, cache payload lama harus dibersihkan
+ * agar sistem otomatis mengambil payload terbaru dari Supabase.
+ */
+function isSameSubmissionSnapshotVersion(
+  existing: AnalysisSubmissionItem | undefined,
+  incoming: AnalysisSubmissionItem
+): boolean {
+  if (!existing) return false;
+  if ((existing.updatedAt || '') !== (incoming.updatedAt || '')) return false;
+  if ((existing.submittedAt || '') !== (incoming.submittedAt || '')) return false;
+
+  const existingKeys = Object.keys(existing.subjectStatuses || {}).sort();
+  const incomingKeys = Object.keys(incoming.subjectStatuses || {}).sort();
+  if (existingKeys.length !== incomingKeys.length) return false;
+  for (let i = 0; i < existingKeys.length; i++) {
+    if (existingKeys[i] !== incomingKeys[i]) return false;
+  }
+
+  return true;
 }
 
 /**
@@ -348,8 +373,12 @@ export async function fetchSubmissionsFromSupabase(force: boolean = false): Prom
       const parsedItems = data.map((row) => {
         const item = fromSupabaseAnalysisRow(row);
         const existing = localMap.get(item.id);
-        // Pertahankan payload yang sudah tersimpan di cache lokal agar tidak hilang
-        if (existing?.payload && Object.keys(existing.payload).length > 0) {
+        // Pertahankan payload lokal hanya jika versinya masih sama persis dengan data server
+        if (
+          existing?.payload &&
+          Object.keys(existing.payload).length > 0 &&
+          isSameSubmissionSnapshotVersion(existing, item)
+        ) {
           item.payload = existing.payload;
         }
         // Pertahankan printedAt jika kolom printed_at belum tersedia di tabel Supabase
@@ -408,6 +437,7 @@ export async function fetchSubmissionPayloadById(id: string): Promise<Record<str
         item.id === id ? { ...item, payload: data.payload } : item
       );
       saveLocalAnalysisSubmissions(updated);
+      notifySubscribers(updated);
       return data.payload;
     }
   } catch (err) {
@@ -602,8 +632,14 @@ function handleRealtimeSubmissionEvent(eventPayload: any) {
       let updated: AnalysisSubmissionItem[];
       if (existingIndex >= 0) {
         const existing = local[existingIndex];
-        // Pertahankan payload dari lokal jika payload baru tidak disertakan dalam event
-        if (existing?.payload && (!incoming.payload || Object.keys(incoming.payload).length === 0)) {
+        // Pertahankan payload lokal hanya jika event realtime tidak membawa payload baru
+        // DAN versi snapshot-nya masih sama dengan lokal.
+        if (
+          existing?.payload &&
+          Object.keys(existing.payload).length > 0 &&
+          (!incoming.payload || Object.keys(incoming.payload).length === 0) &&
+          isSameSubmissionSnapshotVersion(existing, incoming)
+        ) {
           incoming.payload = existing.payload;
         }
         if (!incoming.printedAt && (incoming.status === 'telah_diprint' || incoming.status === 'disetujui')) {
@@ -767,7 +803,9 @@ export async function sendAnalysisSubmission(
           : 0;
 
       const existingStatusKey = Object.keys(mergedSubjectStatuses).find(
-        (key) => normalizeSubmissionKey(key) === normalizeSubmissionKey(name)
+        (key) =>
+          normalizeSubmissionKey(key) === normalizeSubmissionKey(name) ||
+          isSameCanonicalSubject(key, name)
       );
       const statusKey = existingStatusKey || name;
       const previousStatus = mergedSubjectStatuses[statusKey];
