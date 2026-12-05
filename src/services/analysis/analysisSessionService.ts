@@ -599,6 +599,66 @@ export function addSubjectToSession(
 }
 
 /**
+ * Tambah banyak Mata Pelajaran sekaligus (misal dari Daftar Mapel e-Rapor)
+ * tanpa menghapus atau menimpa mapel & nilai siswa yang sudah ada di sesi.
+ */
+export function addMultipleSubjectsToSession(
+  session: AnalysisSession,
+  items: Array<{
+    subjectId: string;
+    subjectName: string;
+    teacherName?: string;
+    config: AnalysisQuestionConfig;
+  }>
+): AnalysisSession {
+  if (!items || items.length === 0) return session;
+
+  const updatedSubjects = [...session.subjects];
+  const nowIso = new Date().toISOString();
+
+  items.forEach((item) => {
+    const cleanName = item.subjectName.trim();
+    if (!cleanName) return;
+
+    const alreadyExists = updatedSubjects.some(
+      (s) =>
+        s.subjectId === item.subjectId ||
+        s.subjectName.toLowerCase().trim() === cleanName.toLowerCase() ||
+        isSameCanonicalSubject(s.subjectName, cleanName)
+    );
+    if (alreadyExists) return;
+
+    const safeSheetName = cleanName
+      .replace(/[\\/*?:[\]]/g, '')
+      .trim()
+      .substring(0, 28);
+
+    updatedSubjects.push({
+      subjectId: item.subjectId,
+      subjectName: cleanName,
+      teacherName: item.teacherName || session.teacherName,
+      sheetName: safeSheetName,
+      status: 'in_progress',
+      config: item.config,
+      studentResults: {},
+      maxScore: calculateMaxScore(item.config),
+      completedStudentsCount: 0,
+      updatedAt: nowIso,
+    });
+  });
+
+  const updatedSession: AnalysisSession = {
+    ...session,
+    subjects: updatedSubjects,
+    updatedAt: nowIso,
+  };
+
+  saveActiveSession(updatedSession);
+  saveSessionForClass(updatedSession);
+  return updatedSession;
+}
+
+/**
  * Hapus Mata Pelajaran dari Sesi
  */
 export function removeSubjectFromSession(

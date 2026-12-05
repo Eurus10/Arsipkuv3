@@ -66,29 +66,13 @@ import {
 } from '../../services/analysisSubmissionService';
 import { getActiveTeacherSession, silentSyncActiveTeacherSession } from '../../services/teacherStorage';
 import { AnalysisSubmissionItem } from '../../types/analysisSubmissionTypes';
-import { getAllCanonicalSubjectNames } from '../../services/analysis/analysisAcademicBridge';
-
-// Preset mata pelajaran umum guru bidang di SDIT AL FIKRI (Fallback default)
-const FALLBACK_PRESET_SUBJECTS = [
-  'Pendidikan Agama Islam dan Budi Pekerti',
-  'Pendidikan Pancasila',
-  'Bahasa Indonesia',
-  'Matematika',
-  'Ilmu Pengetahuan Alam dan Sosial (IPAS)',
-  'Pendidikan Jasmani, Olahraga, dan Kesehatan',
-  'Seni Rupa',
-  'Seni Musik',
-  'Seni Tari / Teater',
-  'Bahasa Arab',
-  'Bahasa Inggris',
-  'Bahasa Sunda',
-  'BTQ (Baca Tulis Al-Qur\'an)',
-  'Tahfidz Al-Qur\'an',
-  'Akidah Akhlak',
-  'Fiqih',
-  'Informatika',
-  'PLKJ',
-];
+import {
+  AnalysisAcademicSubject,
+  AssignedEraporSubjectScope,
+  getEraporSubjectCatalogSync,
+  getTeacherAssignedEraporScope,
+  syncEraporSubjectCatalog,
+} from '../../services/analysis/analysisAcademicBridge';
 
 interface SubjectTeacherWorkspaceProps {
   masterClasses: MasterClass[];
@@ -112,17 +96,31 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   const [schoolsList, setSchoolsList] = useState<string[]>(() => getStoredSchools());
   const [selectedSchool, setSelectedSchool] = useState<string>(DEFAULT_SCHOOL_NAME);
 
-  // State daftar mapel kanonikal tersinkronisasi
-  const [presetSubjects, setPresetSubjects] = useState<string[]>(() => {
-    const canonical = getAllCanonicalSubjectNames();
-    return canonical.length > 0 ? canonical : FALLBACK_PRESET_SUBJECTS;
-  });
+  // State katalog mapel resmi e-Rapor & filter penugasan guru login
+  const [eraporCatalog, setEraporCatalog] = useState<{
+    subjects: AnalysisAcademicSubject[];
+    isFromErapor: boolean;
+  }>(() => getEraporSubjectCatalogSync());
+  const [teacherAssignedSubjects, setTeacherAssignedSubjects] = useState<
+    AssignedEraporSubjectScope[]
+  >([]);
+  const [showAllEraporSubjects, setShowAllEraporSubjects] = useState<boolean>(true);
+  const [newSubjShowAllErapor, setNewSubjShowAllErapor] = useState<boolean>(true);
+
+  const presetSubjects = useMemo(
+    () => eraporCatalog.subjects.map((s) => s.name),
+    [eraporCatalog.subjects]
+  );
 
   // State form setup guru bidang
-  const [subjectName, setSubjectName] = useState<string>('Pendidikan Agama Islam dan Budi Pekerti');
+  const [subjectName, setSubjectName] = useState<string>(
+    () => getEraporSubjectCatalogSync().subjects[0]?.name || 'Pendidikan Agama Islam dan Budi Pekerti'
+  );
   const [isCustomSubject, setIsCustomSubject] = useState<boolean>(false);
   const [customSubjectText, setCustomSubjectText] = useState<string>('');
-  const [teacherName, setTeacherName] = useState<string>('');
+  const [teacherName, setTeacherName] = useState<string>(
+    () => getActiveTeacherSession()?.name || ''
+  );
   const [examType, setExamType] = useState<ExamType>('STS1');
   const [schoolYear, setSchoolYear] = useState<string>('2026/2027');
   const [kktp, setKktp] = useState<number>(70);
@@ -151,7 +149,9 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   const [isConfigured, setIsConfigured] = useState<boolean>(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
   const [isAddSubjectModalOpen, setIsAddSubjectModalOpen] = useState<boolean>(false);
-  const [newSubjName, setNewSubjName] = useState<string>('Pendidikan Agama Islam & BP');
+  const [newSubjName, setNewSubjName] = useState<string>(
+    () => getEraporSubjectCatalogSync().subjects[0]?.name || 'Pendidikan Agama Islam dan Budi Pekerti'
+  );
   const [newSubjIsCustom, setNewSubjIsCustom] = useState<boolean>(false);
   const [newSubjCustomText, setNewSubjCustomText] = useState<string>('');
   const [newSubjTeacherName, setNewSubjTeacherName] = useState<string>('');
@@ -296,8 +296,11 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
 
       if (foundSubject && matchingClasses.length > 0) {
         const s = foundSubject as AnalysisSubject;
-        const isPreset = presetSubjects.includes(s.subjectName);
-        setSubjectName(s.subjectName);
+        const matchedCatalog = eraporCatalog.subjects.find(
+          (cat) => cat.name === s.subjectName || isSameCanonicalSubject(cat.name, s.subjectName)
+        );
+        const isPreset = Boolean(matchedCatalog) || presetSubjects.includes(s.subjectName);
+        setSubjectName(matchedCatalog ? matchedCatalog.name : s.subjectName);
         setIsCustomSubject(!isPreset);
         if (!isPreset) setCustomSubjectText(s.subjectName);
         setTeacherName(foundTeacher);
@@ -317,8 +320,55 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       }
     }
 
+    // Sinkronkan daftar mapel resmi e-Rapor & penugasan guru login dari Supabase
+    let cancelled = false;
+    Promise.all([
+      syncEraporSubjectCatalog().catch(() => null),
+      getTeacherAssignedEraporScope().catch(() => null),
+    ]).then(([freshCatalog, scope]) => {
+      if (cancelled) return;
+      if (freshCatalog && freshCatalog.subjects.length > 0) {
+        setEraporCatalog(freshCatalog);
+      }
+
+      if (scope?.hasAssignments && scope.assignedSubjects.length > 0) {
+        setTeacherAssignedSubjects(scope.assignedSubjects);
+        const hasSavedSession = sessionsList.length > 0;
+        if (!hasSavedSession) {
+          const firstAssigned = scope.assignedSubjects[0];
+          setShowAllEraporSubjects(false);
+          setNewSubjShowAllErapor(false);
+          setSubjectName(firstAssigned.name);
+          setIsCustomSubject(false);
+          if (firstAssigned.classIds.length > 0) {
+            setSelectedClassIds(firstAssigned.classIds);
+            setActiveClassId(firstAssigned.classIds[0]);
+          }
+          const activeT = getActiveTeacherSession();
+          if (activeT?.name) {
+            setTeacherName((prev) => prev || activeT.name);
+          }
+        } else {
+          // Pastikan filter aktif jika mapel yang sedang dibuka ada di daftar tugas guru
+          setShowAllEraporSubjects(false);
+          setNewSubjShowAllErapor(false);
+        }
+      } else if (freshCatalog && freshCatalog.subjects.length > 0 && sessionsList.length === 0) {
+        setSubjectName((prev) => {
+          const stillExists = freshCatalog.subjects.some((s) =>
+            isSameCanonicalSubject(s.name, prev)
+          );
+          return stillExists ? prev : freshCatalog.subjects[0].name;
+        });
+      }
+    });
+
     // Silent session sync in background without disrupting teacher form
     silentSyncActiveTeacherSession().catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Daftar mata pelajaran & jenis ujian yang sudah ada dalam seluruh sesi tersimpan
@@ -393,8 +443,23 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
 
   // Handler: Beralih ke mata pelajaran & jenis ujian yang sudah ada
   const handleSelectExistingSubject = (item: (typeof availableSubjectsList)[0]) => {
-    setSubjectName(item.subjectName);
-    const isPreset = presetSubjects.includes(item.subjectName);
+    const inAssigned = teacherAssignedSubjects.some(
+      (s) => s.name === item.subjectName || isSameCanonicalSubject(s.name, item.subjectName)
+    );
+    if (!inAssigned && teacherAssignedSubjects.length > 0) {
+      setShowAllEraporSubjects(true);
+    }
+
+    const activeOptions =
+      teacherAssignedSubjects.length > 0 && inAssigned
+        ? teacherAssignedSubjects
+        : eraporCatalog.subjects;
+    const matchedOpt = activeOptions.find(
+      (s) => s.name === item.subjectName || isSameCanonicalSubject(s.name, item.subjectName)
+    );
+
+    setSubjectName(matchedOpt ? matchedOpt.name : item.subjectName);
+    const isPreset = Boolean(matchedOpt) || presetSubjects.includes(item.subjectName);
     setIsCustomSubject(!isPreset);
     if (!isPreset) {
       setCustomSubjectText(item.subjectName);
@@ -416,6 +481,21 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     setIsConfigured(true);
     setShowSwitchSessionModal(false);
   };
+
+  // Opsi dropdown mapel yang ditampilkan (filter tugas guru dulu, atau semua mapel e-Rapor)
+  const setupSubjectOptions = useMemo(() => {
+    if (teacherAssignedSubjects.length > 0 && !showAllEraporSubjects) {
+      return teacherAssignedSubjects;
+    }
+    return eraporCatalog.subjects;
+  }, [teacherAssignedSubjects, showAllEraporSubjects, eraporCatalog.subjects]);
+
+  const addModalSubjectOptions = useMemo(() => {
+    if (teacherAssignedSubjects.length > 0 && !newSubjShowAllErapor) {
+      return teacherAssignedSubjects;
+    }
+    return eraporCatalog.subjects;
+  }, [teacherAssignedSubjects, newSubjShowAllErapor, eraporCatalog.subjects]);
 
   const [showAllClasses, setShowAllClasses] = useState(false);
 
@@ -450,13 +530,27 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
 
   // Handler: Buka Modal Tambah Mapel / Sesi Ujian Baru (Tanpa Ganti Sesi & Tanpa Hilang Data)
   const handleOpenAddSubjectModal = () => {
-    const currentIsPreset = presetSubjects.includes(activeSubjectName);
-    setNewSubjName(currentIsPreset ? activeSubjectName : presetSubjects[0] || 'Pendidikan Agama Islam dan Budi Pekerti');
-    setNewSubjIsCustom(!currentIsPreset);
-    setNewSubjCustomText(!currentIsPreset ? activeSubjectName : '');
+    const hasAssigned = teacherAssignedSubjects.length > 0;
+    setNewSubjShowAllErapor(!hasAssigned);
+    const optionsPool = hasAssigned ? teacherAssignedSubjects : eraporCatalog.subjects;
+    const defaultOpt =
+      optionsPool.find((o) => !isSameCanonicalSubject(o.name, activeSubjectName)) ||
+      optionsPool[0];
+    const initialName = defaultOpt?.name || activeSubjectName || 'Pendidikan Agama Islam dan Budi Pekerti';
+    const isPreset = optionsPool.some((o) => o.name === initialName) || presetSubjects.includes(initialName);
+
+    setNewSubjName(isPreset ? initialName : optionsPool[0]?.name || initialName);
+    setNewSubjIsCustom(!isPreset);
+    setNewSubjCustomText(!isPreset ? activeSubjectName : '');
     setNewSubjTeacherName(teacherName || getActiveTeacherSession()?.name || '');
+
+    const assignedMatch = teacherAssignedSubjects.find((s) =>
+      isSameCanonicalSubject(s.name, initialName)
+    );
     setNewSubjTargetClasses(
-      selectedClassIds.length > 0
+      assignedMatch && assignedMatch.classIds.length > 0
+        ? [...assignedMatch.classIds]
+        : selectedClassIds.length > 0
         ? [...selectedClassIds]
         : availableClassesForSchool.slice(0, 4).map((c) => c.id)
     );
@@ -1039,36 +1133,75 @@ const handleExportAllClasses = () => {
                   <label className="text-xs font-bold text-slate-700">
                     Mata Pelajaran
                   </label>
-                  <span className="text-[11px] font-semibold text-emerald-700">
-                    e-Rapor
-                  </span>
+                  {teacherAssignedSubjects.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllEraporSubjects((prev) => !prev)}
+                      className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 cursor-pointer"
+                    >
+                      {showAllEraporSubjects
+                        ? `Hanya Mapel Saya (${teacherAssignedSubjects.length})`
+                        : `Semua Mapel e-Rapor (${eraporCatalog.subjects.length})`}
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-semibold text-emerald-700">
+                      {eraporCatalog.isFromErapor ? 'e-Rapor' : 'Default e-Rapor'}
+                    </span>
+                  )}
                 </div>
                 <select
                   value={isCustomSubject ? '__CUSTOM__' : subjectName}
                   onChange={(e) => {
-                    if (e.target.value === '__CUSTOM__') {
+                    const val = e.target.value;
+                    if (val === '__CUSTOM__') {
                       setIsCustomSubject(true);
                     } else {
                       setIsCustomSubject(false);
-                      setSubjectName(e.target.value);
+                      setSubjectName(val);
+                      const matchedAssign = teacherAssignedSubjects.find((s) =>
+                        isSameCanonicalSubject(s.name, val)
+                      );
+                      if (matchedAssign && matchedAssign.classIds.length > 0) {
+                        setSelectedClassIds(matchedAssign.classIds);
+                        setActiveClassId(matchedAssign.classIds[0]);
+                      }
                     }
                   }}
-                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-bold outline-none focus:border-emerald-500 focus:bg-white cursor-pointer transition-all"
+                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-semibold outline-none focus:border-emerald-500 focus:bg-white cursor-pointer transition-all"
                 >
-                  {presetSubjects.map((subj) => (
-                    <option key={subj} value={subj}>
-                      {subj}
+                  {setupSubjectOptions.map((subj) => (
+                    <option key={`${subj.id}-${subj.name}`} value={subj.name}>
+                      {subj.name}
                     </option>
                   ))}
                   <option value="__CUSTOM__">+ Input Mapel Lainnya...</option>
                 </select>
+                {!isCustomSubject && (() => {
+                  const activeOpt =
+                    teacherAssignedSubjects.find((s) => isSameCanonicalSubject(s.name, subjectName)) ||
+                    eraporCatalog.subjects.find((s) => isSameCanonicalSubject(s.name, subjectName));
+                  const assignedMatch = teacherAssignedSubjects.find((s) =>
+                    isSameCanonicalSubject(s.name, subjectName)
+                  );
+                  if (!activeOpt) return null;
+                  return (
+                    <p className="mt-1 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                      <span>
+                        Kode: <strong className="font-semibold text-slate-700">{activeOpt.code}</strong>
+                        {assignedMatch
+                          ? ` · Penugasan e-Rapor (${assignedMatch.classIds.length} rombel)`
+                          : ' · Daftar resmi e-Rapor'}
+                      </span>
+                    </p>
+                  );
+                })()}
                 {isCustomSubject && (
                   <input
                     type="text"
                     placeholder="Ketik nama mata pelajaran..."
                     value={customSubjectText}
                     onChange={(e) => setCustomSubjectText(e.target.value)}
-                    className="w-full mt-2 min-h-[40px] bg-white border border-emerald-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none"
+                    className="w-full mt-2 min-h-[40px] bg-white border border-emerald-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-semibold outline-none"
                     autoFocus
                   />
                 )}
@@ -2707,26 +2840,46 @@ const handleExportAllClasses = () => {
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-7 space-y-4">
               {/* Pilihan Mapel */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">
-                  Pilih atau Ketik Nama Mata Pelajaran
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Pilih Mata Pelajaran (e-Rapor)
+                  </label>
+                  {teacherAssignedSubjects.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setNewSubjShowAllErapor((prev) => !prev)}
+                      className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 cursor-pointer"
+                    >
+                      {newSubjShowAllErapor
+                        ? `Hanya Mapel Saya (${teacherAssignedSubjects.length})`
+                        : `Lihat Semua Mapel e-Rapor (${eraporCatalog.subjects.length})`}
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <select
                       value={newSubjIsCustom ? 'CUSTOM' : newSubjName}
                       onChange={(e) => {
-                        if (e.target.value === 'CUSTOM') {
+                        const val = e.target.value;
+                        if (val === 'CUSTOM') {
                           setNewSubjIsCustom(true);
                         } else {
                           setNewSubjIsCustom(false);
-                          setNewSubjName(e.target.value);
+                          setNewSubjName(val);
+                          const matchedAssign = teacherAssignedSubjects.find((s) =>
+                            isSameCanonicalSubject(s.name, val)
+                          );
+                          if (matchedAssign && matchedAssign.classIds.length > 0) {
+                            setNewSubjTargetClasses(matchedAssign.classIds);
+                          }
                         }
                       }}
-                      className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none cursor-pointer shadow-2xs"
+                      className="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-semibold outline-none cursor-pointer shadow-2xs"
                     >
-                      {presetSubjects.map((subj) => (
-                        <option key={subj} value={subj}>
-                          {subj}
+                      {addModalSubjectOptions.map((subj) => (
+                        <option key={`${subj.id}-${subj.name}`} value={subj.name}>
+                          {subj.name}
                         </option>
                       ))}
                       <option value="CUSTOM">+ Mata Pelajaran Lainnya (Ketik Manual)</option>
@@ -2739,7 +2892,7 @@ const handleExportAllClasses = () => {
                         value={newSubjCustomText}
                         onChange={(e) => setNewSubjCustomText(e.target.value)}
                         placeholder="Ketik nama mata pelajaran baru..."
-                        className="w-full bg-white border border-emerald-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-bold outline-none focus:border-emerald-500 shadow-2xs"
+                        className="w-full bg-white border border-emerald-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 font-semibold outline-none focus:border-emerald-500 shadow-2xs"
                       />
                     </div>
                   )}

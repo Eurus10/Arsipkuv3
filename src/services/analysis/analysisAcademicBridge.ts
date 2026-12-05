@@ -7,12 +7,20 @@ import {
   SubjectCategory,
 } from '../academicSubjectStorage';
 import {
+  fetchAcademicPeriods,
+  fetchActiveAcademicClasses,
   fetchTeacherAssignments,
-  TeacherAssignment,
 } from '../teacherAssignmentStorage';
 import { getEraporHomeroomForClass, getEraporHomeroomMap } from './eraporHomeroomBridge';
 import { MASTER_CLASSES } from '../../data/masterExamData';
-import { normalizeTeacherName } from '../teacherStorage';
+import { getActiveTeacherSession } from '../teacherStorage';
+import { DEFAULT_RAPOR_SUBJECTS } from '../../types/raporSts';
+import {
+  getCanonicalSubjectKey,
+  isSameCanonicalSubject,
+  normalizeSubjectString,
+} from './analysisSubjectAliasing';
+import { getTeacherAcademicAccess } from '../teacherAcademicAccessService';
 
 export interface AnalysisAcademicSubject {
   id: string;
@@ -24,171 +32,106 @@ export interface AnalysisAcademicSubject {
   isFromAcademicSettings?: boolean;
 }
 
-const STORAGE_CACHE_KEY = 'sdit_analysis_academic_subjects_cache_v2';
+export interface AssignedEraporSubjectScope {
+  id: string;
+  name: string;
+  code: string;
+  category: SubjectCategory;
+  classIds: string[];
+  accessType: 'subject_teacher' | 'homeroom_teacher';
+  order: number;
+}
+
+export interface TeacherEraporAnalysisScope {
+  hasAssignments: boolean;
+  isHomeroom: boolean;
+  homeroomClassIds: string[];
+  assignedSubjects: AssignedEraporSubjectScope[];
+}
+
+const STORAGE_CACHE_KEY = 'sdit_analysis_academic_subjects_cache_v3';
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
 
 interface CachedData {
   timestamp: number;
+  isFromErapor: boolean;
   classes: Record<string, AnalysisAcademicSubject[]>;
+  catalog: AnalysisAcademicSubject[];
 }
 
 // In-memory cache for instant UI rendering without hitting localStorage repeatedly
-let memorySubjectsCache: Record<string, AnalysisAcademicSubject[]> | null = null;
-let lastCacheTimestamp = 0;
+let memoryCache: CachedData | null = null;
 
 /**
- * Standard Canon SDIT Al Fikri Subjects by Grade Level (Kurikulum Merdeka)
- * Digunakan sebagai basis resmi dan fallback jika offline/database belum terisi.
+ * Fallback resmi e-Rapor (berbasis DEFAULT_RAPOR_SUBJECTS di modul e-Rapor)
+ * hanya dipakai jika Supabase offline atau tabel academic_subjects belum terisi.
  */
-function getStandardSubjectsForGrade(grade: number, classId: string): AnalysisAcademicSubject[] {
+function getEraporFallbackSubjectsForGrade(grade: number, classId: string): AnalysisAcademicSubject[] {
   const homeroom = getEraporHomeroomForClass(classId) || '';
+  const masterCls = MASTER_CLASSES.find((c) => c.id.toLowerCase() === classId.toLowerCase());
 
-  // Guru bidang studi standar SDIT Al Fikri
-  const teacherArab = grade >= 5 ? 'Pak Ikhlas' : 'Bu Hj. Nedya';
-  const teacherInggris = 'Ms. Wiwit';
-  const teacherPjok = 'Pak Megi';
-
-  const base: Array<{
-    code: string;
-    name: string;
-    category: SubjectCategory;
-    teacher?: string;
-    order: number;
-    minGrade?: number;
-    maxGrade?: number;
-  }> = [
-    {
-      code: 'PAI',
-      name: 'Pendidikan Agama Islam dan Budi Pekerti',
-      category: 'agama',
-      teacher: homeroom || 'Guru PAI',
-      order: 1,
-    },
-    {
-      code: 'PANCASILA',
-      name: 'Pendidikan Pancasila',
-      category: 'umum',
-      teacher: homeroom,
-      order: 2,
-    },
-    {
-      code: 'BINDO',
-      name: 'Bahasa Indonesia',
-      category: 'umum',
-      teacher: homeroom,
-      order: 3,
-    },
-    {
-      code: 'MTK',
-      name: 'Matematika',
-      category: 'umum',
-      teacher: homeroom,
-      order: 4,
-    },
-    {
-      code: 'IPAS',
-      name: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)',
-      category: 'umum',
-      teacher: homeroom,
-      order: 5,
-      minGrade: 3, // Muncul di Kelas 3 - 6
-    },
-    {
-      code: 'PJOK',
-      name: 'Pendidikan Jasmani, Olahraga, dan Kesehatan',
-      category: 'umum',
-      teacher: teacherPjok,
-      order: 6,
-    },
-    {
-      code: 'SENIRUPA',
-      name: 'Seni Rupa',
-      category: 'umum',
-      teacher: homeroom,
-      order: 7,
-    },
-    {
-      code: 'SENIMUSIK',
-      name: 'Seni Musik',
-      category: 'umum',
-      teacher: homeroom,
-      order: 8,
-    },
-    {
-      code: 'BARAB',
-      name: 'Bahasa Arab',
-      category: 'mulok',
-      teacher: teacherArab,
-      order: 9,
-    },
-    {
-      code: 'BING',
-      name: 'Bahasa Inggris',
-      category: 'mulok',
-      teacher: teacherInggris,
-      order: 10,
-    },
-    {
-      code: 'BSUNDA',
-      name: 'Bahasa Sunda',
-      category: 'mulok',
-      teacher: homeroom,
-      order: 11,
-      minGrade: 2, // Muncul di Kelas 2 - 6
-    },
-    {
-      code: 'BTQ',
-      name: 'BTQ (Baca Tulis Al-Qur\'an)',
-      category: 'agama',
-      teacher: homeroom,
-      order: 12,
-    },
-    {
-      code: 'TAHFIDZ',
-      name: 'Tahfidz Al-Qur\'an',
-      category: 'agama',
-      teacher: homeroom,
-      order: 13,
-    },
-    {
-      code: 'AKIDAH',
-      name: 'Akidah Akhlak',
-      category: 'agama',
-      teacher: homeroom,
-      order: 14,
-    },
-    {
-      code: 'FIQIH',
-      name: 'Fiqih',
-      category: 'agama',
-      teacher: homeroom,
-      order: 15,
-    },
-    {
-      code: 'INF',
-      name: 'Informatika',
-      category: 'umum',
-      teacher: homeroom,
-      order: 16,
-      minGrade: 5, // Khusus Kelas 5 & 6
-    },
-  ];
-
-  return base
+  return DEFAULT_RAPOR_SUBJECTS
     .filter((s) => {
-      if (s.minGrade && grade < s.minGrade) return false;
-      if (s.maxGrade && grade > s.maxGrade) return false;
+      // IPAS umumnya mulai di Kelas 3 pada Kurikulum Merdeka
+      if (s.id === 'ipas' && grade < 3) return false;
       return true;
     })
-    .map((s, idx) => ({
-      id: `canonical_${grade}_${s.code.toLowerCase()}`,
-      name: s.name,
-      code: s.code,
-      category: s.category,
-      teacher: s.teacher || '',
-      order: s.order || idx + 1,
-      isFromAcademicSettings: false,
-    }));
+    .map((s, idx) => {
+      let resolvedTeacher = '';
+      if (masterCls?.subjects) {
+        const matchedMaster = masterCls.subjects.find((ms) => isSameCanonicalSubject(ms.name, s.name));
+        if (matchedMaster?.teacher) {
+          resolvedTeacher = matchedMaster.teacher;
+        }
+      }
+      if (!resolvedTeacher && (s.category || 'umum') === 'umum') {
+        resolvedTeacher = homeroom || masterCls?.waliKelas || '';
+      }
+
+      return {
+        id: s.id,
+        name: s.name,
+        code: s.code,
+        category: (s.category || detectCategoryFromName(s.name)) as SubjectCategory,
+        teacher: resolvedTeacher,
+        order: s.order ?? idx + 1,
+        isFromAcademicSettings: false,
+      };
+    });
+}
+
+function getEraporFallbackCatalog(): AnalysisAcademicSubject[] {
+  return DEFAULT_RAPOR_SUBJECTS.map((s, idx) => ({
+    id: s.id,
+    name: s.name,
+    code: s.code,
+    category: (s.category || detectCategoryFromName(s.name)) as SubjectCategory,
+    order: s.order ?? idx + 1,
+    isFromAcademicSettings: false,
+  }));
+}
+
+/**
+ * Deduplikasi daftar mapel berdasarkan canonical key / normalized name
+ */
+function deduplicateSubjects(list: AnalysisAcademicSubject[]): AnalysisAcademicSubject[] {
+  const seen = new Set<string>();
+  const result: AnalysisAcademicSubject[] = [];
+
+  for (const subj of list) {
+    const name = (subj.name || '').trim();
+    if (!name) continue;
+    const dedupKey = getCanonicalSubjectKey(name) || normalizeSubjectString(name);
+    if (!dedupKey || seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+    result.push({
+      ...subj,
+      name,
+      code: (subj.code || name.slice(0, 4).toUpperCase()).trim(),
+    });
+  }
+
+  return result;
 }
 
 /**
@@ -204,9 +147,6 @@ export function extractGradeFromClassId(classId: string): number {
   return 1;
 }
 
-/**
- * Membaca cache dari localStorage dengan validasi TTL
- */
 function readLocalCache(): CachedData | null {
   try {
     if (typeof localStorage === 'undefined') return null;
@@ -222,16 +162,14 @@ function readLocalCache(): CachedData | null {
   return null;
 }
 
-/**
- * Menyimpan data ke memory dan localStorage
- */
-function writeLocalCache(classesMap: Record<string, AnalysisAcademicSubject[]>): void {
+function writeLocalCache(data: Omit<CachedData, 'timestamp'>): CachedData {
   const payload: CachedData = {
     timestamp: Date.now(),
-    classes: classesMap,
+    isFromErapor: data.isFromErapor,
+    classes: data.classes,
+    catalog: data.catalog,
   };
-  memorySubjectsCache = classesMap;
-  lastCacheTimestamp = payload.timestamp;
+  memoryCache = payload;
 
   try {
     if (typeof localStorage !== 'undefined') {
@@ -240,93 +178,122 @@ function writeLocalCache(classesMap: Record<string, AnalysisAcademicSubject[]>):
   } catch (err) {
     console.warn('[analysisAcademicBridge] Gagal menulis cache lokal:', err);
   }
+  return payload;
 }
 
 /**
- * Invalidate cache secara manual (misal saat admin mengedit mapel di Pengaturan Akademik)
+ * Invalidate cache secara manual (misal saat admin mengedit mapel/penugasan di Pengaturan Akademik)
  */
 export function invalidateAcademicSubjectsCache(): void {
-  memorySubjectsCache = null;
-  lastCacheTimestamp = 0;
+  memoryCache = null;
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_CACHE_KEY);
     }
-  } catch (err) {
+  } catch {
     // Ignore
   }
 }
 
 /**
  * Mengambil daftar mata pelajaran untuk kelas tertentu secara sinkron (0ms latency, Instant UI).
- * Menggunakan memori -> localStorage -> standard canonical fallback.
  */
 export function getAcademicSubjectsForClassSync(classId: string): AnalysisAcademicSubject[] {
   if (!classId) return [];
   const key = classId.toLowerCase().trim();
 
-  // 1. Cek memory cache
-  if (memorySubjectsCache && memorySubjectsCache[key] && memorySubjectsCache[key].length > 0) {
-    return memorySubjectsCache[key];
+  if (memoryCache?.classes?.[key] && memoryCache.classes[key].length > 0) {
+    return memoryCache.classes[key];
   }
 
-  // 2. Cek localStorage cache
   const localCache = readLocalCache();
-  if (localCache && localCache.classes && localCache.classes[key] && localCache.classes[key].length > 0) {
-    memorySubjectsCache = localCache.classes;
-    lastCacheTimestamp = localCache.timestamp;
+  if (localCache?.classes?.[key] && localCache.classes[key].length > 0) {
+    memoryCache = localCache;
     return localCache.classes[key];
   }
 
-  // 3. Fallback instan ke kurikulum standar SDIT Al Fikri
   const grade = extractGradeFromClassId(classId);
-  const fallbackList = getStandardSubjectsForGrade(grade, classId);
+  const fallbackList = getEraporFallbackSubjectsForGrade(grade, classId);
 
-  // Inisialisasi memory map sementara
-  if (!memorySubjectsCache) {
-    memorySubjectsCache = {};
+  if (!memoryCache) {
+    memoryCache = {
+      timestamp: 0,
+      isFromErapor: false,
+      classes: {},
+      catalog: getEraporFallbackCatalog(),
+    };
   }
-  memorySubjectsCache[key] = fallbackList;
+  memoryCache.classes[key] = fallbackList;
 
   return fallbackList;
 }
 
 /**
- * Melakukan sinkronisasi data mata pelajaran dan penugasan guru langsung dari
- * Pengaturan Akademik Supabase ke Generator Analisis.
- * Menggunakan Smart Caching (TTL 12 Jam) untuk menghemat Egress hingga mendekati 0 byte.
+ * Mengambil katalog mapel unik resmi e-Rapor secara sinkron.
+ */
+export function getEraporSubjectCatalogSync(): {
+  subjects: AnalysisAcademicSubject[];
+  isFromErapor: boolean;
+} {
+  if (memoryCache?.catalog && memoryCache.catalog.length > 0) {
+    return {
+      subjects: memoryCache.catalog,
+      isFromErapor: Boolean(memoryCache.isFromErapor),
+    };
+  }
+
+  const localCache = readLocalCache();
+  if (localCache?.catalog && localCache.catalog.length > 0) {
+    memoryCache = localCache;
+    return {
+      subjects: localCache.catalog,
+      isFromErapor: Boolean(localCache.isFromErapor),
+    };
+  }
+
+  return {
+    subjects: getEraporFallbackCatalog(),
+    isFromErapor: false,
+  };
+}
+
+/**
+ * Sinkronisasi data mata pelajaran dan penugasan guru langsung dari
+ * Pengaturan Akademik e-Rapor (Supabase) ke Generator Analisis.
  */
 export async function syncAcademicSubjectsFromCloud(
   force = false
 ): Promise<Record<string, AnalysisAcademicSubject[]>> {
-  // 1. Cek validitas cache jika tidak dipaksa refresh
   if (!force) {
-    if (memorySubjectsCache && Date.now() - lastCacheTimestamp < CACHE_TTL_MS) {
-      return memorySubjectsCache;
+    if (memoryCache && memoryCache.timestamp > 0 && Date.now() - memoryCache.timestamp < CACHE_TTL_MS) {
+      return memoryCache.classes;
     }
     const local = readLocalCache();
     if (local && Date.now() - local.timestamp < CACHE_TTL_MS) {
-      memorySubjectsCache = local.classes;
-      lastCacheTimestamp = local.timestamp;
+      memoryCache = local;
       return local.classes;
     }
   }
 
-  // 2. Jika Supabase tidak dikonfigurasi, gunakan standar lokal
   if (!isSupabaseConfigured()) {
     const defaultMap: Record<string, AnalysisAcademicSubject[]> = {};
     MASTER_CLASSES.forEach((cls) => {
       const grade = cls.level || extractGradeFromClassId(cls.id);
-      defaultMap[cls.id.toLowerCase()] = getStandardSubjectsForGrade(grade, cls.id);
+      defaultMap[cls.id.toLowerCase()] = getEraporFallbackSubjectsForGrade(grade, cls.id);
     });
-    writeLocalCache(defaultMap);
+    writeLocalCache({
+      isFromErapor: false,
+      classes: defaultMap,
+      catalog: getEraporFallbackCatalog(),
+    });
     return defaultMap;
   }
 
   try {
-    // 3. Ambil level akademik & penugasan guru secara efisien (hanya field yang relevan)
-    const [levels, assignmentsRes, teachersRes] = await Promise.all([
+    const [levels, periods, schoolClasses, allAssignments, teachersRes] = await Promise.all([
       fetchAcademicLevels().catch(() => []),
+      fetchAcademicPeriods().catch(() => []),
+      fetchActiveAcademicClasses().catch(() => []),
       fetchTeacherAssignments({ activeOnly: true }).catch(() => []),
       Promise.resolve(
         supabase
@@ -336,6 +303,11 @@ export async function syncAcademicSubjectsFromCloud(
       ).catch(() => ({ data: [] })),
     ]);
 
+    const activePeriod = periods.find((p) => p.is_active) || periods[0] || null;
+    const assignmentsRes = activePeriod
+      ? allAssignments.filter((a) => a.academic_period_id === activePeriod.id)
+      : allAssignments;
+
     const teachersList = (teachersRes?.data || []) as Array<{ id: string; name: string }>;
     const teacherNameMap: Record<string, string> = {};
     teachersList.forEach((t) => {
@@ -344,88 +316,138 @@ export async function syncAcademicSubjectsFromCloud(
       }
     });
 
-    // Peta wali kelas dari modul e-Rapor
-    const homeroomMap = getEraporHomeroomMap();
+    // Map school_classes.id (UUID/string) -> normalized class key (misal "2c", "1a")
+    const schoolClassIdToKey: Record<string, string> = {};
+    schoolClasses.forEach((sc) => {
+      const cleanName = (sc.name || '').replace(/^kelas\s+/i, '').trim().toLowerCase();
+      if (sc.id && cleanName) {
+        schoolClassIdToKey[sc.id] = cleanName;
+      }
+    });
 
+    // Fetch semua mapel per level aktif secara paralel
+    const sortedLevels = [...levels].sort((a, b) => a.grade - b.grade);
+    const levelSubjectsPairs = await Promise.all(
+      sortedLevels.map(async (lvl) => {
+        try {
+          const subs = await fetchAcademicSubjects(lvl.id);
+          return { level: lvl, subjects: subs };
+        } catch (e) {
+          console.warn(`[analysisAcademicBridge] Gagal fetch mapel level ${lvl.id}:`, e);
+          return { level: lvl, subjects: [] as AcademicSubject[] };
+        }
+      })
+    );
+
+    const subjectsByLevelId = new Map<string, AcademicSubject[]>();
+    const allCloudCatalogCandidates: AnalysisAcademicSubject[] = [];
+    let hasAnyCloudSubjects = false;
+
+    levelSubjectsPairs.forEach(({ level, subjects }) => {
+      const activeSorted = subjects
+        .filter((s) => s.active)
+        .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name));
+
+      subjectsByLevelId.set(level.id, activeSorted);
+
+      if (activeSorted.length > 0) {
+        hasAnyCloudSubjects = true;
+        activeSorted.forEach((s, idx) => {
+          allCloudCatalogCandidates.push({
+            id: s.id,
+            name: s.name.trim(),
+            code: s.code?.trim() || s.name.slice(0, 4).toUpperCase(),
+            category: (s.category || detectCategoryFromName(s.name)) as SubjectCategory,
+            order: s.display_order ?? idx + 1,
+            isFromAcademicSettings: true,
+          });
+        });
+      }
+    });
+
+    const homeroomMap = getEraporHomeroomMap();
     const resultMap: Record<string, AnalysisAcademicSubject[]> = {};
 
-    // 4. Proses setiap kelas master
     for (const masterCls of MASTER_CLASSES) {
       const classKey = masterCls.id.toLowerCase().trim();
       const grade = masterCls.level || extractGradeFromClassId(masterCls.id);
       const homeroomName = getEraporHomeroomForClass(masterCls.id, homeroomMap) || masterCls.waliKelas || '';
 
-      // Cari academic level yang cocok dengan grade
-      const matchedLevel = levels.find((lvl) => lvl.grade === grade);
+      const matchedLevel = sortedLevels.find((lvl) => lvl.grade === grade);
+      const subjectRows = matchedLevel ? subjectsByLevelId.get(matchedLevel.id) || [] : [];
 
-      let subjectRows: AcademicSubject[] = [];
-      if (matchedLevel && matchedLevel.id) {
-        try {
-          subjectRows = await fetchAcademicSubjects(matchedLevel.id);
-        } catch (e) {
-          console.warn(`[analysisAcademicBridge] Gagal fetch mapel level ${matchedLevel.id}:`, e);
-        }
-      }
+      if (subjectRows.length > 0) {
+        const classAssignments = assignmentsRes.filter((asg) => {
+          if (!asg.active) return false;
+          const mappedKey = schoolClassIdToKey[asg.class_id] || '';
+          return (
+            asg.class_id === masterCls.id ||
+            asg.class_id.toLowerCase() === classKey ||
+            mappedKey === classKey
+          );
+        });
 
-      if (subjectRows && subjectRows.length > 0) {
-        // Map data dari Pengaturan Akademik E-Rapor
-        const mappedList: AnalysisAcademicSubject[] = subjectRows
-          .filter((s) => s.active)
-          .sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name))
-          .map((s, idx) => {
-            // Cari penugasan guru spesifik untuk kelas & mapel ini
-            const assignment = assignmentsRes.find(
-              (asg) =>
-                asg.active &&
-                (asg.class_id === masterCls.id || asg.class_id.toLowerCase() === classKey) &&
-                asg.subject_id === s.id
+        const homeroomAssignment = classAssignments.find(
+          (asg) => asg.assignment_type === 'homeroom_teacher'
+        );
+        const resolvedHomeroom =
+          (homeroomAssignment?.teacher_id && teacherNameMap[homeroomAssignment.teacher_id]) ||
+          homeroomName;
+
+        const mappedList: AnalysisAcademicSubject[] = subjectRows.map((s, idx) => {
+          const subjectAssignment = classAssignments.find(
+            (asg) => asg.assignment_type === 'subject_teacher' && asg.subject_id === s.id
+          );
+
+          let assignedTeacher = '';
+          if (subjectAssignment?.teacher_id && teacherNameMap[subjectAssignment.teacher_id]) {
+            assignedTeacher = teacherNameMap[subjectAssignment.teacher_id];
+          } else if (masterCls.subjects) {
+            const existingSubj = masterCls.subjects.find((ms) =>
+              isSameCanonicalSubject(ms.name, s.name)
             );
-
-            let assignedTeacher = '';
-            if (assignment && assignment.teacher_id && teacherNameMap[assignment.teacher_id]) {
-              assignedTeacher = teacherNameMap[assignment.teacher_id];
-            } else if (masterCls.subjects) {
-              // Cek penugasan guru di master exam data jika ada
-              const existingSubj = masterCls.subjects.find(
-                (ms) => ms.name.toLowerCase() === s.name.toLowerCase()
-              );
-              if (existingSubj && existingSubj.teacher) {
-                assignedTeacher = existingSubj.teacher;
-              }
+            if (existingSubj?.teacher) {
+              assignedTeacher = existingSubj.teacher;
             }
+          }
 
-            // Jika masih kosong dan merupakan mapel umum tematik, gunakan wali kelas
-            if (!assignedTeacher && s.category === 'umum') {
-              assignedTeacher = homeroomName;
-            }
+          if (!assignedTeacher && (s.category || detectCategoryFromName(s.name)) === 'umum') {
+            assignedTeacher = resolvedHomeroom;
+          }
 
-            return {
-              id: s.id,
-              name: s.name,
-              code: s.code || s.name.slice(0, 4).toUpperCase(),
-              category: s.category || detectCategoryFromName(s.name),
-              teacher: assignedTeacher,
-              order: s.display_order ?? idx + 1,
-              isFromAcademicSettings: true,
-            };
-          });
+          return {
+            id: s.id,
+            name: s.name.trim(),
+            code: s.code?.trim() || s.name.slice(0, 4).toUpperCase(),
+            category: (s.category || detectCategoryFromName(s.name)) as SubjectCategory,
+            teacher: assignedTeacher,
+            order: s.display_order ?? idx + 1,
+            isFromAcademicSettings: true,
+          };
+        });
 
-        resultMap[classKey] = mappedList;
+        resultMap[classKey] = deduplicateSubjects(mappedList);
       } else {
-        // Fallback ke kurikulum standar jika level belum diatur
-        resultMap[classKey] = getStandardSubjectsForGrade(grade, masterCls.id);
+        resultMap[classKey] = getEraporFallbackSubjectsForGrade(grade, masterCls.id);
       }
     }
 
-    writeLocalCache(resultMap);
+    const catalog = hasAnyCloudSubjects
+      ? deduplicateSubjects(allCloudCatalogCandidates)
+      : getEraporFallbackCatalog();
+
+    writeLocalCache({
+      isFromErapor: hasAnyCloudSubjects,
+      classes: resultMap,
+      catalog,
+    });
     return resultMap;
   } catch (err) {
     console.error('[analysisAcademicBridge] Error syncing from cloud:', err);
-    // Kembalikan cache yang ada atau fallback
     const fallbackMap: Record<string, AnalysisAcademicSubject[]> = {};
     MASTER_CLASSES.forEach((cls) => {
       const grade = cls.level || extractGradeFromClassId(cls.id);
-      fallbackMap[cls.id.toLowerCase()] = getStandardSubjectsForGrade(grade, cls.id);
+      fallbackMap[cls.id.toLowerCase()] = getEraporFallbackSubjectsForGrade(grade, cls.id);
     });
     return fallbackMap;
   }
@@ -441,62 +463,152 @@ export async function getAcademicSubjectsForClass(
   if (!classId) return [];
   const key = classId.toLowerCase().trim();
 
-  // 1. Cek memory cache terlebih dahulu
-  if (!options?.forceRefresh && memorySubjectsCache && memorySubjectsCache[key]) {
-    return memorySubjectsCache[key];
+  if (
+    !options?.forceRefresh &&
+    memoryCache &&
+    memoryCache.timestamp > 0 &&
+    Date.now() - memoryCache.timestamp < CACHE_TTL_MS &&
+    memoryCache.classes[key]?.length
+  ) {
+    return memoryCache.classes[key];
   }
 
-  // 2. Lakukan sync
   const all = await syncAcademicSubjectsFromCloud(options?.forceRefresh || false);
-  if (all && all[key] && all[key].length > 0) {
+  if (all?.[key]?.length) {
     return all[key];
   }
 
-  // 3. Fallback jika kelas belum ada di map
   const grade = extractGradeFromClassId(classId);
-  return getStandardSubjectsForGrade(grade, classId);
+  return getEraporFallbackSubjectsForGrade(grade, classId);
 }
 
 /**
- * Mengambil seluruh daftar nama mata pelajaran kanonikal unik (untuk preset Guru Bidang)
+ * Sinkronisasi katalog mapel resmi e-Rapor unik dari cloud.
+ */
+export async function syncEraporSubjectCatalog(force = false): Promise<{
+  subjects: AnalysisAcademicSubject[];
+  isFromErapor: boolean;
+}> {
+  await syncAcademicSubjectsFromCloud(force);
+  return getEraporSubjectCatalogSync();
+}
+
+/**
+ * Mengambil seluruh daftar nama mata pelajaran resmi e-Rapor unik (tanpa hardcoded ekstra).
  */
 export function getAllCanonicalSubjectNames(): string[] {
-  const local = readLocalCache();
-  const namesSet = new Set<string>();
+  return getEraporSubjectCatalogSync().subjects.map((s) => s.name);
+}
 
-  // Standar Kurikulum Merdeka SDIT Al Fikri
-  const standardPresets = [
-    'Pendidikan Agama Islam dan Budi Pekerti',
-    'Pendidikan Pancasila',
-    'Bahasa Indonesia',
-    'Matematika',
-    'Ilmu Pengetahuan Alam dan Sosial (IPAS)',
-    'Pendidikan Jasmani, Olahraga, dan Kesehatan',
-    'Seni Rupa',
-    'Seni Musik',
-    'Seni Tari / Teater',
-    'Bahasa Arab',
-    'Bahasa Inggris',
-    'Bahasa Sunda',
-    'BTQ (Baca Tulis Al-Qur\'an)',
-    'Tahfidz Al-Qur\'an',
-    'Akidah Akhlak',
-    'Fiqih',
-    'Informatika',
-    'PLKJ',
-  ];
+/**
+ * Memetakan ID/nama kelas dari e-Rapor (`school_classes`) ke ID kelas MASTER_CLASSES (misal "2C").
+ */
+function resolveMasterClassId(rawClassId: string, rawClassName: string): string {
+  const cleanName = (rawClassName || '').replace(/^kelas\s+/i, '').trim();
+  const byName = MASTER_CLASSES.find(
+    (c) => c.id.toLowerCase() === cleanName.toLowerCase() || c.name.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (byName) return byName.id;
 
-  standardPresets.forEach((n) => namesSet.add(n));
+  const byId = MASTER_CLASSES.find((c) => c.id.toLowerCase() === (rawClassId || '').toLowerCase());
+  if (byId) return byId.id;
 
-  if (local && local.classes) {
-    Object.values(local.classes).forEach((subjs) => {
-      subjs.forEach((s) => {
-        if (s.name && s.name.trim()) {
-          namesSet.add(s.name.trim());
-        }
-      });
-    });
+  return cleanName || rawClassId;
+}
+
+/**
+ * Mengambil cakupan mapel & rombel yang ditugaskan kepada guru yang sedang login di e-Rapor.
+ * Jika bukan login guru / offline / belum ada assignment, mengembalikan hasAssignments: false.
+ */
+export async function getTeacherAssignedEraporScope(): Promise<TeacherEraporAnalysisScope> {
+  const activeTeacher = getActiveTeacherSession();
+  if (!activeTeacher?.id || !isSupabaseConfigured()) {
+    return {
+      hasAssignments: false,
+      isHomeroom: false,
+      homeroomClassIds: [],
+      assignedSubjects: [],
+    };
   }
 
-  return Array.from(namesSet);
+  try {
+    const access = await getTeacherAcademicAccess(activeTeacher.id);
+    if (!access.hasAssignments || access.contexts.length === 0) {
+      return {
+        hasAssignments: false,
+        isHomeroom: access.homeroomAssignments.length > 0,
+        homeroomClassIds: [],
+        assignedSubjects: [],
+      };
+    }
+
+    const homeroomClassSet = new Set<string>();
+    const subjectMap = new Map<string, AssignedEraporSubjectScope>();
+
+    // Prioritaskan subject_teacher contexts terlebih dahulu agar aksesType akurat
+    const sortedContexts = [...access.contexts].sort((a, b) => {
+      if (a.accessType !== b.accessType) {
+        return a.accessType === 'subject_teacher' ? -1 : 1;
+      }
+      return a.subjectDisplayOrder - b.subjectDisplayOrder || a.subjectName.localeCompare(b.subjectName);
+    });
+
+    for (const ctx of sortedContexts) {
+      const masterClassId = resolveMasterClassId(ctx.classId, ctx.className);
+      if (ctx.accessType === 'homeroom_teacher') {
+        homeroomClassSet.add(masterClassId);
+      }
+
+      const canonicalKey =
+        getCanonicalSubjectKey(ctx.subjectName) || normalizeSubjectString(ctx.subjectName);
+      if (!canonicalKey) continue;
+
+      const existing = subjectMap.get(canonicalKey);
+      if (!existing) {
+        subjectMap.set(canonicalKey, {
+          id: ctx.subjectId,
+          name: ctx.subjectName.trim(),
+          code: (ctx.subjectCode || ctx.subjectName.slice(0, 4).toUpperCase()).trim(),
+          category: detectCategoryFromName(ctx.subjectName),
+          classIds: [masterClassId],
+          accessType: ctx.accessType,
+          order: ctx.subjectDisplayOrder,
+        });
+      } else {
+        if (!existing.classIds.includes(masterClassId)) {
+          existing.classIds.push(masterClassId);
+        }
+        if (ctx.accessType === 'subject_teacher') {
+          existing.accessType = 'subject_teacher';
+        }
+      }
+    }
+
+    const assignedSubjects = Array.from(subjectMap.values())
+      .map((s) => ({
+        ...s,
+        classIds: [...s.classIds].sort(),
+      }))
+      .sort((a, b) => {
+        if (a.accessType !== b.accessType) {
+          return a.accessType === 'subject_teacher' ? -1 : 1;
+        }
+        return a.order - b.order || a.name.localeCompare(b.name);
+      });
+
+    return {
+      hasAssignments: assignedSubjects.length > 0,
+      isHomeroom: homeroomClassSet.size > 0,
+      homeroomClassIds: Array.from(homeroomClassSet).sort(),
+      assignedSubjects,
+    };
+  } catch (err) {
+    console.warn('[analysisAcademicBridge] Gagal membaca scope penugasan e-Rapor guru:', err);
+    return {
+      hasAssignments: false,
+      isHomeroom: false,
+      homeroomClassIds: [],
+      assignedSubjects: [],
+    };
+  }
 }

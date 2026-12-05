@@ -33,6 +33,7 @@ import {
   clearActiveSession,
   createNewSession,
   addSubjectToSession,
+  addMultipleSubjectsToSession,
   removeSubjectFromSession,
   saveStudentSubjectResult,
   saveSessionForClass,
@@ -41,6 +42,7 @@ import { SessionSetupCard } from './analysis/SessionSetupCard';
 import { SessionDashboard } from './analysis/SessionDashboard';
 import { SubjectTeacherWorkspace } from './analysis/SubjectTeacherWorkspace';
 import { SubjectConfigModal } from './analysis/SubjectConfigModal';
+import { LoadEraporSubjectsModal } from './analysis/LoadEraporSubjectsModal';
 import { StudentAnswerInputModal } from './analysis/StudentAnswerInputModal';
 import { SessionRekapModal } from './analysis/SessionRekapModal';
 import { SubjectStatsModal } from './analysis/SubjectStatsModal';
@@ -93,6 +95,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
   // Sub-modal states
   const [isSubjectConfigOpen, setIsSubjectConfigOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<AnalysisSubject | null>(null);
+  const [isBatchLoadOpen, setIsBatchLoadOpen] = useState(false);
 
   const [isStudentInputOpen, setIsStudentInputOpen] = useState(false);
   const [activeInputSubject, setActiveInputSubject] = useState<AnalysisSubject | null>(null);
@@ -249,6 +252,21 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
     setActiveSession(updated);
     setIsSubjectConfigOpen(false);
     setEditingSubject(null);
+  };
+
+  // Handler: Batch Load Multiple Subjects from e-Rapor
+  const handleBatchAddSubjects = (
+    items: Array<{
+      subjectId: string;
+      subjectName: string;
+      teacherName?: string;
+      config: AnalysisQuestionConfig;
+    }>
+  ) => {
+    if (!activeSession) return;
+    const updated = addMultipleSubjectsToSession(activeSession, items);
+    setActiveSession(updated);
+    setIsBatchLoadOpen(false);
   };
 
   // Handler: Save Student Result
@@ -634,6 +652,7 @@ const handleSaveStudentResult = (
                 onResetSession={handleResetSession}
                 onDeleteSubject={handleDeleteSubject}
                 onSwitchClass={handleSwitchClass}
+                onOpenBatchLoadErapor={() => setIsBatchLoadOpen(true)}
               />
             ) : (
               <SessionSetupCard
@@ -800,8 +819,21 @@ const handleSaveStudentResult = (
           activeClass={currentActiveClass}
           defaultTeacherName={activeSession?.teacherName}
           existingSubject={editingSubject}
+          existingSessionSubjects={activeSession?.subjects || []}
+          onOpenBatchLoad={() => setIsBatchLoadOpen(true)}
           onSave={handleSaveSubjectConfig}
         />
+
+        {/* 1b. Batch Load e-Rapor Subjects Modal */}
+        {activeSession && (
+          <LoadEraporSubjectsModal
+            isOpen={isBatchLoadOpen}
+            onClose={() => setIsBatchLoadOpen(false)}
+            session={activeSession}
+            activeClass={currentActiveClass}
+            onConfirm={handleBatchAddSubjects}
+          />
+        )}
 
         {/* 2. Student Answer Input Modal */}
         {activeSession && activeInputSubject && (

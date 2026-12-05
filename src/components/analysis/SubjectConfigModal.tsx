@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   BookOpen,
   Settings2,
   CheckCircle2,
+  Layers,
   AlertCircle,
-  HelpCircle,
-  Plus,
 } from 'lucide-react';
-import { MasterClass, MasterSubject } from '../../data/masterExamData';
+import { MasterClass } from '../../data/masterExamData';
 import {
   AnalysisQuestionConfig,
   AnalysisSubject,
@@ -21,6 +20,7 @@ import {
   getAcademicSubjectsForClass,
   AnalysisAcademicSubject,
 } from '../../services/analysis/analysisAcademicBridge';
+import { isSameCanonicalSubject } from '../../services/analysis/analysisSubjectAliasing';
 
 interface SubjectConfigModalProps {
   isOpen: boolean;
@@ -28,6 +28,8 @@ interface SubjectConfigModalProps {
   activeClass: MasterClass | null;
   defaultTeacherName?: string;
   existingSubject?: AnalysisSubject | null;
+  existingSessionSubjects?: AnalysisSubject[];
+  onOpenBatchLoad?: () => void;
   onSave: (data: {
     subjectId: string;
     subjectName: string;
@@ -42,6 +44,8 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
   activeClass,
   defaultTeacherName,
   existingSubject,
+  existingSessionSubjects = [],
+  onOpenBatchLoad,
   onSave,
 }) => {
   const [academicSubjects, setAcademicSubjects] = useState<AnalysisAcademicSubject[]>(() => {
@@ -68,27 +72,47 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
   // Intercept phone back button so modal closes gracefully without leaving web
   useModalNavigation('subject-config', isOpen, onClose);
 
-  // Sync academic subjects from bridge
+  // Helper: cek apakah sebuah mapel sudah ada di sesi kelas saat ini
+  const isSubjectAlreadyInSession = (subj: AnalysisAcademicSubject): boolean => {
+    return existingSessionSubjects.some(
+      (es) =>
+        es.subjectId === subj.id ||
+        es.subjectName.toLowerCase().trim() === subj.name.toLowerCase().trim() ||
+        isSameCanonicalSubject(es.subjectName, subj.name)
+    );
+  };
+
+  // Sync academic subjects from e-Rapor bridge
   useEffect(() => {
-    if (activeClass?.id) {
-      const syncList = getAcademicSubjectsForClassSync(activeClass.id);
-      if (syncList && syncList.length > 0) {
-        setAcademicSubjects(syncList);
-      }
-      getAcademicSubjectsForClass(activeClass.id).then((fresh) => {
-        if (fresh && fresh.length > 0) {
-          setAcademicSubjects(fresh);
-        }
-      });
+    if (!isOpen || !activeClass?.id) return;
+    const syncList = getAcademicSubjectsForClassSync(activeClass.id);
+    if (syncList && syncList.length > 0) {
+      setAcademicSubjects(syncList);
     }
+    getAcademicSubjectsForClass(activeClass.id).then((fresh) => {
+      if (fresh && fresh.length > 0) {
+        setAcademicSubjects(fresh);
+      }
+    });
   }, [activeClass?.id, isOpen]);
 
   // Initialize form when opening
   useEffect(() => {
+    if (!isOpen) return;
+
     if (existingSubject) {
-      setSelectedSubjectId(existingSubject.subjectId);
+      const matched =
+        academicSubjects.find((s) => s.id === existingSubject.subjectId) ||
+        academicSubjects.find(
+          (s) => s.name.toLowerCase().trim() === existingSubject.subjectName.toLowerCase().trim()
+        ) ||
+        academicSubjects.find((s) =>
+          isSameCanonicalSubject(s.name, existingSubject.subjectName)
+        );
+
+      setSelectedSubjectId(matched ? matched.id : 'CUSTOM');
       setCustomSubjectName(existingSubject.subjectName);
-      setTeacherName(existingSubject.teacherName || defaultTeacherName || '');
+      setTeacherName(existingSubject.teacherName || matched?.teacher || defaultTeacherName || '');
       setPgCount(existingSubject.config.pgCount);
       setPgWeight(existingSubject.config.pgWeight);
       setIsianCount(existingSubject.config.isianCount);
@@ -97,10 +121,12 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
       setCCount(existingSubject.config.cCount);
       setCWeight(existingSubject.config.cWeight);
     } else if (academicSubjects.length > 0) {
-      const first = academicSubjects[0];
-      setSelectedSubjectId(first.id);
-      setCustomSubjectName(first.name);
-      setTeacherName(first.teacher || defaultTeacherName || activeClass?.waliKelas || '');
+      // Pilih otomatis mapel pertama yang BELUM ada di sesi
+      const firstAvailable =
+        academicSubjects.find((s) => !isSubjectAlreadyInSession(s)) || academicSubjects[0];
+      setSelectedSubjectId(firstAvailable.id);
+      setCustomSubjectName(firstAvailable.name);
+      setTeacherName(firstAvailable.teacher || defaultTeacherName || activeClass?.waliKelas || '');
       setPgCount(25);
       setPgWeight(1);
       setIsianCount(10);
@@ -108,7 +134,7 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
       setCType('Uraian');
       setCCount(5);
       setCWeight(2);
-    } else if (activeClass && activeClass.subjects && activeClass.subjects.length > 0) {
+    } else if (activeClass?.subjects?.length) {
       const first = activeClass.subjects[0];
       setSelectedSubjectId(first.id);
       setCustomSubjectName(first.name);
@@ -121,12 +147,31 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
       setCCount(5);
       setCWeight(2);
     } else {
+      setSelectedSubjectId('CUSTOM');
+      setCustomSubjectName('');
       setTeacherName(defaultTeacherName || '');
       setPgCount(25);
       setIsianCount(10);
       setCCount(5);
     }
-  }, [existingSubject, activeClass, academicSubjects, defaultTeacherName, isOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingSubject, activeClass?.id, academicSubjects, defaultTeacherName, isOpen]);
+
+  const selectedAcademicSubject = useMemo(
+    () => academicSubjects.find((s) => s.id === selectedSubjectId) || null,
+    [academicSubjects, selectedSubjectId]
+  );
+
+  const selectedAlreadyAdded = useMemo(() => {
+    if (existingSubject || !selectedAcademicSubject) return false;
+    return isSubjectAlreadyInSession(selectedAcademicSubject);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingSubject, selectedAcademicSubject, existingSessionSubjects]);
+
+  const isFromEraporCloud = useMemo(
+    () => academicSubjects.some((s) => s.isFromAcademicSettings),
+    [academicSubjects]
+  );
 
   if (!isOpen) return null;
 
@@ -174,7 +219,7 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
       selectedSubjectId === 'CUSTOM'
         ? `custom_${Date.now()}`
         : selectedSubjectId || `subj_${Date.now()}`;
-    
+
     const matchedSubject =
       academicSubjects.find((s) => s.id === selectedSubjectId) ||
       activeClass?.subjects.find((s) => s.id === selectedSubjectId);
@@ -192,6 +237,13 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
     });
     onClose();
   };
+
+  const categoryLabel =
+    selectedAcademicSubject?.category === 'agama'
+      ? 'Agama'
+      : selectedAcademicSubject?.category === 'mulok'
+      ? 'Mulok'
+      : 'Umum';
 
   return (
     <div
@@ -227,6 +279,28 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain">
+            {/* Shortcut Muat Sekaligus dari e-Rapor (hanya saat tambah baru) */}
+            {!existingSubject && onOpenBatchLoad && (
+              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/90 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Layers className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <p className="text-xs text-emerald-950 font-medium leading-snug">
+                    Ingin menambah beberapa mapel sekaligus?
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBatchLoad();
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
+                >
+                  Muat dari e-Rapor
+                </button>
+              </div>
+            )}
+
             {/* Pilih Mapel Master */}
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -234,8 +308,8 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
                   Mata Pelajaran
                 </label>
                 <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[10px] font-semibold text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>e-Rapor Terhubung</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>{isFromEraporCloud ? 'e-Rapor Terhubung' : 'Daftar e-Rapor'}</span>
                 </div>
               </div>
               <select
@@ -244,34 +318,82 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
                 className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm sm:text-base text-slate-800 font-medium outline-none transition-all cursor-pointer"
               >
                 {academicSubjects.length > 0
-                  ? academicSubjects.map((subj) => (
-                      <option key={subj.id} value={subj.id} className="bg-white text-slate-800">
-                        {subj.name} {subj.teacher ? `(Guru: ${subj.teacher})` : ''} [{subj.category === 'agama' ? 'Agama' : subj.category === 'mulok' ? 'Mulok' : 'Umum'}]
-                      </option>
-                    ))
+                  ? academicSubjects.map((subj) => {
+                      const alreadyAdded =
+                        !existingSubject && isSubjectAlreadyInSession(subj);
+                      return (
+                        <option key={subj.id} value={subj.id} className="bg-white text-slate-800">
+                          {subj.name}{alreadyAdded ? ' ✓ Sudah di Sesi' : ''}
+                        </option>
+                      );
+                    })
                   : activeClass?.subjects.map((subj) => (
                       <option key={subj.id} value={subj.id} className="bg-white text-slate-800">
-                        {subj.name} {subj.teacher ? `(Guru: ${subj.teacher})` : ''}
+                        {subj.name}
                       </option>
                     ))}
-                <option value="CUSTOM" className="bg-white text-slate-800 font-semibold">+ Tambah Mapel Lain (Kustom)</option>
+                <option value="CUSTOM" className="bg-white text-slate-800 font-semibold">
+                  + Tambah Mapel Lain (Kustom)
+                </option>
               </select>
+
+              {/* Keterangan ringkas Guru Pengampu & Kategori di bawah dropdown */}
+              {selectedSubjectId !== 'CUSTOM' && selectedAcademicSubject && (
+                <div className="mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-600 truncate">
+                    Guru: <strong className="font-semibold text-slate-800">{teacherName || '-'}</strong>
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {selectedAcademicSubject.code && (
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-600">
+                        {selectedAcademicSubject.code}
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-600">
+                      {categoryLabel}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {selectedAlreadyAdded && (
+                <div className="mt-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-[11px] text-amber-900">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    Mapel ini sudah ada di sesi kelas. Menyimpan akan memperbarui struktur soal tanpa menghapus nilai siswa.
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Input nama mapel kustom jika dipilih */}
             {selectedSubjectId === 'CUSTOM' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Nama Mata Pelajaran Kustom
-                </label>
-                <input
-                  type="text"
-                  value={customSubjectName}
-                  onChange={(e) => setCustomSubjectName(e.target.value)}
-                  placeholder="Contoh: Bahasa Sunda / Tahfidz"
-                  className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-medium outline-none transition-all"
-                  required
-                />
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Nama Mata Pelajaran Kustom
+                  </label>
+                  <input
+                    type="text"
+                    value={customSubjectName}
+                    onChange={(e) => setCustomSubjectName(e.target.value)}
+                    placeholder="Contoh: Bahasa Sunda / Tahfidz"
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-medium outline-none transition-all"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Guru Pengampu
+                  </label>
+                  <input
+                    type="text"
+                    value={teacherName}
+                    onChange={(e) => setTeacherName(e.target.value)}
+                    placeholder="Nama guru pengampu"
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-medium outline-none transition-all"
+                  />
+                </div>
               </div>
             )}
 
