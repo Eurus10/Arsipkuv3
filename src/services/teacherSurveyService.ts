@@ -24,27 +24,61 @@ const SETTINGS_COLLECTION = 'settings';
 const SURVEY_QUESTIONS_DOC_ID = 'teacher_survey_questions';
 const LOCAL_QUESTIONS_CACHE_KEY = 'sdit_teacher_survey_questions_v1';
 
+export type SurveyQuestionId =
+  | 'q1Rating'
+  | 'q2Rating'
+  | 'q3Rating'
+  | 'q4Rating'
+  | 'q5Answer';
+
+export type SurveyQuestionType = 'rating' | 'text';
+
 export interface SurveyQuestionDef {
-  id: 'q1Rating' | 'q2Rating' | 'q3Rating';
+  id: SurveyQuestionId;
+  type: SurveyQuestionType;
   shortLabel: string;
   question: string;
+  placeholder?: string;
 }
+
+const LEGACY_FORMAL_Q1 = 'Seberapa mudah tampilan dan menu aplikasi ini digunakan?';
+const LEGACY_FORMAL_Q2 = 'Seberapa membantu aplikasi ini untuk tugas harian Anda?';
+const LEGACY_FORMAL_Q3 = 'Bagaimana kecepatan dan kelancaran aplikasi saat digunakan?';
+const LEGACY_3Q_SUBTITLE =
+  'Survei Perlindungan PaJek — Bantu jaga semangat & kelancaran aplikasi lewat 3 penilaian singkat.';
 
 export const DEFAULT_TEACHER_SURVEY_QUESTIONS: SurveyQuestionDef[] = [
   {
     id: 'q1Rating',
-    shortLabel: 'Kemudahan Aplikasi',
-    question: 'Seberapa mudah tampilan dan menu aplikasi ini digunakan?',
+    type: 'rating',
+    shortLabel: 'Tampilan & Menu',
+    question: 'Gimana nih tampilannya, gampang dipahami & nggak bikin bingung kan?',
   },
   {
     id: 'q2Rating',
+    type: 'rating',
     shortLabel: 'Manfaat Kerja',
-    question: 'Seberapa membantu aplikasi ini untuk tugas harian Anda?',
+    question: 'Seberapa kebantu kerjaan Bapak/Ibu sehari-hari sejak pakai aplikasi ini?',
   },
   {
     id: 'q3Rating',
-    shortLabel: 'Kelancaran Akses',
-    question: 'Bagaimana kecepatan dan kelancaran aplikasi saat digunakan?',
+    type: 'rating',
+    shortLabel: 'Kecepatan & Lancar',
+    question: 'Waktu dibuka di HP atau laptop, udah sat-set dan lancar jaya belum?',
+  },
+  {
+    id: 'q4Rating',
+    type: 'rating',
+    shortLabel: 'Update & Respon PaJek',
+    question: 'Seberapa puas sama respon & pembaruan fitur dari PaJek sejauh ini?',
+  },
+  {
+    id: 'q5Answer',
+    type: 'text',
+    shortLabel: 'Usulan Fitur PaJek',
+    question: 'Kira-kira fitur apa lagi nih yang perlu PaJek tambah biar kerja makin santai?',
+    placeholder:
+      'Tulis santai aja, misal: tambah rekap nilai X, mode gelap, atau "Sudah mantap!"',
   },
 ];
 
@@ -59,7 +93,7 @@ export interface SurveyConfig {
 export const DEFAULT_SURVEY_CONFIG: SurveyConfig = {
   title: 'SULINGJEK',
   subtitle:
-    'Survei Perlindungan PaJek — Bantu jaga semangat & kelancaran aplikasi lewat 3 penilaian singkat.',
+    'Survei Perlindungan PaJek — Jawab santai 5 pertanyaan singkat biar aplikasi makin nyaman dipakai!',
   questions: DEFAULT_TEACHER_SURVEY_QUESTIONS,
 };
 
@@ -72,6 +106,8 @@ export interface TeacherSurveyItem {
   q1Rating: number;
   q2Rating: number;
   q3Rating: number;
+  q4Rating?: number;
+  q5Answer?: string;
   averageRating: number;
   note?: string;
   deviceType?: 'mobile' | 'tablet' | 'desktop';
@@ -338,6 +374,8 @@ export async function submitTeacherSurvey(params: {
   q1Rating: number;
   q2Rating: number;
   q3Rating: number;
+  q4Rating?: number;
+  q5Answer?: string;
   note?: string;
 }): Promise<TeacherSurveyItem> {
   const { teacher } = params;
@@ -359,7 +397,9 @@ export async function submitTeacherSurvey(params: {
   const q1 = clampRating(params.q1Rating);
   const q2 = clampRating(params.q2Rating);
   const q3 = clampRating(params.q3Rating);
-  const averageRating = Number(((q1 + q2 + q3) / 3).toFixed(2));
+  const q4 = clampRating(params.q4Rating ?? params.q3Rating);
+  const cleanQ5Answer = (params.q5Answer || '').trim().slice(0, 1000);
+  const averageRating = Number(((q1 + q2 + q3 + q4) / 4).toFixed(2));
   const cleanNote = (params.note || '').trim().slice(0, 1000);
   const cleanTeacherName = teacher.name.trim().slice(0, 120);
   const cleanNormalized = (
@@ -386,6 +426,8 @@ export async function submitTeacherSurvey(params: {
     q1Rating: q1,
     q2Rating: q2,
     q3Rating: q3,
+    q4Rating: q4,
+    q5Answer: cleanQ5Answer,
     averageRating,
     note: cleanNote,
     deviceType: safeDeviceType,
@@ -491,16 +533,36 @@ export async function resetAllTeacherSurveys(): Promise<number> {
 }
 
 function sanitizeQuestionsList(input?: Partial<SurveyQuestionDef>[]): SurveyQuestionDef[] {
+  const legacyDefaultsMap: Record<string, string> = {
+    q1Rating: LEGACY_FORMAL_Q1,
+    q2Rating: LEGACY_FORMAL_Q2,
+    q3Rating: LEGACY_FORMAL_Q3,
+  };
+
   return DEFAULT_TEACHER_SURVEY_QUESTIONS.map((def, idx) => {
     const candidate = Array.isArray(input)
       ? input.find((item) => item?.id === def.id) || input[idx]
       : undefined;
-    const shortLabel = String(candidate?.shortLabel || '').trim().slice(0, 50) || def.shortLabel;
-    const question = String(candidate?.question || '').trim().slice(0, 240) || def.question;
+
+    const rawQuestion = String(candidate?.question || '').trim().slice(0, 240);
+    const isLegacyUntouched =
+      !rawQuestion || rawQuestion === legacyDefaultsMap[def.id];
+
+    const rawShortLabel = String(candidate?.shortLabel || '').trim().slice(0, 50);
+    const useNewDefaultLabel = isLegacyUntouched || !rawShortLabel;
+
     return {
       id: def.id,
-      shortLabel,
-      question,
+      type: def.type,
+      shortLabel: useNewDefaultLabel ? def.shortLabel : rawShortLabel,
+      question: isLegacyUntouched ? def.question : rawQuestion,
+      ...(def.placeholder
+        ? {
+            placeholder:
+              String(candidate?.placeholder || '').trim().slice(0, 160) ||
+              def.placeholder,
+          }
+        : {}),
     };
   });
 }
@@ -515,8 +577,11 @@ function sanitizeSurveyConfig(input?: Partial<SurveyConfig> | Partial<SurveyQues
   }
   const title =
     String(input?.title || '').trim().slice(0, 60) || DEFAULT_SURVEY_CONFIG.title;
+  const rawSubtitle = String(input?.subtitle || '').trim().slice(0, 200);
   const subtitle =
-    String(input?.subtitle || '').trim().slice(0, 200) || DEFAULT_SURVEY_CONFIG.subtitle;
+    !rawSubtitle || rawSubtitle === LEGACY_3Q_SUBTITLE
+      ? DEFAULT_SURVEY_CONFIG.subtitle
+      : rawSubtitle;
   const questions = sanitizeQuestionsList(input?.questions);
   return { title, subtitle, questions };
 }

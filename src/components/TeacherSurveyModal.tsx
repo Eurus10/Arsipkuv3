@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { TeacherUser } from '../types';
 import {
@@ -26,10 +27,10 @@ interface TeacherSurveyModalProps {
 
 const RATING_LABELS: Record<number, string> = {
   1: 'Kurang',
-  2: 'Cukup',
-  3: 'Baik',
-  4: 'Puas',
-  5: 'Sangat Puas',
+  2: 'Lumayan',
+  3: 'Cukup Oke',
+  4: 'Mantap',
+  5: 'Top Banget',
 };
 
 export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
@@ -42,11 +43,14 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
     q1Rating: number;
     q2Rating: number;
     q3Rating: number;
+    q4Rating: number;
   }>({
     q1Rating: 0,
     q2Rating: 0,
     q3Rating: 0,
+    q4Rating: 0,
   });
+  const [q5Answer, setQ5Answer] = useState('');
   const [surveyConfig, setSurveyConfig] = useState<SurveyConfig>(
     DEFAULT_SURVEY_CONFIG
   );
@@ -65,7 +69,8 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setRatings({ q1Rating: 0, q2Rating: 0, q3Rating: 0 });
+      setRatings({ q1Rating: 0, q2Rating: 0, q3Rating: 0, q4Rating: 0 });
+      setQ5Answer('');
       setNote('');
       setError(null);
       setIsSuccess(false);
@@ -75,13 +80,24 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
 
   if (!isOpen || !teacher) return null;
 
+  const ratingQuestions = surveyConfig.questions.filter((q) => q.type !== 'text');
+  const hasTextQuestion = surveyConfig.questions.some((q) => q.type === 'text');
+
+  const answeredRatingsCount = ratingQuestions.filter((q) => {
+    const val = ratings[q.id as keyof typeof ratings] || 0;
+    return val >= 1;
+  }).length;
+  const isTextAnswered = !hasTextQuestion || q5Answer.trim().length > 0;
+  const totalQuestions = surveyConfig.questions.length;
+  const answeredCount = answeredRatingsCount + (hasTextQuestion && q5Answer.trim().length > 0 ? 1 : 0);
+
   const isComplete =
-    ratings.q1Rating >= 1 && ratings.q2Rating >= 1 && ratings.q3Rating >= 1;
+    answeredRatingsCount === ratingQuestions.length && isTextAnswered;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isComplete) {
-      setError('Mohon pilih bintang penilaian (1–5) untuk ketiga pertanyaan terlebih dahulu.');
+      setError('Yuk isi semua 5 pertanyaan survei dulu (pilih bintang 1–5 dan tulis usulan untuk PaJek).');
       return;
     }
 
@@ -94,6 +110,8 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
         q1Rating: ratings.q1Rating,
         q2Rating: ratings.q2Rating,
         q3Rating: ratings.q3Rating,
+        q4Rating: ratings.q4Rating,
+        q5Answer,
         note,
       });
       setIsSuccess(true);
@@ -118,7 +136,7 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
       aria-modal="true"
       aria-labelledby="teacher-survey-title"
     >
-      <div className="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-scale-up">
+      <div className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-scale-up">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3 shrink-0">
           <div className="flex items-start gap-3 min-w-0">
@@ -159,15 +177,15 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <h3 className="font-heading text-lg font-bold text-slate-900">
-              Terima Kasih, {teacher.name}!
+              Terima Kasih Banyak, {teacher.name}!
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-sm leading-relaxed">
-              Laporan survei untuk perlindungan PaJek sudah masuk ke Admin dan otomatis tercatat di seluruh perangkat Anda.
+              Jawaban santai &amp; usulan Anda untuk perlindungan PaJek sudah masuk ke Admin dan tercatat di semua perangkat Anda.
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-            {/* Active Teacher Identity */}
+          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
+            {/* Active Teacher Identity + Progress */}
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-8 h-8 rounded-lg bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
@@ -182,15 +200,58 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-medium text-emerald-800 shrink-0 hidden sm:inline">
-                1x isi untuk HP &amp; Laptop
+              <span className="text-[11px] font-semibold text-emerald-800 shrink-0 tabular-nums">
+                {answeredCount}/{totalQuestions} terjawab
               </span>
             </div>
 
-            {/* 3 Simple Rating Questions */}
+            {/* 5 Casual Questions */}
             <div className="space-y-3">
               {surveyConfig.questions.map((item, idx) => {
-                const currentVal = ratings[item.id];
+                if (item.type === 'text') {
+                  const filledText = q5Answer.trim().length > 0;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl border p-3.5 transition-colors ${
+                        filledText
+                          ? 'border-emerald-200 bg-emerald-50/20'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">
+                          <span className="text-emerald-700 mr-1 tabular-nums">
+                            {idx + 1}.
+                          </span>
+                          {item.question}
+                        </p>
+                        <MessageSquarePlus className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      </div>
+                      <textarea
+                        rows={3}
+                        maxLength={1000}
+                        value={q5Answer}
+                        onChange={(e) => {
+                          setQ5Answer(e.target.value);
+                          setError(null);
+                        }}
+                        placeholder={
+                          item.placeholder ||
+                          'Tulis santai aja di sini, ide fitur atau masukan bebas...'
+                        }
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 transition-colors resize-none"
+                      />
+                      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Wajib diisi singkat biar PaJek makin tahu kebutuhan guru.</span>
+                        <span className="tabular-nums">{q5Answer.length}/1000</span>
+                      </div>
+                    </div>
+                  );
+                }
+
+                const ratingKey = item.id as keyof typeof ratings;
+                const currentVal = ratings[ratingKey] || 0;
                 return (
                   <div
                     key={item.id}
@@ -225,7 +286,7 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
                             onClick={() => {
                               setRatings((prev) => ({
                                 ...prev,
-                                [item.id]: star,
+                                [ratingKey]: star,
                               }));
                               setError(null);
                             }}
@@ -257,25 +318,25 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
               })}
             </div>
 
-            {/* Optional Note Field */}
+            {/* Optional Extra Note Field */}
             <div>
               <label
                 htmlFor="teacher-survey-note"
                 className="block text-xs font-semibold text-slate-700 mb-1.5"
               >
-                Catatan / Saran untuk Pengembang (Opsional)
+                Salam atau Catatan Tambahan buat PaJek (Opsional)
               </label>
               <textarea
                 id="teacher-survey-note"
-                rows={3}
+                rows={2}
                 maxLength={1000}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Tulis saran, kendala, atau usulan fitur baru di sini..."
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 transition-colors resize-none"
+                placeholder="Boleh kosong kalau sudah cukup di pertanyaan 5..."
+                className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 transition-colors resize-none"
               />
               <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-                <span>Masukan Anda hanya terlihat oleh Admin.</span>
+                <span>Isi 1x berlaku untuk HP &amp; Laptop Anda.</span>
                 <span className="tabular-nums">{note.length}/1000</span>
               </div>
             </div>
@@ -313,3 +374,4 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
     </div>
   );
 };
+

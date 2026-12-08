@@ -184,6 +184,8 @@ service cloud.firestore {
           'q1Rating',
           'q2Rating',
           'q3Rating',
+          'q4Rating',
+          'q5Answer',
           'averageRating',
           'note',
           'deviceType',
@@ -208,6 +210,8 @@ service cloud.firestore {
         && data.q1Rating is int && data.q1Rating >= 1 && data.q1Rating <= 5
         && data.q2Rating is int && data.q2Rating >= 1 && data.q2Rating <= 5
         && data.q3Rating is int && data.q3Rating >= 1 && data.q3Rating <= 5
+        && (!('q4Rating' in data) || (data.q4Rating is int && data.q4Rating >= 1 && data.q4Rating <= 5))
+        && (!('q5Answer' in data) || (data.q5Answer is string && data.q5Answer.size() <= 1000))
         && data.averageRating is number && data.averageRating >= 1 && data.averageRating <= 5
         && (!('note' in data) || (data.note is string && data.note.size() <= 1000))
         && (!('deviceType' in data) || (data.deviceType is string && data.deviceType in ['mobile', 'tablet', 'desktop']))

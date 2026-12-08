@@ -335,6 +335,8 @@
         "q1Rating": { "type": "integer" },
         "q2Rating": { "type": "integer" },
         "q3Rating": { "type": "integer" },
+        "q4Rating": { "type": "integer" },
+        "q5Answer": { "type": "string", "maxLength": 1000 },
         "averageRating": { "type": "number" },
         "note": { "type": "string", "maxLength": 1000 },
         "deviceType": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },

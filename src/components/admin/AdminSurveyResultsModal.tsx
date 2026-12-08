@@ -16,6 +16,8 @@ import {
   Pencil,
   RotateCcw,
   Save,
+  ImageDown,
+  ListChecks,
 } from 'lucide-react';
 import { TeacherUser } from '../../types';
 import {
@@ -33,6 +35,7 @@ import {
   SurveyConfig,
   TeacherSurveyItem,
 } from '../../services/teacherSurveyService';
+import { AdminSurveyInfographicView } from './AdminSurveyInfographicView';
 
 interface AdminSurveyResultsModalProps {
   isOpen: boolean;
@@ -66,6 +69,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
   const [isSavingQuestions, setIsSavingQuestions] = useState(false);
   const [questionNotice, setQuestionNotice] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<SurveyFilterTab>('all');
+  const [activeView, setActiveView] = useState<'data' | 'infographic'>('data');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedPending, setCopiedPending] = useState(false);
   const [resetConfirmId, setResetConfirmId] = useState<string | null>(null);
@@ -168,9 +172,25 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
     const participationPct =
       totalActive > 0 ? Math.round((submittedCount / totalActive) * 100) : 0;
 
-    const sumQ1 = submitted.reduce((acc, r) => acc + (r.survey?.q1Rating || 0), 0);
-    const sumQ2 = submitted.reduce((acc, r) => acc + (r.survey?.q2Rating || 0), 0);
-    const sumQ3 = submitted.reduce((acc, r) => acc + (r.survey?.q3Rating || 0), 0);
+    const avgForField = (
+      getter: (s: TeacherSurveyItem) => number | undefined
+    ): { avg: string; count: number } => {
+      const vals = submitted
+        .map((r) => (r.survey ? getter(r.survey) : undefined))
+        .filter((v): v is number => typeof v === 'number' && v >= 1 && v <= 5);
+      if (vals.length === 0) return { avg: '0.0', count: 0 };
+      const sum = vals.reduce((acc, v) => acc + v, 0);
+      return { avg: (sum / vals.length).toFixed(1), count: vals.length };
+    };
+
+    const q1 = avgForField((s) => s.q1Rating);
+    const q2 = avgForField((s) => s.q2Rating);
+    const q3 = avgForField((s) => s.q3Rating);
+    const q4 = avgForField((s) => s.q4Rating);
+    const q5Count = submitted.filter(
+      (r) => (r.survey?.q5Answer || '').trim().length > 0
+    ).length;
+
     const sumAvg = submitted.reduce((acc, r) => acc + (r.survey?.averageRating || 0), 0);
 
     return {
@@ -179,9 +199,12 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
       pendingCount,
       participationPct,
       overallAvg: submittedCount > 0 ? (sumAvg / submittedCount).toFixed(2) : '0.0',
-      q1Avg: submittedCount > 0 ? (sumQ1 / submittedCount).toFixed(1) : '0.0',
-      q2Avg: submittedCount > 0 ? (sumQ2 / submittedCount).toFixed(1) : '0.0',
-      q3Avg: submittedCount > 0 ? (sumQ3 / submittedCount).toFixed(1) : '0.0',
+      q1Avg: q1.avg,
+      q2Avg: q2.avg,
+      q3Avg: q3.avg,
+      q4Avg: q4.avg,
+      q4Count: q4.count,
+      q5Count,
       pendingNames: pending.map((p) => p.name),
     };
   }, [combinedRows]);
@@ -197,6 +220,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
       return (
         row.name.toLowerCase().includes(q) ||
         row.roleTitle.toLowerCase().includes(q) ||
+        (row.survey?.q5Answer || '').toLowerCase().includes(q) ||
         (row.survey?.note || '').toLowerCase().includes(q)
       );
     });
@@ -340,7 +364,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
     >
       <div className="w-full max-w-5xl max-h-[92vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" aria-hidden="true" />
@@ -350,27 +374,64 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                 id="admin-survey-title"
                 className="font-heading text-base sm:text-lg font-bold text-slate-900 truncate"
               >
-                Hasil Survei Kepuasan Guru
+                Hasil Survei Kepuasan Guru ({surveyConfig.title})
               </h2>
               <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Pantau penilaian, catatan masukan, dan daftar guru yang sudah maupun belum mengisi.
+                Pantau 5 pertanyaan survei, kelola pertanyaan, dan unduh infografis hasil.
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
-            title="Tutup"
-            aria-label="Tutup"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setActiveView('data')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  activeView === 'data'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ListChecks className="w-3.5 h-3.5" />
+                <span>Data Jawaban</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView('infographic')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  activeView === 'infographic'
+                    ? 'bg-white text-emerald-700 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ImageDown className="w-3.5 h-3.5" />
+                <span>Infografis &amp; Download</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+              title="Tutup"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          {activeView === 'infographic' ? (
+            <AdminSurveyInfographicView
+              surveyConfig={surveyConfig}
+              surveys={surveys}
+              stats={stats}
+            />
+          ) : (
+            <>
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
@@ -494,62 +555,97 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                   </div>
                 </div>
 
-                {/* 3 Pertanyaan Survei */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {draftConfig.questions.map((q, idx) => (
-                    <div
-                      key={q.id}
-                      className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5"
-                    >
-                      <div className="text-xs font-bold text-emerald-700">
-                        Pertanyaan {idx + 1}
+                {/* 5 Pertanyaan Survei */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {draftConfig.questions.map((q, idx) => {
+                    const isText = q.type === 'text';
+                    return (
+                      <div
+                        key={q.id}
+                        className={`bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 ${
+                          isText ? 'md:col-span-2' : ''
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-emerald-700">
+                            Pertanyaan {idx + 1}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            {isText ? 'Isian Terbuka (Wajib)' : 'Rating Bintang 1–5'}
+                          </span>
+                        </div>
+                        <div className={isText ? 'grid grid-cols-1 md:grid-cols-2 gap-2.5' : 'space-y-2.5'}>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Judul Singkat
+                            </label>
+                            <input
+                              type="text"
+                              maxLength={50}
+                              required
+                              value={q.shortLabel}
+                              onChange={(e) =>
+                                setDraftConfig((prev) => ({
+                                  ...prev,
+                                  questions: prev.questions.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, shortLabel: e.target.value }
+                                      : item
+                                  ),
+                                }))
+                              }
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 outline-none focus:border-emerald-500"
+                            />
+                          </div>
+                          {isText && (
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                Teks Contoh Isian (Placeholder)
+                              </label>
+                              <input
+                                type="text"
+                                maxLength={160}
+                                value={q.placeholder || ''}
+                                onChange={(e) =>
+                                  setDraftConfig((prev) => ({
+                                    ...prev,
+                                    questions: prev.questions.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, placeholder: e.target.value }
+                                        : item
+                                    ),
+                                  }))
+                                }
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Teks Pertanyaan ke Guru
+                          </label>
+                          <textarea
+                            rows={isText ? 2 : 3}
+                            maxLength={240}
+                            required
+                            value={q.question}
+                            onChange={(e) =>
+                              setDraftConfig((prev) => ({
+                                ...prev,
+                                questions: prev.questions.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, question: e.target.value }
+                                    : item
+                                ),
+                              }))
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 outline-none focus:border-emerald-500 resize-none"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                          Judul Singkat
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={50}
-                          required
-                          value={q.shortLabel}
-                          onChange={(e) =>
-                            setDraftConfig((prev) => ({
-                              ...prev,
-                              questions: prev.questions.map((item, i) =>
-                                i === idx
-                                  ? { ...item, shortLabel: e.target.value }
-                                  : item
-                              ),
-                            }))
-                          }
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 outline-none focus:border-emerald-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                          Teks Pertanyaan ke Guru
-                        </label>
-                        <textarea
-                          rows={3}
-                          maxLength={240}
-                          required
-                          value={q.question}
-                          onChange={(e) =>
-                            setDraftConfig((prev) => ({
-                              ...prev,
-                              questions: prev.questions.map((item, i) =>
-                                i === idx
-                                  ? { ...item, question: e.target.value }
-                                  : item
-                              ),
-                            }))
-                          }
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 outline-none focus:border-emerald-500 resize-none"
-                        />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -574,13 +670,48 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                 </div>
               </form>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {questions.map((q, idx) => {
+                  if (q.type === 'text') {
+                    return (
+                      <div
+                        key={q.id}
+                        className="sm:col-span-2 bg-white border border-emerald-200/80 rounded-lg p-3 flex flex-col justify-between gap-2"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-xs font-semibold text-slate-800 truncate">
+                              {idx + 1}. {q.shortLabel}
+                            </span>
+                            <span className="text-xs font-bold text-emerald-700 tabular-nums shrink-0">
+                              {stats.q5Count} usulan masuk
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 leading-relaxed">
+                            &ldquo;{q.question}&rdquo;
+                          </p>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          Pertanyaan isian terbuka — ringkasan jawaban guru tampil pada daftar di bawah &amp; poster infografis.
+                        </p>
+                      </div>
+                    );
+                  }
+
                   const avgStr =
-                    idx === 0 ? stats.q1Avg : idx === 1 ? stats.q2Avg : stats.q3Avg;
+                    q.id === 'q1Rating'
+                      ? stats.q1Avg
+                      : q.id === 'q2Rating'
+                        ? stats.q2Avg
+                        : q.id === 'q3Rating'
+                          ? stats.q3Avg
+                          : stats.q4Avg;
                   const pct = Math.min(100, Math.round((Number(avgStr) / 5) * 100));
                   return (
-                    <div key={q.id} className="bg-white border border-slate-200/80 rounded-lg p-3 flex flex-col justify-between gap-2">
+                    <div
+                      key={q.id}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3 flex flex-col justify-between gap-2"
+                    >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span className="text-xs font-semibold text-slate-800 truncate">
@@ -652,7 +783,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari nama guru atau catatan..."
+                  placeholder="Cari nama guru, usulan, atau catatan..."
                   className="w-full pl-8.5 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600"
                 />
               </div>
@@ -821,10 +952,10 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
 
                     {s && (
                       <div className="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
-                        {/* Rincian nilai 3 pertanyaan */}
+                        {/* Rincian nilai 4 pertanyaan bintang */}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                           <span>
-                            1. {questions[0]?.shortLabel || 'Kemudahan'}:{' '}
+                            1. {questions[0]?.shortLabel || 'Tampilan & Menu'}:{' '}
                             <strong className="text-slate-900 tabular-nums">{s.q1Rating}/5</strong>
                           </span>
                           <span>
@@ -832,12 +963,30 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                             <strong className="text-slate-900 tabular-nums">{s.q2Rating}/5</strong>
                           </span>
                           <span>
-                            3. {questions[2]?.shortLabel || 'Kelancaran'}:{' '}
+                            3. {questions[2]?.shortLabel || 'Kecepatan & Lancar'}:{' '}
                             <strong className="text-slate-900 tabular-nums">{s.q3Rating}/5</strong>
+                          </span>
+                          <span>
+                            4. {questions[3]?.shortLabel || 'Update & Respon PaJek'}:{' '}
+                            <strong className="text-slate-900 tabular-nums">
+                              {typeof s.q4Rating === 'number' ? `${s.q4Rating}/5` : '—'}
+                            </strong>
                           </span>
                         </div>
 
-                        {/* Catatan guru */}
+                        {/* Usulan Fitur Q5 */}
+                        {s.q5Answer && s.q5Answer.trim().length > 0 && (
+                          <div className="p-3 rounded-lg bg-emerald-50/60 border border-emerald-200/80 space-y-1">
+                            <div className="text-[11px] font-bold text-emerald-800">
+                              5. {questions[4]?.shortLabel || 'Usulan Fitur PaJek'}
+                            </div>
+                            <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">
+                              {s.q5Answer}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Catatan tambahan guru */}
                         {s.note && s.note.trim().length > 0 ? (
                           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80 flex items-start gap-2">
                             <MessageSquare className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
@@ -846,9 +995,11 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                             </p>
                           </div>
                         ) : (
-                          <p className="text-[11px] text-slate-400 italic">
-                            Tidak ada catatan tambahan.
-                          </p>
+                          (!s.q5Answer || s.q5Answer.trim().length === 0) && (
+                            <p className="text-[11px] text-slate-400 italic">
+                              Tidak ada usulan atau catatan tambahan.
+                            </p>
+                          )
                         )}
                       </div>
                     )}
@@ -856,6 +1007,8 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
                 );
               })}
             </div>
+          )}
+            </>
           )}
         </div>
       </div>
