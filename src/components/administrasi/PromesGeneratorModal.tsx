@@ -369,29 +369,29 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-6xl bg-slate-900 border border-slate-700/80 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto font-sans">
+      <div className="relative w-full max-w-6xl bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-slate-900">
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-gradient-to-r from-teal-950/80 via-slate-900 to-emerald-950/80 border-b border-slate-700/80 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-gradient-to-r from-teal-50/80 via-white to-emerald-50/60 border-b border-slate-200 shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-teal-100 border border-teal-200 flex items-center justify-center text-teal-700">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-black text-white tracking-wide">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">
                   Generator Program Semester (PROMES)
                 </h3>
-                <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                  Matriks Distribusi Mingguan Kurikulum Merdeka
+                <span className="text-xs font-medium text-teal-700">
+                  · Matriks Distribusi Mingguan
                 </span>
                 {isAutoSaved && (
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30 animate-pulse">
+                  <span className="text-xs font-medium text-teal-700">
                     ✓ Tersimpan di browser
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-slate-500">
                 Pemetaan TP, Materi, Alokasi JP, dan Matriks Mingguan Bulan 1–6 (STS, SAS, Libur)
               </p>
             </div>
@@ -400,16 +400,16 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
             <button
               type="button"
               onClick={() => setShowDraftsModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-950/60 hover:bg-teal-900/80 border border-teal-500/40 text-teal-300 text-xs font-bold transition-all cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold transition-all cursor-pointer"
               title="Buka daftar draft Promes yang tersimpan di browser Anda"
             >
-              <FolderOpen className="w-3.5 h-3.5 text-teal-400" />
+              <FolderOpen className="w-3.5 h-3.5 text-teal-600" />
               <span>Draft Browser ({draftsList.length})</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -417,32 +417,32 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 text-slate-200 text-xs sm:text-sm">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50/70 text-slate-800 text-xs sm:text-sm">
           {!hasilPromes ? (
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {/* Layout Kompak 2 Kolom: Kiri (Data Pokok & Waktu Semester) & Kanan (Acuan Materi & Daftar Bab) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 
                 {/* ================= KOLOM KIRI ================= */}
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {/* Kartu 1: Identitas & Pendidik */}
-                  <div className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 space-y-2.5">
-                    <div className="flex items-center justify-between border-b border-slate-700/60 pb-1.5">
-                      <h5 className="text-[11px] font-black uppercase text-teal-400 tracking-wider flex items-center gap-1.5">
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <h5 className="text-xs font-bold text-teal-700 flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5" /> Identitas & Periode Semester
                       </h5>
-                      <span className="text-[10px] text-slate-400 font-semibold">SDIT Al Fikri</span>
+                      <span className="text-xs text-slate-400 font-medium">SDIT Al Fikri</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div className="col-span-2">
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Mata Pelajaran
                         </label>
                         <select
                           value={mataPelajaran}
                           onChange={(e) => setMataPelajaran(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         >
                           {DAFTAR_MAPEL.map((m) => (
                             <option key={m} value={m}>
@@ -453,13 +453,13 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Kelas & Fase
                         </label>
                         <select
                           value={kelas}
                           onChange={(e) => handleKelasChange(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         >
                           {DAFTAR_KELAS_FASE.map((k) => (
                             <option key={k.kelas} value={k.kelas}>
@@ -470,13 +470,13 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Semester
                         </label>
                         <select
                           value={semester}
                           onChange={(e) => setSemester(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         >
                           <option value="Semester 1 (Ganjil)">Semester 1 (Ganjil - Jul s.d Des)</option>
                           <option value="Semester 2 (Genap)">Semester 2 (Genap - Jan s.d Jun)</option>
@@ -484,7 +484,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Tahun Pelajaran
                         </label>
                         <input
@@ -492,12 +492,12 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           value={tahunPelajaran}
                           onChange={(e) => setTahunPelajaran(e.target.value)}
                           placeholder="2025/2026"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Guru Pengampu
                         </label>
                         <input
@@ -505,12 +505,12 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           value={namaPenyusun}
                           onChange={(e) => setNamaPenyusun(e.target.value)}
                           placeholder="Guru Pengampu"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                       </div>
 
                       <div className="col-span-2">
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Kepala Sekolah
                         </label>
                         <input
@@ -518,26 +518,26 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           value={namaKepalaSekolah}
                           onChange={(e) => setNamaKepalaSekolah(e.target.value)}
                           placeholder="Kepala Sekolah"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-teal-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Kartu 2: Alokasi JP & Kalender Efektif Semester */}
-                  <div className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 space-y-2">
-                    <div className="flex items-center justify-between border-b border-slate-700/60 pb-1.5">
-                      <h5 className="text-[11px] font-black uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <h5 className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5" /> Beban JP & Minggu Efektif
                       </h5>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-xs font-bold text-emerald-700 tabular-nums">
                         {pekanEfektif * jpPerMinggu} JP / Semester
                       </span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           JP / Minggu
                         </label>
                         <input
@@ -546,11 +546,11 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           max={12}
                           value={jpPerMinggu}
                           onChange={(e) => setJpPerMinggu(Number(e.target.value) || 4)}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white text-center font-bold focus:outline-none focus:border-emerald-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-xs text-slate-900 text-center font-bold focus:outline-none focus:border-emerald-500 tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Pekan Efektif KBM
                         </label>
                         <input
@@ -559,11 +559,11 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           max={26}
                           value={pekanEfektif}
                           onChange={(e) => setPekanEfektif(Number(e.target.value) || 18)}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white text-center font-bold focus:outline-none focus:border-emerald-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-xs text-slate-900 text-center font-bold focus:outline-none focus:border-emerald-500 tabular-nums"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Pekan Cadangan/Ujian
                         </label>
                         <input
@@ -572,38 +572,38 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           max={8}
                           value={pekanCadangan}
                           onChange={(e) => setPekanCadangan(Number(e.target.value) || 2)}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white text-center font-bold focus:outline-none focus:border-emerald-500"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 text-xs text-slate-900 text-center font-bold focus:outline-none focus:border-emerald-500 tabular-nums"
                         />
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700/50">
+                    <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                       <span>Bulan: <b>{semester.includes('1') ? 'Juli s.d Desember' : 'Januari s.d Juni'}</b></span>
-                      <span>•</span>
+                      <span>·</span>
                       <span>Cadangan: <b>{pekanCadangan} pekan</b> (STS, SAS, Libur)</span>
                     </div>
                   </div>
                 </div>
 
                 {/* ================= KOLOM KANAN ================= */}
-                <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/80 space-y-2.5">
-                    <div className="flex items-center justify-between border-b border-slate-700/60 pb-1.5">
-                      <h5 className="text-[11px] font-black uppercase text-amber-400 tracking-wider flex items-center gap-1.5">
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <h5 className="text-xs font-bold text-amber-700 flex items-center gap-1.5">
                         <Layers className="w-3.5 h-3.5" /> Sumber Acuan Materi Semester
                       </h5>
-                      <span className="text-[10px] text-slate-400">Pilih Opsi</span>
+                      <span className="text-xs text-slate-400">Pilih Opsi</span>
                     </div>
 
                     {/* Toggle Tab Mode Acuan */}
-                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-700/80">
+                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
                       <button
                         type="button"
                         onClick={() => setModeAcuan('kurikulum_nasional')}
-                        className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           modeAcuan === 'kurikulum_nasional'
-                            ? 'bg-teal-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-teal-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         <FileText className="w-3.5 h-3.5" />
@@ -613,10 +613,10 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                       <button
                         type="button"
                         onClick={() => setModeAcuan('buku_paket')}
-                        className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           modeAcuan === 'buku_paket'
-                            ? 'bg-amber-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-amber-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         <Book className="w-3.5 h-3.5" />
@@ -626,15 +626,15 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
 
                     {/* Form Sesuai Mode Acuan */}
                     {modeAcuan === 'kurikulum_nasional' ? (
-                      <div className="space-y-2">
-                        <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-300 text-[11px] leading-relaxed">
-                          <p className="font-bold flex items-center gap-1 mb-0.5">
-                            <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" /> Standar BSKAP 046/H/KR/2025
+                      <div className="space-y-2.5">
+                        <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs leading-relaxed">
+                          <p className="font-bold flex items-center gap-1.5 mb-0.5 text-teal-900">
+                            <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" /> Standar BSKAP 046/H/KR/2025
                           </p>
                           AI membagi materi {semester} ke dalam bulan 1 s.d 6 secara proporsional dengan alokasi STS & SAS.
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-300 mb-1">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
                             Fokus / Catatan Tambahan Guru (Opsional)
                           </label>
                           <input
@@ -642,25 +642,25 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                             value={fokusMateri}
                             onChange={(e) => setFokusMateri(e.target.value)}
                             placeholder="Contoh: Fokus pada projek praktikum, literasi hadis, atau penguatan numerasi..."
-                            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-teal-500"
+                            className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
                           />
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-bold text-amber-300 flex items-center gap-1">
-                            <Book className="w-3 h-3" /> Input Bab Buku Paket ({semester})
+                          <label className="text-xs font-bold text-amber-800 flex items-center gap-1">
+                            <Book className="w-3.5 h-3.5" /> Input Bab Buku Paket ({semester})
                           </label>
                           <button
                             type="button"
                             onClick={handleLoadSampleBab}
-                            className="text-[10px] font-extrabold text-teal-400 hover:text-teal-300 underline cursor-pointer"
+                            className="text-xs font-bold text-teal-700 hover:text-teal-800 underline cursor-pointer"
                           >
                             + Muat Contoh Bab
                           </button>
                         </div>
-                        <p className="text-[10px] text-slate-400 leading-snug">
+                        <p className="text-xs text-slate-500 leading-snug">
                           Tuliskan bab yang diajarkan pada semester ini. AI akan mendistribusikan jam dan minggu ke kolom bulan 1 s.d 6.
                         </p>
                         <textarea
@@ -668,21 +668,21 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           value={daftarBabBuku}
                           onChange={(e) => setDaftarBabBuku(e.target.value)}
                           placeholder={"Bab 1: Judul Bab Pertama\nBab 2: Judul Bab Kedua\nBab 3: Judul Bab Ketiga\n(1 bab per baris)"}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-[11px] text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500 font-mono leading-relaxed"
+                          className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 font-mono leading-relaxed"
                         />
                       </div>
                     )}
 
                     {/* Integrasi Karakter Islami JSIT */}
-                    <div className="pt-2 border-t border-slate-700/60 flex items-center gap-2">
+                    <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
                       <input
                         type="checkbox"
                         id="integrasi-islami-promes"
                         checked={integrasiIslami}
                         onChange={(e) => setIntegrasiIslami(e.target.checked)}
-                        className="rounded border-slate-700 text-teal-600 focus:ring-teal-500 w-3.5 h-3.5 cursor-pointer"
+                        className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 w-4 h-4 cursor-pointer"
                       />
-                      <label htmlFor="integrasi-islami-promes" className="text-[11px] text-slate-300 cursor-pointer">
+                      <label htmlFor="integrasi-islami-promes" className="text-xs text-slate-700 cursor-pointer font-medium">
                         Integrasikan Karakter Islami (JSIT) & Profil Pelajar Pancasila
                       </label>
                     </div>
@@ -691,7 +691,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                   {/* Tombol Eksekusi Submit */}
                   <div>
                     {errorMessage && (
-                      <div className="mb-2 p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                      <div className="mb-2.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                         <HelpCircle className="w-4 h-4 shrink-0" />
                         <span>{errorMessage}</span>
                       </div>
@@ -701,14 +701,14 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                       <button
                         type="button"
                         onClick={onClose}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-all cursor-pointer"
                       >
                         Batal
                       </button>
                       <button
                         type="submit"
                         disabled={isLoading}
-                        className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white text-xs font-black shadow-md shadow-teal-950/40 flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                        className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                       >
                         {isLoading ? (
                           <>
@@ -731,22 +731,22 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
           ) : (
             <div className="space-y-4">
               {/* Toolbar Aksi Atas */}
-              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs print:hidden">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setHasilPromes(null)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Buat Ulang
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsEditable(!isEditable)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
                       isEditable
-                        ? 'bg-amber-500 text-black font-extrabold'
-                        : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
                     }`}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -754,21 +754,21 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={handleSaveToBrowser}
-                    className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                     title="Simpan dokumen Promes ini ke penyimpanan lokal browser Anda"
                   >
                     {saveSuccessMsg ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-300" />
-                        <span className="text-emerald-200">Tersimpan di Browser!</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Tersimpan di Browser!</span>
                       </>
                     ) : (
                       <>
-                        <HardDrive className="w-3.5 h-3.5 text-teal-300" />
+                        <HardDrive className="w-3.5 h-3.5 text-teal-600" />
                         <span>Simpan ke Browser</span>
                       </>
                     )}
@@ -777,12 +777,12 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                   <button
                     type="button"
                     onClick={handleCopyText}
-                    className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     {isCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Tersalin!</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Tersalin!</span>
                       </>
                     ) : (
                       <>
@@ -795,7 +795,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                   <button
                     type="button"
                     onClick={handleDownloadWord}
-                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                     title="Unduh dokumen resmi Promes dalam format Microsoft Word (.docx)"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -805,7 +805,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                   <button
                     type="button"
                     onClick={handlePrint}
-                    className="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Cetak / PDF</span>
@@ -1003,16 +1003,16 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
 
         {/* MODAL / DRAWER DAFTAR DRAFT PROMES TERSIMPAN DI BROWSER */}
         {showDraftsModal && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-3 bg-black/70 backdrop-blur-sm">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-700/80 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
+          <div className="fixed inset-0 z-60 flex items-center justify-center p-3 bg-slate-900/45 backdrop-blur-sm">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-4 text-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-teal-100 border border-teal-200 flex items-center justify-center text-teal-700">
                     <HardDrive className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black text-white">Draft Promes di Browser</h4>
-                    <p className="text-[11px] text-slate-400">
+                    <h4 className="text-sm font-bold text-slate-900">Draft Promes di Browser</h4>
+                    <p className="text-xs text-slate-500">
                       Tersimpan secara lokal di browser Anda (tanpa membebani cloud)
                     </p>
                   </div>
@@ -1020,17 +1020,17 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                 <button
                   type="button"
                   onClick={() => setShowDraftsModal(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               {draftsList.length === 0 ? (
-                <div className="py-8 text-center text-slate-400 space-y-2">
-                  <FolderOpen className="w-8 h-8 mx-auto text-slate-600" />
-                  <p className="text-xs">Belum ada draft Promes yang tersimpan di browser ini.</p>
-                  <p className="text-[11px] text-slate-500">
+                <div className="py-8 text-center text-slate-500 space-y-2">
+                  <FolderOpen className="w-8 h-8 mx-auto text-slate-300" />
+                  <p className="text-xs font-semibold text-slate-700">Belum ada draft Promes yang tersimpan di browser ini.</p>
+                  <p className="text-xs text-slate-500">
                     Setelah menyusun Promes, dokumen akan otomatis tersimpan di sini.
                   </p>
                 </div>
@@ -1040,19 +1040,19 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                     <div
                       key={draft.id}
                       onClick={() => handleLoadDraft(draft)}
-                      className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 hover:border-teal-500/50 transition-all cursor-pointer flex items-center justify-between group"
+                      className="p-3 rounded-xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200 hover:border-teal-300 transition-all cursor-pointer flex items-center justify-between group"
                     >
                       <div className="space-y-1">
-                        <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                           <span>{draft.mataPelajaran}</span>
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-normal">
-                            {draft.kelas}
+                          <span className="text-xs font-medium text-teal-700">
+                            · {draft.kelas}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
-                          {draft.semester} • TP {draft.tahunPelajaran} • {draft.totalJP} JP
+                        <p className="text-xs text-slate-600">
+                          {draft.semester} · TP {draft.tahunPelajaran} · {draft.totalJP} JP
                         </p>
-                        <p className="text-[9px] text-slate-500">
+                        <p className="text-xs text-slate-400">
                           Disimpan: {new Date(draft.updatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </p>
                       </div>
@@ -1061,14 +1061,14 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                         <button
                           type="button"
                           onClick={() => handleLoadDraft(draft)}
-                          className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
                         >
                           Muat
                         </button>
                         <button
                           type="button"
                           onClick={() => exportPromesToWord(draft.promesData)}
-                          className="p-1.5 rounded-lg bg-blue-600/80 hover:bg-blue-600 text-white text-[11px] cursor-pointer"
+                          className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs cursor-pointer"
                           title="Unduh Word langsung"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -1076,7 +1076,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                         <button
                           type="button"
                           onClick={(e) => handleDeleteDraft(draft.id, e)}
-                          className="p-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-[11px] cursor-pointer"
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs cursor-pointer"
                           title="Hapus dari browser"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1087,11 +1087,11 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                 </div>
               )}
 
-              <div className="pt-2 border-t border-slate-700/60 flex justify-end">
+              <div className="pt-2 border-t border-slate-200 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setShowDraftsModal(false)}
-                  className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+                  className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
                 >
                   Tutup
                 </button>

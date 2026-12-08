@@ -135,35 +135,35 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      <div className="bg-[#121624] border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-6xl overflow-hidden shadow-2xl my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/45 backdrop-blur-sm overflow-y-auto font-sans">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl w-full max-w-6xl overflow-hidden shadow-2xl my-auto text-slate-900">
         {/* Header Modal */}
-        <div className="px-5 py-4 bg-gradient-to-r from-purple-950/40 via-[#181D2F] to-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 bg-gradient-to-r from-purple-50/80 via-white to-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 border border-purple-200 flex items-center justify-center text-purple-600">
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white">Generator Form Usia Siswa (Format Presisi SDIT Al Fikri)</h2>
-              <p className="text-xs text-slate-400">Template Presisi 4. DATA USIA.png.jpg</p>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">Generator Form Usia Siswa (Format Presisi SDIT Al Fikri)</h2>
+              <p className="text-xs text-slate-500">Perhitungan usia otomatis siswa setiap bulan sesuai tahun pelajaran</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-all cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Controls Bar */}
-        <div className="p-4 bg-[#181D2F]/60 border-b border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Pilih Kelas</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Pilih Kelas</label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none"
             >
               <option value="Semua Kelas">Semua Kelas</option>
               {['1A', '1B', '2A', '2B', '3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'].map((cls) => (
@@ -174,11 +174,11 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-[11px] font-semibold text-slate-400">Tahun Pelajaran (Patokan Usia)</label>
+              <label className="block text-xs font-semibold text-slate-600">Tahun Pelajaran (Patokan Usia)</label>
               <button
                 type="button"
                 onClick={() => setIsCustomYear(!isCustomYear)}
-                className="text-[10px] text-purple-400 hover:text-purple-300 font-medium underline cursor-pointer"
+                className="text-xs text-purple-600 hover:text-purple-700 font-semibold underline cursor-pointer"
               >
                 {isCustomYear ? 'Pilih Daftar' : 'Ketik Manual'}
               </button>
@@ -189,7 +189,7 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
                 value={schoolYear}
                 onChange={(e) => setSchoolYear(e.target.value)}
                 placeholder="Contoh: 2026-2027"
-                className="w-full bg-[#0F131F] border border-purple-500 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:ring-1 focus:ring-purple-500 outline-none"
+                className="w-full bg-white border border-purple-400 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-purple-500/20 outline-none"
               />
             ) : (
               <select
@@ -201,7 +201,7 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
                     setSchoolYear(e.target.value);
                   }
                 }}
-                className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 outline-none cursor-pointer"
+                className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none cursor-pointer"
               >
                 {DEFAULT_SCHOOL_YEARS.map((yr) => (
                   <option key={yr} value={yr}>
@@ -214,49 +214,48 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Kepala Sekolah</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Kepala Sekolah</label>
             <input
               type="text"
               value={headmasterName}
               onChange={(e) => setHeadmasterName(e.target.value)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Wali Kelas</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Wali Kelas</label>
             <input
               type="text"
               value={teacherName}
               onChange={(e) => setTeacherName(e.target.value)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none"
             />
           </div>
         </div>
 
         {/* Dynamic Period Info Banner */}
-        <div className="px-4 py-2 bg-purple-950/30 border-b border-purple-900/40 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <div className="flex items-center gap-2 text-purple-300 font-medium">
-            <Calendar className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
+        <div className="px-4 py-2.5 bg-purple-50 border-b border-purple-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-purple-800 font-medium">
+            <Calendar className="w-4 h-4 text-purple-600 flex-shrink-0" />
             <span>
               Patokan Periode Usia:{' '}
-              <strong className="text-white font-bold">
+              <strong className="text-slate-900 font-bold">
                 Juli {startYear} s.d. Juni {endYear}
               </strong>
             </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              <Sparkles className="w-3 h-3 mr-1 text-purple-400" />
-              Otomatis Menyesuaikan
+            <span className="text-purple-700 font-semibold">
+              · Otomatis Menyesuaikan
             </span>
           </div>
-          <div className="text-slate-400 text-[10px]">
-            Tiap pergantian tahun ajaran, usia seluruh siswa langsung dihitung ulang otomatis untuk 12 bulan
+          <div className="text-slate-600 text-xs">
+            Tiap pergantian tahun ajaran, usia siswa langsung dihitung ulang otomatis untuk 12 bulan
           </div>
         </div>
 
         {/* Live Preview Container */}
-        <div className="p-4 max-h-[60vh] overflow-x-auto overflow-y-auto bg-slate-950">
-          <div className="min-w-[1000px] bg-white text-slate-900 p-6 rounded-xl shadow-lg font-sans text-xs">
+        <div className="p-4 sm:p-5 max-h-[60vh] overflow-x-auto overflow-y-auto bg-slate-100/90">
+          <div className="min-w-[1000px] bg-white text-slate-900 p-6 rounded-xl shadow-sm border border-slate-200 font-sans text-xs">
             {/* KOP Title */}
             <div className="text-center mb-5">
               <h1 className="text-base font-black tracking-wide uppercase">DATA USIA KELAS {selectedClass}</h1>
@@ -329,17 +328,17 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
         </div>
 
         {/* Modal Actions Footer */}
-        <div className="p-4 bg-[#181D2F] border-t border-slate-800 flex items-center justify-end gap-2">
+        <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-end gap-2">
           <button
             onClick={() => window.print()}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Cetak / PDF</span>
           </button>
           <button
             onClick={handleExportExcel}
-            className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-black rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-lg shadow-purple-600/20 active:scale-[0.98]"
+            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
           >
             <Download className="w-4 h-4" />
             <span>Download Data Usia Excel (.xlsx)</span>

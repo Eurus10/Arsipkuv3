@@ -178,43 +178,43 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
     .filter(Boolean) as Student[];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-gradient-to-b from-[#111628] to-[#0B0E1A] border border-indigo-500/30 rounded-3xl w-full max-w-lg shadow-2xl shadow-black/80 overflow-hidden flex flex-col max-h-[90vh] text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900">
         {/* Modal Header */}
-        <div className="px-6 py-4.5 bg-gradient-to-r from-indigo-950/90 via-[#141A2E] to-purple-950/90 border-b border-slate-800/80 flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500/30 via-indigo-500/10 to-transparent border border-indigo-500/40 flex items-center justify-center text-indigo-400 shrink-0 shadow-inner">
-              <Sparkles className="w-5 h-5 drop-shadow" />
+            <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
+              <Sparkles className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-extrabold text-white tracking-wide">{student.name}</h3>
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800/80 text-slate-300 border border-slate-700/60 shadow-xs">
-                  Kelas {student.classId}
+                <h3 className="text-base font-extrabold text-slate-900">{student.name}</h3>
+                <span className="text-xs font-semibold text-slate-500">
+                  · Kelas {student.classId}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">Atur parameter pemerataan prestasi, kendala SPP, dan hambatan</p>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">Atur parameter pemerataan prestasi, kendala SPP, dan hambatan</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-800/60 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-4.5 custom-scrollbar text-xs">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-4.5 custom-scrollbar text-xs bg-slate-50/70">
           {/* SECTION 1: PRESTASI & PERINGKAT */}
-          <div className="bg-[#14192B]/90 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-amber-400 text-xs tracking-wide">
-                <Award className="w-4 h-4" />
+              <div className="flex items-center gap-2 font-extrabold text-amber-700 text-xs tracking-wide">
+                <Award className="w-4 h-4 text-amber-600" />
                 <span>Prestasi &amp; Peringkat Kelas</span>
               </div>
-              <span className="text-[10px] text-amber-400/80 font-semibold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+              <span className="text-[11px] text-amber-700 font-semibold">
                 Dibagi Berimbang
               </span>
             </div>
@@ -223,48 +223,48 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
               <button
                 type="button"
                 onClick={handleToggleRank1To3}
-                className={`px-3 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 border text-xs shadow-xs ${
+                className={`px-3 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 border text-xs ${
                   criteria.isRank1To3
-                    ? 'bg-gradient-to-r from-amber-500/25 to-amber-500/15 text-amber-300 border-amber-500/60 shadow-amber-500/15 ring-1 ring-amber-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <span>🥇 Peringkat 1-3</span>
-                {criteria.isRank1To3 && <Check className="w-3.5 h-3.5 text-amber-400 stroke-[3]" />}
+                {criteria.isRank1To3 && <Check className="w-3.5 h-3.5 text-amber-600 stroke-[3]" />}
               </button>
 
               <button
                 type="button"
                 onClick={handleToggleTop10}
-                className={`px-3 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 border text-xs shadow-xs ${
+                className={`px-3 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 border text-xs ${
                   criteria.isTop10
-                    ? 'bg-gradient-to-r from-purple-500/25 to-purple-500/15 text-purple-300 border-purple-500/60 shadow-purple-500/15 ring-1 ring-purple-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-purple-50 text-purple-800 border-purple-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <span>🌟 10 Besar</span>
-                {criteria.isTop10 && <Check className="w-3.5 h-3.5 text-purple-400 stroke-[3]" />}
+                {criteria.isTop10 && <Check className="w-3.5 h-3.5 text-purple-600 stroke-[3]" />}
               </button>
 
               <button
                 type="button"
                 onClick={handleToggleAchiever}
-                className={`px-3 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 border text-xs shadow-xs ${
+                className={`px-3 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 border text-xs ${
                   criteria.isAchiever
-                    ? 'bg-gradient-to-r from-emerald-500/25 to-emerald-500/15 text-emerald-300 border-emerald-500/60 shadow-emerald-500/15 ring-1 ring-emerald-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <span>🎖️ Juara / Lomba</span>
-                {criteria.isAchiever && <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />}
+                {criteria.isAchiever && <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />}
               </button>
             </div>
 
             {/* Optional Specific Rank Input */}
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-800/60">
-              <span className="text-[11px] text-slate-400 font-medium">Atau Peringkat Spesifik:</span>
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <span className="text-xs text-slate-500 font-medium">Atau Peringkat Spesifik:</span>
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-400 text-xs font-bold">Ke -</span>
+                <span className="text-slate-500 text-xs font-bold">Ke -</span>
                 <input
                   type="number"
                   min={1}
@@ -277,20 +277,20 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
                     }))
                   }
                   placeholder="1"
-                  className="w-16 bg-[#0B0E17] border border-slate-700 focus:border-amber-400 rounded-xl px-2 py-1 text-center font-bold text-amber-300 text-xs outline-none transition-colors"
+                  className="w-16 bg-white border border-slate-300 focus:border-amber-500 rounded-xl px-2 py-1 text-center font-bold text-amber-700 text-xs outline-none transition-colors"
                 />
               </div>
             </div>
           </div>
 
           {/* SECTION 2: HAMBATAN & PERHATIAN KHUSUS (DIBAGI RATA SEMUA) */}
-          <div className="bg-[#14192B]/90 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-rose-400 text-xs tracking-wide">
-                <AlertTriangle className="w-4 h-4" />
+              <div className="flex items-center gap-2 font-extrabold text-rose-700 text-xs tracking-wide">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
                 <span>Hambatan &amp; Perhatian Khusus</span>
               </div>
-              <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
+              <span className="text-[11px] text-emerald-700 font-semibold">
                 Semua Dibagi Rata
               </span>
             </div>
@@ -300,96 +300,96 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
               <button
                 type="button"
                 onClick={handleToggleFinancialIssue}
-                className={`p-3 rounded-2xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs shadow-xs ${
+                className={`p-3 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs ${
                   criteria.hasFinancialIssue
-                    ? 'bg-gradient-to-r from-amber-500/25 to-amber-600/15 text-amber-300 border-amber-500/70 shadow-amber-500/15 ring-1 ring-amber-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-amber-50 text-amber-900 border-amber-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.hasFinancialIssue ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'}`}>
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.hasFinancialIssue ? 'bg-amber-500 text-white font-bold' : 'bg-slate-200 text-slate-500'}`}>
                     <CreditCard className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <span className="block text-white font-bold">Kendala Biaya / SPP</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Tunggakan &amp; keringanan</span>
+                    <span className="block text-slate-900 font-bold">Kendala Biaya / SPP</span>
+                    <span className="text-[11px] text-slate-500 font-normal">Tunggakan &amp; keringanan</span>
                   </div>
                 </div>
-                {criteria.hasFinancialIssue && <Check className="w-4 h-4 text-amber-400 stroke-[3]" />}
+                {criteria.hasFinancialIssue && <Check className="w-4 h-4 text-amber-600 stroke-[3]" />}
               </button>
 
               {/* HAMBATAN BELAJAR */}
               <button
                 type="button"
                 onClick={handleToggleLearningIssue}
-                className={`p-3 rounded-2xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs shadow-xs ${
+                className={`p-3 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs ${
                   criteria.hasLearningIssue
-                    ? 'bg-gradient-to-r from-rose-500/25 to-rose-600/15 text-rose-300 border-rose-500/70 shadow-rose-500/15 ring-1 ring-rose-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-rose-50 text-rose-900 border-rose-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.hasLearningIssue ? 'bg-rose-500 text-white font-black' : 'bg-slate-800 text-slate-400'}`}>
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.hasLearningIssue ? 'bg-rose-600 text-white font-bold' : 'bg-slate-200 text-slate-500'}`}>
                     <BookOpen className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <span className="block text-white font-bold">Hambatan Belajar</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Bimbingan ekstra &amp; ABK</span>
+                    <span className="block text-slate-900 font-bold">Hambatan Belajar</span>
+                    <span className="text-[11px] text-slate-500 font-normal">Bimbingan ekstra &amp; ABK</span>
                   </div>
                 </div>
-                {criteria.hasLearningIssue && <Check className="w-4 h-4 text-rose-400 stroke-[3]" />}
+                {criteria.hasLearningIssue && <Check className="w-4 h-4 text-rose-600 stroke-[3]" />}
               </button>
 
               {/* PERHATIAN MEDIS */}
               <button
                 type="button"
                 onClick={handleToggleMedicalIssue}
-                className={`p-3 rounded-2xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs shadow-xs ${
+                className={`p-3 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs ${
                   criteria.hasMedicalIssue
-                    ? 'bg-gradient-to-r from-cyan-500/25 to-cyan-600/15 text-cyan-300 border-cyan-500/70 shadow-cyan-500/15 ring-1 ring-cyan-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-cyan-50 text-cyan-900 border-cyan-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.hasMedicalIssue ? 'bg-cyan-500 text-slate-950 font-black' : 'bg-slate-800 text-slate-400'}`}>
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.hasMedicalIssue ? 'bg-cyan-600 text-white font-bold' : 'bg-slate-200 text-slate-500'}`}>
                     <HeartPulse className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <span className="block text-white font-bold">Perhatian Medis</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Kondisi fisik khusus</span>
+                    <span className="block text-slate-900 font-bold">Perhatian Medis</span>
+                    <span className="text-[11px] text-slate-500 font-normal">Kondisi fisik khusus</span>
                   </div>
                 </div>
-                {criteria.hasMedicalIssue && <Check className="w-4 h-4 text-cyan-400 stroke-[3]" />}
+                {criteria.hasMedicalIssue && <Check className="w-4 h-4 text-cyan-600 stroke-[3]" />}
               </button>
 
               {/* PISAH ROMBEL */}
               <button
                 type="button"
                 onClick={handleToggleSeparation}
-                className={`p-3 rounded-2xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs shadow-xs ${
+                className={`p-3 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-between border text-left text-xs ${
                   criteria.needsSeparation
-                    ? 'bg-gradient-to-r from-indigo-500/25 to-indigo-600/15 text-indigo-300 border-indigo-500/70 shadow-indigo-500/15 ring-1 ring-indigo-500/30'
-                    : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-indigo-50 text-indigo-900 border-indigo-300 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.needsSeparation ? 'bg-indigo-500 text-white font-black' : 'bg-slate-800 text-slate-400'}`}>
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${criteria.needsSeparation ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-200 text-slate-500'}`}>
                     <Users className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <span className="block text-white font-bold">Perlu Dipisah Rombel</span>
-                    <span className="text-[10px] text-slate-400 font-normal">Tidak sekelas saat acak</span>
+                    <span className="block text-slate-900 font-bold">Perlu Dipisah Rombel</span>
+                    <span className="text-[11px] text-slate-500 font-normal">Tidak sekelas saat acak</span>
                   </div>
                 </div>
-                {criteria.needsSeparation && <Check className="w-4 h-4 text-indigo-400 stroke-[3]" />}
+                {criteria.needsSeparation && <Check className="w-4 h-4 text-indigo-600 stroke-[3]" />}
               </button>
             </div>
 
             {/* SEPARATION SELECTOR SUB-SECTION */}
             {criteria.needsSeparation && (
-              <div className="mt-3 p-3.5 bg-[#0B0E17] border border-indigo-500/30 rounded-2xl space-y-2.5">
+              <div className="mt-3 p-3.5 bg-slate-50 border border-indigo-200 rounded-xl space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" />
                     Pisahkan dari siswa berikut (tidak boleh sekelas):
                   </span>
@@ -397,10 +397,10 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsAddingSeparation(true)}
-                      className="text-[10px] font-bold px-2.5 py-1 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 rounded-xl flex items-center gap-1 cursor-pointer transition-colors"
+                      className="text-xs font-bold px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>+ Pilih Siswa</span>
+                      <span>Pilih Siswa</span>
                     </button>
                   )}
                 </div>
@@ -408,21 +408,21 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
                 {/* List of currently separated students */}
                 <div className="flex flex-wrap gap-1.5">
                   {separatedStudentObjects.length === 0 ? (
-                    <p className="text-[11px] text-slate-500 italic py-1">
-                      Belum ada siswa yang dipilih untuk dipisahkan. Tekan &quot;+ Pilih Siswa&quot; di atas.
+                    <p className="text-xs text-slate-500 italic py-1">
+                      Belum ada siswa yang dipilih untuk dipisahkan. Tekan &quot;Pilih Siswa&quot; di atas.
                     </p>
                   ) : (
                     separatedStudentObjects.map((sepSt) => (
                       <span
                         key={sepSt.id}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-950/80 border border-indigo-500/40 text-indigo-200 text-xs font-semibold shadow-sm"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-xs font-semibold shadow-xs"
                       >
                         <span>{sepSt.name}</span>
-                        <span className="text-[9px] text-indigo-400 font-bold">({sepSt.classId})</span>
+                        <span className="text-[11px] text-indigo-500 font-bold">({sepSt.classId})</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveSeparatedStudent(sepSt.id)}
-                          className="hover:text-rose-400 text-slate-400 ml-0.5 cursor-pointer"
+                          className="hover:text-rose-600 text-slate-400 ml-0.5 cursor-pointer"
                           title="Hapus pemisahan"
                         >
                           <X className="w-3 h-3" />
@@ -434,7 +434,7 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
 
                 {/* Dropdown / Search picker for adding student */}
                 {isAddingSeparation && (
-                  <div className="pt-2 border-t border-slate-800 space-y-1.5">
+                  <div className="pt-2 border-t border-slate-200 space-y-1.5">
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
@@ -443,23 +443,23 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
                         onChange={(e) => setSeparationSearch(e.target.value)}
                         placeholder="Ketik nama siswa..."
                         autoFocus
-                        className="w-full bg-[#14192B] border border-slate-700 text-white rounded-xl pl-8.5 pr-3 py-1.5 text-xs outline-none focus:border-indigo-500"
+                        className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl pl-8.5 pr-3 py-1.5 text-xs outline-none focus:border-indigo-500"
                       />
                     </div>
 
-                    <div className="max-h-32 overflow-y-auto space-y-1 bg-[#14192B] border border-slate-800 rounded-xl p-1.5 custom-scrollbar">
+                    <div className="max-h-32 overflow-y-auto space-y-1 bg-white border border-slate-200 rounded-xl p-1.5 custom-scrollbar">
                       {candidateStudents.length === 0 ? (
-                        <p className="text-[10px] text-slate-500 p-2 text-center italic">Tidak ditemukan siswa</p>
+                        <p className="text-xs text-slate-400 p-2 text-center italic">Tidak ditemukan siswa</p>
                       ) : (
                         candidateStudents.slice(0, 8).map((cand) => (
                           <button
                             key={cand.id}
                             type="button"
                             onClick={() => handleAddSeparatedStudent(cand.id)}
-                            className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-indigo-600/20 text-slate-300 hover:text-indigo-200 text-xs flex items-center justify-between cursor-pointer transition-colors"
+                            className="w-full px-2.5 py-1.5 rounded-lg text-left hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 text-xs flex items-center justify-between cursor-pointer transition-colors"
                           >
                             <span className="font-semibold truncate">{cand.name}</span>
-                            <span className="text-[10px] text-slate-500 font-bold">Kelas {cand.classId}</span>
+                            <span className="text-[11px] text-slate-400 font-bold">Kelas {cand.classId}</span>
                           </button>
                         ))
                       )}
@@ -469,7 +469,7 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsAddingSeparation(false)}
-                        className="text-[10px] text-slate-400 hover:text-slate-200 underline cursor-pointer"
+                        className="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
                       >
                         Tutup Pencarian
                       </button>
@@ -482,11 +482,11 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 bg-[#0B0E17] border-t border-slate-800/80 flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
           <button
             type="button"
             onClick={handleReset}
-            className="px-3.5 py-2 bg-slate-800/60 hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 border border-slate-700/60 hover:border-rose-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Hapus semua tanda kriteria untuk siswa ini"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -497,14 +497,14 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 active:scale-95 transition-all cursor-pointer"
+              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Simpan Kriteria</span>

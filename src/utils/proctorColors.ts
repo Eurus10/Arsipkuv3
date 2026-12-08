@@ -18,190 +18,190 @@ export interface ProctorColorConfig {
 const PROCTOR_PALETTES: Array<Omit<ProctorColorConfig, 'code'>> = [
   // 0: Emerald (Green) - Code A
   {
-    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    badgeHover: 'hover:bg-emerald-500/30 hover:border-emerald-400',
-    badgeSolid: 'bg-emerald-600 text-white shadow-emerald-500/20',
-    text: 'text-emerald-300',
-    border: 'border-emerald-500/40',
-    bg: 'bg-emerald-500/15',
-    dot: 'bg-emerald-400',
-    cardBg: 'bg-emerald-950/30',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeHover: 'hover:bg-emerald-100 hover:border-emerald-300',
+    badgeSolid: 'bg-emerald-600 text-white shadow-sm',
+    text: 'text-emerald-700',
+    border: 'border-emerald-200',
+    bg: 'bg-emerald-50',
+    dot: 'bg-emerald-500',
+    cardBg: 'bg-emerald-50/70',
   },
   // 1: Sky (Light Blue) - Code B
   {
-    badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-    badgeHover: 'hover:bg-sky-500/30 hover:border-sky-400',
-    badgeSolid: 'bg-sky-600 text-white shadow-sky-500/20',
-    text: 'text-sky-300',
-    border: 'border-sky-500/40',
-    bg: 'bg-sky-500/15',
-    dot: 'bg-sky-400',
-    cardBg: 'bg-sky-950/30',
+    badge: 'bg-sky-50 text-sky-700 border-sky-200',
+    badgeHover: 'hover:bg-sky-100 hover:border-sky-300',
+    badgeSolid: 'bg-sky-600 text-white shadow-sm',
+    text: 'text-sky-700',
+    border: 'border-sky-200',
+    bg: 'bg-sky-50',
+    dot: 'bg-sky-500',
+    cardBg: 'bg-sky-50/70',
   },
   // 2: Amber (Gold) - Code C
   {
-    badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    badgeHover: 'hover:bg-amber-500/30 hover:border-amber-400',
-    badgeSolid: 'bg-amber-600 text-white shadow-amber-500/20',
-    text: 'text-amber-300',
-    border: 'border-amber-500/40',
-    bg: 'bg-amber-500/15',
-    dot: 'bg-amber-400',
-    cardBg: 'bg-amber-950/30',
+    badge: 'bg-amber-50 text-amber-800 border-amber-200',
+    badgeHover: 'hover:bg-amber-100 hover:border-amber-300',
+    badgeSolid: 'bg-amber-600 text-white shadow-sm',
+    text: 'text-amber-800',
+    border: 'border-amber-200',
+    bg: 'bg-amber-50',
+    dot: 'bg-amber-500',
+    cardBg: 'bg-amber-50/70',
   },
   // 3: Violet (Purple) - Code D
   {
-    badge: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
-    badgeHover: 'hover:bg-violet-500/30 hover:border-violet-400',
-    badgeSolid: 'bg-violet-600 text-white shadow-violet-500/20',
-    text: 'text-violet-300',
-    border: 'border-violet-500/40',
-    bg: 'bg-violet-500/15',
-    dot: 'bg-violet-400',
-    cardBg: 'bg-violet-950/30',
+    badge: 'bg-violet-50 text-violet-700 border-violet-200',
+    badgeHover: 'hover:bg-violet-100 hover:border-violet-300',
+    badgeSolid: 'bg-violet-600 text-white shadow-sm',
+    text: 'text-violet-700',
+    border: 'border-violet-200',
+    bg: 'bg-violet-50',
+    dot: 'bg-violet-500',
+    cardBg: 'bg-violet-50/70',
   },
   // 4: Rose (Coral/Pink) - Code E
   {
-    badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    badgeHover: 'hover:bg-rose-500/30 hover:border-rose-400',
-    badgeSolid: 'bg-rose-600 text-white shadow-rose-500/20',
-    text: 'text-rose-300',
-    border: 'border-rose-500/40',
-    bg: 'bg-rose-500/15',
-    dot: 'bg-rose-400',
-    cardBg: 'bg-rose-950/30',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    badgeHover: 'hover:bg-rose-100 hover:border-rose-300',
+    badgeSolid: 'bg-rose-600 text-white shadow-sm',
+    text: 'text-rose-700',
+    border: 'border-rose-200',
+    bg: 'bg-rose-50',
+    dot: 'bg-rose-500',
+    cardBg: 'bg-rose-50/70',
   },
   // 5: Teal (Teal) - Code F
   {
-    badge: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
-    badgeHover: 'hover:bg-teal-500/30 hover:border-teal-400',
-    badgeSolid: 'bg-teal-600 text-white shadow-teal-500/20',
-    text: 'text-teal-300',
-    border: 'border-teal-500/40',
-    bg: 'bg-teal-500/15',
-    dot: 'bg-teal-400',
-    cardBg: 'bg-teal-950/30',
+    badge: 'bg-teal-50 text-teal-700 border-teal-200',
+    badgeHover: 'hover:bg-teal-100 hover:border-teal-300',
+    badgeSolid: 'bg-teal-600 text-white shadow-sm',
+    text: 'text-teal-700',
+    border: 'border-teal-200',
+    bg: 'bg-teal-50',
+    dot: 'bg-teal-500',
+    cardBg: 'bg-teal-50/70',
   },
   // 6: Indigo (Indigo) - Code G
   {
-    badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
-    badgeHover: 'hover:bg-indigo-500/30 hover:border-indigo-400',
-    badgeSolid: 'bg-indigo-600 text-white shadow-indigo-500/20',
-    text: 'text-indigo-300',
-    border: 'border-indigo-500/40',
-    bg: 'bg-indigo-500/15',
-    dot: 'bg-indigo-400',
-    cardBg: 'bg-indigo-950/30',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    badgeHover: 'hover:bg-indigo-100 hover:border-indigo-300',
+    badgeSolid: 'bg-indigo-600 text-white shadow-sm',
+    text: 'text-indigo-700',
+    border: 'border-indigo-200',
+    bg: 'bg-indigo-50',
+    dot: 'bg-indigo-500',
+    cardBg: 'bg-indigo-50/70',
   },
   // 7: Orange (Warm Orange) - Code H
   {
-    badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-    badgeHover: 'hover:bg-orange-500/30 hover:border-orange-400',
-    badgeSolid: 'bg-orange-600 text-white shadow-orange-500/20',
-    text: 'text-orange-300',
-    border: 'border-orange-500/40',
-    bg: 'bg-orange-500/15',
-    dot: 'bg-orange-400',
-    cardBg: 'bg-orange-950/30',
+    badge: 'bg-orange-50 text-orange-700 border-orange-200',
+    badgeHover: 'hover:bg-orange-100 hover:border-orange-300',
+    badgeSolid: 'bg-orange-600 text-white shadow-sm',
+    text: 'text-orange-700',
+    border: 'border-orange-200',
+    bg: 'bg-orange-50',
+    dot: 'bg-orange-500',
+    cardBg: 'bg-orange-50/70',
   },
   // 8: Fuchsia (Magenta) - Code I
   {
-    badge: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40',
-    badgeHover: 'hover:bg-fuchsia-500/30 hover:border-fuchsia-400',
-    badgeSolid: 'bg-fuchsia-600 text-white shadow-fuchsia-500/20',
-    text: 'text-fuchsia-300',
-    border: 'border-fuchsia-500/40',
-    bg: 'bg-fuchsia-500/15',
-    dot: 'bg-fuchsia-400',
-    cardBg: 'bg-fuchsia-950/30',
+    badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+    badgeHover: 'hover:bg-fuchsia-100 hover:border-fuchsia-300',
+    badgeSolid: 'bg-fuchsia-600 text-white shadow-sm',
+    text: 'text-fuchsia-700',
+    border: 'border-fuchsia-200',
+    bg: 'bg-fuchsia-50',
+    dot: 'bg-fuchsia-500',
+    cardBg: 'bg-fuchsia-50/70',
   },
   // 9: Lime (Lime Green) - Code J
   {
-    badge: 'bg-lime-500/20 text-lime-300 border-lime-500/40',
-    badgeHover: 'hover:bg-lime-500/30 hover:border-lime-400',
-    badgeSolid: 'bg-lime-600 text-white shadow-lime-500/20',
-    text: 'text-lime-300',
-    border: 'border-lime-500/40',
-    bg: 'bg-lime-500/15',
-    dot: 'bg-lime-400',
-    cardBg: 'bg-lime-950/30',
+    badge: 'bg-lime-50 text-lime-800 border-lime-300',
+    badgeHover: 'hover:bg-lime-100 hover:border-lime-400',
+    badgeSolid: 'bg-lime-600 text-white shadow-sm',
+    text: 'text-lime-800',
+    border: 'border-lime-300',
+    bg: 'bg-lime-50',
+    dot: 'bg-lime-500',
+    cardBg: 'bg-lime-50/70',
   },
   // 10: Cyan (Cyan) - Code K
   {
-    badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
-    badgeHover: 'hover:bg-cyan-500/30 hover:border-cyan-400',
-    badgeSolid: 'bg-cyan-600 text-white shadow-cyan-500/20',
-    text: 'text-cyan-300',
-    border: 'border-cyan-500/40',
-    bg: 'bg-cyan-500/15',
-    dot: 'bg-cyan-400',
-    cardBg: 'bg-cyan-950/30',
+    badge: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    badgeHover: 'hover:bg-cyan-100 hover:border-cyan-300',
+    badgeSolid: 'bg-cyan-600 text-white shadow-sm',
+    text: 'text-cyan-700',
+    border: 'border-cyan-200',
+    bg: 'bg-cyan-50',
+    dot: 'bg-cyan-500',
+    cardBg: 'bg-cyan-50/70',
   },
   // 11: Pink (Pink) - Code L
   {
-    badge: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
-    badgeHover: 'hover:bg-pink-500/30 hover:border-pink-400',
-    badgeSolid: 'bg-pink-600 text-white shadow-pink-500/20',
-    text: 'text-pink-300',
-    border: 'border-pink-500/40',
-    bg: 'bg-pink-500/15',
-    dot: 'bg-pink-400',
-    cardBg: 'bg-pink-950/30',
+    badge: 'bg-pink-50 text-pink-700 border-pink-200',
+    badgeHover: 'hover:bg-pink-100 hover:border-pink-300',
+    badgeSolid: 'bg-pink-600 text-white shadow-sm',
+    text: 'text-pink-700',
+    border: 'border-pink-200',
+    bg: 'bg-pink-50',
+    dot: 'bg-pink-500',
+    cardBg: 'bg-pink-50/70',
   },
-  // 12: Yellow (Bright Yellow) - Code M
+  // 12: Yellow (Warm Gold) - Code M
   {
-    badge: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
-    badgeHover: 'hover:bg-yellow-500/30 hover:border-yellow-400',
-    badgeSolid: 'bg-yellow-600 text-slate-950 shadow-yellow-500/20 font-black',
-    text: 'text-yellow-300',
-    border: 'border-yellow-500/40',
-    bg: 'bg-yellow-500/15',
-    dot: 'bg-yellow-400',
-    cardBg: 'bg-yellow-950/30',
+    badge: 'bg-yellow-50 text-yellow-800 border-yellow-300',
+    badgeHover: 'hover:bg-yellow-100 hover:border-yellow-400',
+    badgeSolid: 'bg-yellow-500 text-slate-950 shadow-sm font-black',
+    text: 'text-yellow-800',
+    border: 'border-yellow-300',
+    bg: 'bg-yellow-50',
+    dot: 'bg-yellow-500',
+    cardBg: 'bg-yellow-50/70',
   },
   // 13: Blue (Royal Blue) - Code N
   {
-    badge: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-    badgeHover: 'hover:bg-blue-500/30 hover:border-blue-400',
-    badgeSolid: 'bg-blue-600 text-white shadow-blue-500/20',
-    text: 'text-blue-300',
-    border: 'border-blue-500/40',
-    bg: 'bg-blue-500/15',
-    dot: 'bg-blue-400',
-    cardBg: 'bg-blue-950/30',
+    badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    badgeHover: 'hover:bg-blue-100 hover:border-blue-300',
+    badgeSolid: 'bg-blue-600 text-white shadow-sm',
+    text: 'text-blue-700',
+    border: 'border-blue-200',
+    bg: 'bg-blue-50',
+    dot: 'bg-blue-500',
+    cardBg: 'bg-blue-50/70',
   },
   // 14: Purple (Deep Purple) - Code O
   {
-    badge: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-    badgeHover: 'hover:bg-purple-500/30 hover:border-purple-400',
-    badgeSolid: 'bg-purple-600 text-white shadow-purple-500/20',
-    text: 'text-purple-300',
-    border: 'border-purple-500/40',
-    bg: 'bg-purple-500/15',
-    dot: 'bg-purple-400',
-    cardBg: 'bg-purple-950/30',
+    badge: 'bg-purple-50 text-purple-700 border-purple-200',
+    badgeHover: 'hover:bg-purple-100 hover:border-purple-300',
+    badgeSolid: 'bg-purple-600 text-white shadow-sm',
+    text: 'text-purple-700',
+    border: 'border-purple-200',
+    bg: 'bg-purple-50',
+    dot: 'bg-purple-500',
+    cardBg: 'bg-purple-50/70',
   },
   // 15: Red (Crimson) - Code P
   {
-    badge: 'bg-red-500/20 text-red-300 border-red-500/40',
-    badgeHover: 'hover:bg-red-500/30 hover:border-red-400',
-    badgeSolid: 'bg-red-600 text-white shadow-red-500/20',
-    text: 'text-red-300',
-    border: 'border-red-500/40',
-    bg: 'bg-red-500/15',
-    dot: 'bg-red-400',
-    cardBg: 'bg-red-950/30',
+    badge: 'bg-red-50 text-red-700 border-red-200',
+    badgeHover: 'hover:bg-red-100 hover:border-red-300',
+    badgeSolid: 'bg-red-600 text-white shadow-sm',
+    text: 'text-red-700',
+    border: 'border-red-200',
+    bg: 'bg-red-50',
+    dot: 'bg-red-500',
+    cardBg: 'bg-red-50/70',
   },
   // 16: Green (Leaf Green) - Code Q
   {
-    badge: 'bg-green-500/20 text-green-300 border-green-500/40',
-    badgeHover: 'hover:bg-green-500/30 hover:border-green-400',
-    badgeSolid: 'bg-green-600 text-white shadow-green-500/20',
-    text: 'text-green-300',
-    border: 'border-green-500/40',
-    bg: 'bg-green-500/15',
-    dot: 'bg-green-400',
-    cardBg: 'bg-green-950/30',
+    badge: 'bg-green-50 text-green-700 border-green-200',
+    badgeHover: 'hover:bg-green-100 hover:border-green-300',
+    badgeSolid: 'bg-green-600 text-white shadow-sm',
+    text: 'text-green-700',
+    border: 'border-green-200',
+    bg: 'bg-green-50',
+    dot: 'bg-green-500',
+    cardBg: 'bg-green-50/70',
   },
 ];
 
@@ -213,14 +213,14 @@ export function getProctorCodeColor(code: string | undefined | null): ProctorCol
   if (!clean || clean === '—' || clean === '-') {
     return {
       code: '',
-      badge: 'bg-[#121520] border-[#2D364C] text-slate-500 hover:border-slate-400',
-      badgeHover: 'hover:border-slate-400',
-      badgeSolid: 'bg-slate-800 text-slate-400',
+      badge: 'bg-slate-100 border-slate-200 text-slate-400 hover:border-slate-300',
+      badgeHover: 'hover:border-slate-300',
+      badgeSolid: 'bg-slate-200 text-slate-600',
       text: 'text-slate-500',
-      border: 'border-[#2D364C]',
+      border: 'border-slate-200',
       bg: 'bg-transparent',
-      dot: 'bg-slate-600',
-      cardBg: 'bg-[#121520]',
+      dot: 'bg-slate-400',
+      cardBg: 'bg-slate-50',
     };
   }
 
@@ -246,8 +246,8 @@ export function getProctorCodeColor(code: string | undefined | null): ProctorCol
 
 /**
  * Clean & Restful Cell Style helper:
- * Avoids visual fatigue by keeping the matrix neutral slate by default,
- * and illuminating only the active spotlighted teacher on hover/click.
+ * Keeps the matrix neutral white/slate by default for legibility,
+ * and illuminates only the active spotlighted teacher on hover/click.
  */
 export function getProctorMatrixCellStyle({
   code,
@@ -263,28 +263,28 @@ export function getProctorMatrixCellStyle({
   const clean = (code || '').trim().toUpperCase();
   const isFilled = clean && clean !== '—' && clean !== '-';
 
-  // 1. Conflict State takes highest priority (Alert in Red)
+  // 1. Conflict State takes highest priority (Alert in Rose)
   if (isConflict) {
-    return 'bg-rose-500/25 border-2 border-rose-500 text-rose-200 font-black animate-pulse shadow-sm';
+    return 'bg-rose-50 border-2 border-rose-500 text-rose-700 font-black shadow-xs';
   }
 
   // 2. Empty / Unassigned State
   if (!isFilled) {
     return hasActiveSpotlight
-      ? 'bg-[#0d1017]/30 border-[#1a2130]/40 text-slate-600/40 select-none'
-      : 'bg-[#0e121b]/60 border border-[#1e2536] text-slate-500 hover:border-slate-400 select-none';
+      ? 'bg-slate-50/40 border-slate-100 text-slate-300 select-none'
+      : 'bg-slate-50 border border-slate-200 text-slate-400 hover:border-slate-300 select-none';
   }
 
   // 3. Spotlight Active State
   if (hasActiveSpotlight) {
     if (isSpotlight) {
-      return 'bg-emerald-400 text-slate-950 font-black border border-emerald-300 ring-2 ring-emerald-300/90 shadow-lg scale-110 z-20 transition-all';
+      return 'bg-emerald-600 text-white font-black border border-emerald-700 ring-2 ring-emerald-500/30 shadow-md scale-105 z-20 transition-all';
     }
     // Dimmed out when other teacher is spotlighted
-    return 'opacity-25 bg-[#141a26] text-slate-400 border-[#1f2638] transition-all';
+    return 'opacity-30 bg-slate-50 text-slate-400 border-slate-200 transition-all';
   }
 
-  // 4. Default Restful Slate State (Clean & Anti-Fatigue)
-  return 'bg-[#182030] text-slate-100 border border-[#2d3a50] hover:border-emerald-400/90 hover:text-white font-bold transition-all shadow-xs';
+  // 4. Default Restful Light State
+  return 'bg-white text-slate-800 border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 font-bold transition-all shadow-2xs';
 }
 

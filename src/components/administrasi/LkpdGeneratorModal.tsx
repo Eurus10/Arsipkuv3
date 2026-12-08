@@ -347,29 +347,29 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
+      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto">
         {/* Header Modal */}
-        <div className="relative px-6 py-4 bg-gradient-to-r from-teal-950 via-[#0e272b] to-slate-900 border-b border-teal-800/40 flex items-center justify-between shrink-0">
+        <div className="relative px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-300">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black text-white">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-extrabold text-slate-900">
                   Generator LKPD (Lembar Kerja Peserta Didik)
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-teal-500/20 border border-teal-500/40 text-[10px] font-black text-teal-300 flex items-center gap-1 uppercase">
-                  <Sparkles className="w-3 h-3" /> AI Assistant
+                <span className="text-xs font-semibold text-teal-700">
+                  · Asisten AI
                 </span>
                 {isAutoSaved && (
-                  <span className="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-[10px] font-medium animate-pulse border border-teal-500/30">
-                    ✓ Tersimpan otomatis di browser
+                  <span className="text-xs font-medium text-emerald-700">
+                    · Tersimpan otomatis di browser
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Hasilkan lembar kerja siswa interaktif, stimulus kontekstual, rubrik guru, dan format siap cetak.
               </p>
             </div>
@@ -379,16 +379,16 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
             <button
               type="button"
               onClick={() => setShowDraftsModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
               title="Buka riwayat draft LKPD tersimpan di browser"
             >
-              <FolderHeart className="w-3.5 h-3.5 text-amber-400" />
+              <FolderHeart className="w-3.5 h-3.5 text-amber-500" />
               <span>Draft Tersimpan ({draftsList.length})</span>
             </button>
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -396,25 +396,25 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
         </div>
 
         {/* Konten Scrollable */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6 bg-slate-50/70">
           {!hasilLkpd ? (
             /* FORM INPUT */
             <form onSubmit={handleGenerate} className="space-y-6">
               {/* Box 1: Identitas Mapel & Sasaran */}
-              <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-teal-400 flex items-center gap-2">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+                <h3 className="text-sm font-bold text-teal-700 flex items-center gap-2">
                   <BookOpen className="w-4 h-4" /> 1. Sasaran Belajar & Mata Pelajaran
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      Mata Pelajaran <span className="text-teal-400">*</span>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Mata Pelajaran <span className="text-teal-600">*</span>
                     </label>
                     <select
                       value={mataPelajaran}
                       onChange={(e) => setMataPelajaran(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-teal-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                     >
                       {DAFTAR_MAPEL.map((m) => (
                         <option key={m} value={m}>
@@ -425,14 +425,14 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Kelas & Fase
                     </label>
                     <div className="flex items-center gap-2">
                       <select
                         value={tingkatKelas}
                         onChange={(e) => setTingkatKelas(e.target.value)}
-                        className="w-1/2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-teal-500"
+                        className="w-1/2 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                       >
                         {[1, 2, 3, 4, 5, 6].map((k) => (
                           <option key={k} value={k}>
@@ -440,28 +440,28 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                           </option>
                         ))}
                       </select>
-                      <span className="w-1/2 px-3 py-2.5 bg-teal-950/60 border border-teal-600/40 rounded-xl text-center text-xs font-bold text-teal-300">
+                      <span className="w-1/2 px-3 py-2.5 bg-teal-50 border border-teal-200 rounded-xl text-center text-xs font-bold text-teal-800">
                         {getFase(tingkatKelas)}
                       </span>
                     </div>
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      Bab atau Topik Materi Pokok <span className="text-teal-400">*</span>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Bab atau Topik Materi Pokok <span className="text-teal-600">*</span>
                     </label>
                     <input
                       type="text"
                       value={babMateri}
                       onChange={(e) => setBabMateri(e.target.value)}
                       placeholder="Contoh: Perubahan Wujud Zat / Sifat-Sifat Cahaya / Mengenal Kalimat Thayyibah"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Sub-Topik / Fokus Aktivitas
                     </label>
                     <input
@@ -469,27 +469,27 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                       value={subMateri}
                       onChange={(e) => setSubMateri(e.target.value)}
                       placeholder="Contoh: Mengamati Es Mencair (Opsional)"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Box 2: Desain Aktivitas & Karakteristik Siswa */}
-              <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-teal-400 flex items-center gap-2">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+                <h3 className="text-sm font-bold text-teal-700 flex items-center gap-2">
                   <Users className="w-4 h-4" /> 2. Desain Aktivitas Siswa
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Tipe Aktivitas Siswa
                     </label>
                     <select
                       value={tipeAktivitas}
                       onChange={(e) => setTipeAktivitas(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-teal-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                     >
                       {OPSI_TIPE_AKTIVITAS.map((tip) => (
                         <option key={tip} value={tip}>
@@ -500,13 +500,13 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Tingkat Kesulitan Soal/Aktivitas
                     </label>
                     <select
                       value={tingkatKesulitan}
                       onChange={(e) => setTingkatKesulitan(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-teal-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                     >
                       {OPSI_TINGKAT_KESULITAN.map((dif) => (
                         <option key={dif} value={dif}>
@@ -517,17 +517,17 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Alokasi Waktu Pengerjaan
                     </label>
                     <div className="relative">
-                      <Clock className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+                      <Clock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                       <input
                         type="text"
                         value={alokasiWaktu}
                         onChange={(e) => setAlokasiWaktu(e.target.value)}
                         placeholder="30 - 45 Menit"
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-teal-500"
+                        className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                       />
                     </div>
                   </div>
@@ -535,37 +535,37 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
 
                 {/* Switch Integrasi Islami & Bilingual */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/70 border border-slate-700 cursor-pointer hover:border-teal-500/50 transition-colors">
+                  <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-teal-400 transition-colors">
                     <input
                       type="checkbox"
                       checked={integrasiKeislaman}
                       onChange={(e) => setIntegrasiKeislaman(e.target.checked)}
-                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 bg-slate-800 border-slate-600"
+                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 accent-teal-600"
                     />
                     <div>
-                      <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                        <HeartHandshake className="w-3.5 h-3.5 text-emerald-400" />
+                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <HeartHandshake className="w-3.5 h-3.5 text-emerald-600" />
                         Karakter Islam Terpadu SDIT
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-xs text-slate-500">
                         Sertakan hikmah ketuhanan, adab, dan refleksi kebaikan.
                       </p>
                     </div>
                   </label>
 
-                  <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/70 border border-slate-700 cursor-pointer hover:border-teal-500/50 transition-colors">
+                  <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-teal-400 transition-colors">
                     <input
                       type="checkbox"
                       checked={bilingual}
                       onChange={(e) => setBilingual(e.target.checked)}
-                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 bg-slate-800 border-slate-600"
+                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 accent-teal-600"
                     />
                     <div>
-                      <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                        <Languages className="w-3.5 h-3.5 text-cyan-400" />
+                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <Languages className="w-3.5 h-3.5 text-cyan-600" />
                         Terminologi Bilingual
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-xs text-slate-500">
                         Sertakan istilah penting dalam Bahasa Arab atau Inggris.
                       </p>
                     </div>
@@ -574,7 +574,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
 
                 {/* Catatan Tambahan */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Instruksi Khusus / Tambahan untuk AI
                   </label>
                   <input
@@ -582,14 +582,14 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                     value={petunjukTambahan}
                     onChange={(e) => setPetunjukTambahan(e.target.value)}
                     placeholder="Contoh: Sisipkan tabel pengamatan 4 benda konkret di kelas dan soal pemecahan masalah sederhana"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/15"
                   />
                 </div>
               </div>
 
               {errorMessage && (
-                <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 shrink-0" />
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{errorMessage}</span>
                 </div>
               )}
@@ -599,7 +599,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
                 >
                   Batal
                 </button>
@@ -607,7 +607,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 text-white text-xs font-black shadow-lg shadow-teal-950/40 flex items-center gap-2 transition-all disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -627,12 +627,12 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
             /* PREVIEW DOKUMEN LKPD */
             <div className="space-y-4">
               {/* Toolbar Aksi */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 print:hidden">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs print:hidden">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => setHasilLkpd(null)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Susun Ulang
                   </button>
@@ -640,10 +640,10 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsEditable(!isEditable)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                       isEditable
-                        ? 'bg-amber-500 text-black'
-                        : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+                        ? 'bg-amber-500 text-white shadow-xs'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                     }`}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -654,10 +654,10 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setTampilkanKunciGuru(!tampilkanKunciGuru)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                       tampilkanKunciGuru
-                        ? 'bg-teal-600 text-white'
-                        : 'bg-slate-700 hover:bg-slate-600 text-slate-300'
+                        ? 'bg-teal-600 text-white shadow-xs'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                     }`}
                   >
                     {tampilkanKunciGuru ? (
@@ -674,21 +674,21 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={handleSaveToBrowser}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                     title="Simpan draft LKPD ke penyimpanan lokal browser"
                   >
                     {saveSuccessMsg ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-teal-400" />
-                        <span className="text-teal-400">Tersimpan di Browser!</span>
+                        <Check className="w-3.5 h-3.5 text-teal-600" />
+                        <span className="text-teal-700">Tersimpan di Browser!</span>
                       </>
                     ) : (
                       <>
-                        <Save className="w-3.5 h-3.5 text-teal-400" />
+                        <Save className="w-3.5 h-3.5 text-teal-600" />
                         <span>Simpan ke Browser</span>
                       </>
                     )}
@@ -697,16 +697,16 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyText}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                   >
                     {isCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-teal-400" />
-                        <span className="text-teal-400">Tersalin!</span>
+                        <Check className="w-3.5 h-3.5 text-teal-600" />
+                        <span className="text-teal-700">Tersalin!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5 text-slate-500" />
                         <span>Salin Teks</span>
                       </>
                     )}
@@ -716,7 +716,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                     type="button"
                     disabled={isExportingWord}
                     onClick={handleDownloadDoc}
-                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                     title="Unduh dokumen resmi LKPD dalam format Microsoft Word (.docx)"
                   >
                     {isExportingWord ? (
@@ -735,7 +735,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                   <button
                     type="button"
                     onClick={handlePrint}
-                    className="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-teal-950/40 cursor-pointer"
+                    className="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Cetak LKPD</span>
@@ -1058,18 +1058,18 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
 
         {/* DIALOG RIWAYAT DRAFT LKPD (LOCALSTORAGE) */}
         {showDraftsModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
-            <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-              <div className="px-5 py-4 bg-gradient-to-r from-teal-950 to-slate-900 border-b border-slate-700/80 flex items-center justify-between">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm">
+            <div className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+              <div className="px-5 py-4 bg-white border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
                     <FolderHeart className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">
+                    <h3 className="text-sm font-extrabold text-slate-900">
                       Draft LKPD Tersimpan (Browser)
                     </h3>
-                    <p className="text-[11px] text-slate-300">
+                    <p className="text-xs text-slate-500">
                       Disimpan offline di browser Anda tanpa memakai kuota server.
                     </p>
                   </div>
@@ -1077,19 +1077,19 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowDraftsModal(false)}
-                  className="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="p-5 overflow-y-auto space-y-3 flex-1">
+              <div className="p-5 overflow-y-auto space-y-3 flex-1 bg-slate-50/70">
                 {draftsList.length === 0 ? (
-                  <div className="text-center py-10 text-slate-400 text-xs">
-                    <FolderHeart className="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-50" />
-                    <p className="font-semibold text-slate-300">Belum ada draft LKPD tersimpan.</p>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Setelah LKPD di-generate, klik tombol "Simpan ke Browser" untuk menyimpan arsip lokal.
+                  <div className="text-center py-10 text-slate-500 text-xs">
+                    <FolderHeart className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                    <p className="font-semibold text-slate-700">Belum ada draft LKPD tersimpan.</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Setelah LKPD di-generate, klik tombol &quot;Simpan ke Browser&quot; untuk menyimpan arsip lokal.
                     </p>
                   </div>
                 ) : (
@@ -1097,24 +1097,21 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                     <div
                       key={draft.id}
                       onClick={() => handleLoadDraft(draft)}
-                      className="p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-teal-500/50 transition-all cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-white hover:bg-teal-50/30 border border-slate-200 hover:border-teal-300 transition-all cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 text-[10px] font-bold">
-                            {draft.kelas}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[10px] font-bold">
-                            {draft.mataPelajaran}
-                          </span>
+                        <div className="text-xs font-semibold text-teal-700 flex items-center gap-1.5 flex-wrap">
+                          <span>{draft.kelas}</span>
+                          <span className="text-slate-300">·</span>
+                          <span className="text-blue-700">{draft.mataPelajaran}</span>
                         </div>
-                        <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-teal-300 transition-colors">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
                           {draft.babMateri || draft.judul}
                         </h4>
                         {draft.subMateri && (
-                          <p className="text-[11px] text-slate-400">Sub-Materi: {draft.subMateri}</p>
+                          <p className="text-xs text-slate-500">Sub-Materi: {draft.subMateri}</p>
                         )}
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Diperbarui: {new Date(draft.updatedAt).toLocaleString('id-ID')}
                         </p>
                       </div>
@@ -1126,7 +1123,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                             e.stopPropagation();
                             exportLkpdToWord(draft.lkpdData);
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-blue-600/80 hover:bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                           title="Unduh Word (.docx) langsung"
                         >
                           <Download className="w-3 h-3" />
@@ -1135,7 +1132,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                         <button
                           type="button"
                           onClick={(e) => handleDeleteDraft(draft.id, e)}
-                          className="w-7 h-7 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 flex items-center justify-center transition-colors cursor-pointer"
+                          className="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
                           title="Hapus draft"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

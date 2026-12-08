@@ -171,6 +171,102 @@ service cloud.firestore {
         && (!('studentSnapshots' in data) || (data.studentSnapshots is list && data.studentSnapshots.size() <= 150));
     }
 
+    function isValidTeacherSurvey(surveyId) {
+      let data = request.resource.data;
+      return surveyId.matches('^[a-zA-Z0-9_\\-]+$')
+        && surveyId.size() > 0 && surveyId.size() <= 100
+        && data.keys().hasOnly([
+          'id',
+          'teacherId',
+          'teacherName',
+          'normalizedName',
+          'roleTitle',
+          'q1Rating',
+          'q2Rating',
+          'q3Rating',
+          'averageRating',
+          'note',
+          'deviceType',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id',
+          'teacherId',
+          'teacherName',
+          'q1Rating',
+          'q2Rating',
+          'q3Rating',
+          'averageRating',
+          'submittedAt'
+        ])
+        && data.id is string && data.id == surveyId
+        && data.teacherId is string && data.teacherId == surveyId
+        && data.teacherName is string && data.teacherName.size() > 0 && data.teacherName.size() <= 120
+        && (!('normalizedName' in data) || (data.normalizedName is string && data.normalizedName.size() <= 120))
+        && (!('roleTitle' in data) || (data.roleTitle is string && data.roleTitle.size() <= 120))
+        && data.q1Rating is int && data.q1Rating >= 1 && data.q1Rating <= 5
+        && data.q2Rating is int && data.q2Rating >= 1 && data.q2Rating <= 5
+        && data.q3Rating is int && data.q3Rating >= 1 && data.q3Rating <= 5
+        && data.averageRating is number && data.averageRating >= 1 && data.averageRating <= 5
+        && (!('note' in data) || (data.note is string && data.note.size() <= 1000))
+        && (!('deviceType' in data) || (data.deviceType is string && data.deviceType in ['mobile', 'tablet', 'desktop']))
+        && data.submittedAt is string && data.submittedAt.size() > 0 && data.submittedAt.size() <= 64
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidGrade6TranscriptSimulation(simId) {
+      let data = request.resource.data;
+      return simId.matches('^[a-zA-Z0-9_\\-]+$')
+        && simId.size() > 0 && simId.size() <= 100
+        && data.keys().hasOnly([
+          'id',
+          'classId',
+          'schoolYear',
+          'subjects',
+          'semesterLabels',
+          'semesterWeights',
+          'globalMinScore',
+          'globalMaxScore',
+          'usePerSubjectBounds',
+          'subjectBounds',
+          'simulationMode',
+          'roundingMode',
+          'scores',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id',
+          'classId',
+          'schoolYear',
+          'subjects',
+          'globalMinScore',
+          'globalMaxScore',
+          'simulationMode',
+          'roundingMode',
+          'scores',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == simId
+        && data.classId is string && data.classId.size() > 0 && data.classId.size() <= 40
+        && data.schoolYear is string && data.schoolYear.size() > 0 && data.schoolYear.size() <= 30
+        && data.subjects is list && data.subjects.size() > 0 && data.subjects.size() <= 20
+        && data.subjects[0] is string
+        && data.globalMinScore is number && data.globalMinScore >= 0 && data.globalMinScore <= 100
+        && data.globalMaxScore is number && data.globalMaxScore >= 0 && data.globalMaxScore <= 100
+        && data.globalMinScore <= data.globalMaxScore
+        && (!('usePerSubjectBounds' in data) || data.usePerSubjectBounds is bool)
+        && (!('semesterLabels' in data) || data.semesterLabels is map)
+        && (!('semesterWeights' in data) || data.semesterWeights is map)
+        && (!('subjectBounds' in data) || data.subjectBounds is map)
+        && data.simulationMode is string && data.simulationMode in ['clamped', 'pure', 'what_if']
+        && data.roundingMode is string && data.roundingMode in ['integer', 'decimal_1', 'decimal_2']
+        && data.scores is map
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 120))
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
     // ===============================================================
     // Tracking Soal (Strict Public Read-Only, Verified Admin Write)
     // ===============================================================
@@ -238,6 +334,17 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isValidGradeSubmission(submissionId);
       allow delete: if submissionId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    match /teacher_surveys/{surveyId} {
+      allow read: if true;
+      allow create: if isValidTeacherSurvey(surveyId);
+      allow update: if isTrackingAdmin() && isValidTeacherSurvey(surveyId);
+      allow delete: if surveyId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    match /grade6_transcript_simulations/{simId} {
+      allow read: if true;
+      allow create, update: if isValidGrade6TranscriptSimulation(simId);
+      allow delete: if simId.matches('^[a-zA-Z0-9_\\-]+$');
     }
   }
 }

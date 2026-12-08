@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   BookOpen,
   Layers,
+  Award,
 } from 'lucide-react';
 import { DocumentItem } from '../types';
 import { subscribeToStudents, type Student } from '../services/studentStorage';
@@ -51,6 +52,11 @@ const SuratOfficialGeneratorModal = lazy(() =>
 const SimulasiKenaikanKelasWorkspace = lazy(() =>
   import('./administrasi/SimulasiKenaikanKelasWorkspace').then((m) => ({
     default: m.SimulasiKenaikanKelasWorkspace,
+  }))
+);
+const SimulasiTranskripKelas6Workspace = lazy(() =>
+  import('./administrasi/SimulasiTranskripKelas6Workspace').then((m) => ({
+    default: m.SimulasiTranskripKelas6Workspace,
   }))
 );
 const LatihanHarianGeneratorModal = lazy(() =>
@@ -98,7 +104,8 @@ interface GeneratorCardItem {
     | 'nilai'
     | 'usia'
     | 'surat'
-    | 'simulasi_kenaikan';
+    | 'simulasi_kenaikan'
+    | 'simulasi_transkrip_k6';
   category: 'ai_kbm' | 'administrasi' | 'dokumen';
   title: string;
   badge: string;
@@ -124,7 +131,9 @@ interface GeneratorCardItem {
 
 export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
   const [showEvaluationModule, setShowEvaluationModule] = useState(false);
-  const [activeWorkspace, setActiveWorkspace] = useState<'none' | 'simulasi_kenaikan'>('none');
+  const [activeWorkspace, setActiveWorkspace] = useState<
+    'none' | 'simulasi_kenaikan' | 'simulasi_transkrip_k6'
+  >('none');
   const [selectedCategory, setSelectedCategory] = useState<GeneratorCategory>('all');
 
   // Generator Modals state
@@ -345,6 +354,30 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
       },
     },
     {
+      id: 'simulasi_transkrip_k6',
+      category: 'administrasi',
+      title: 'Simulasi Transkrip Kelas 6',
+      badge: 'Proyeksi Ijazah',
+      tag: '4 Semester Min–Maks',
+      description: 'Simulasi nilai ijazah 4 semester dengan acuan batas terendah, maksimal & target semester akhir.',
+      actionText: 'Buka Simulasi',
+      icon: <Award className="w-4 h-4" />,
+      theme: {
+        border: 'border-slate-200',
+        hoverBorder: 'hover:border-emerald-300 hover:shadow-md',
+        bgGradient: 'bg-white hover:bg-emerald-50/25',
+        iconBg: 'bg-emerald-50',
+        iconBorder: 'border-emerald-200',
+        iconColor: 'text-emerald-700',
+        tagBg: 'bg-emerald-50',
+        tagText: 'text-emerald-800',
+        tagBorder: 'border-emerald-200',
+        actionColor: 'text-emerald-700',
+        topBadgeBg: 'bg-emerald-700',
+        topBadgeText: 'text-white',
+      },
+    },
+    {
       id: 'usia',
       category: 'administrasi',
       title: 'Data Usia Siswa (1 Juli)',
@@ -426,6 +459,8 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
   const handleCardClick = (id: GeneratorCardItem['id']) => {
     if (id === 'simulasi_kenaikan') {
       setActiveWorkspace('simulasi_kenaikan');
+    } else if (id === 'simulasi_transkrip_k6') {
+      setActiveWorkspace('simulasi_transkrip_k6');
     } else {
       setActiveModal(id);
     }
@@ -433,7 +468,7 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
 
   if (showEvaluationModule) {
     return (
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 text-slate-100 font-sans">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 text-slate-900 font-sans">
         <Suspense fallback={<LazyViewLoader label="Memuat Modul Evaluasi Pembelajaran..." />}>
           <EvaluationLearningView onBack={() => setShowEvaluationModule(false)} />
         </Suspense>
@@ -443,9 +478,22 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
 
   if (activeWorkspace === 'simulasi_kenaikan') {
     return (
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 text-slate-100 font-sans">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 text-slate-900 font-sans">
         <Suspense fallback={<LazyViewLoader label="Memuat Simulasi Kenaikan Kelas..." />}>
           <SimulasiKenaikanKelasWorkspace
+            studentsList={studentsList}
+            onBack={() => setActiveWorkspace('none')}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (activeWorkspace === 'simulasi_transkrip_k6') {
+    return (
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 text-slate-900 font-sans">
+        <Suspense fallback={<LazyViewLoader label="Memuat Simulasi Transkrip Nilai Kelas 6..." />}>
+          <SimulasiTranskripKelas6Workspace
             studentsList={studentsList}
             onBack={() => setActiveWorkspace('none')}
           />
@@ -457,21 +505,21 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
   return (
     <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-8 text-slate-900 font-sans space-y-4">
       {/* Top Banner Ramping: Akses Evaluasi Pembelajaran */}
-      <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 border border-emerald-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/70 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0 shadow-inner">
-            <GraduationCap className="w-4 h-4" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+            <GraduationCap className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xs sm:text-sm font-black text-white truncate">
+              <h2 className="text-xs sm:text-sm font-black text-slate-900 truncate">
                 Evaluasi Pembelajaran (AI Ujian Formal)
               </h2>
-              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                Kisi-Kisi & Naskah Soal KOP
+              <span className="text-xs font-medium text-emerald-700">
+                · Kisi-Kisi & Naskah Soal KOP
               </span>
             </div>
-            <p className="hidden md:block text-[11px] text-emerald-100/70 truncate mt-0.5">
+            <p className="hidden md:block text-xs text-slate-600 truncate mt-0.5">
               Penyusunan naskah ujian resmi, kartu soal, dan rubrik berstandar Kurikulum Merdeka.
             </p>
           </div>
@@ -480,7 +528,7 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
         <button
           type="button"
           onClick={() => setShowEvaluationModule(true)}
-          className="w-full sm:w-auto px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] rounded-xl shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0 active:scale-[0.98]"
+          className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0 active:scale-[0.98]"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>Buka Evaluasi Pembelajaran</span>
@@ -498,7 +546,7 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
                 <Sparkles className="w-3 h-3 text-emerald-600" /> Studio Generator KBM & Administrasi
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                11 Alat Aktif
+                12 Alat Aktif
               </span>
             </div>
             <h1 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
@@ -518,7 +566,7 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
               }`}
             >
               <Layers className="w-3.5 h-3.5 text-slate-500" />
-              <span>Semua (11)</span>
+              <span>Semua (12)</span>
             </button>
             <button
               type="button"
@@ -542,7 +590,7 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
               }`}
             >
               <Calendar className="w-3.5 h-3.5 text-amber-600" />
-              <span>Administrasi (4)</span>
+              <span>Administrasi (5)</span>
             </button>
             <button
               type="button"

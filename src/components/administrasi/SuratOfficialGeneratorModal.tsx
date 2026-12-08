@@ -29,35 +29,35 @@ export const SuratOfficialGeneratorModal: React.FC<SuratOfficialGeneratorModalPr
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      <div className="bg-[#121624] border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-5xl overflow-hidden shadow-2xl my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/45 backdrop-blur-sm overflow-y-auto font-sans">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl w-full max-w-5xl overflow-hidden shadow-2xl my-auto text-slate-900">
         {/* Header Modal */}
-        <div className="px-5 py-4 bg-gradient-to-r from-teal-950/40 via-[#181D2F] to-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 bg-gradient-to-r from-teal-50/80 via-white to-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
+            <div className="w-10 h-10 rounded-xl bg-teal-100 border border-teal-200 flex items-center justify-center text-teal-700">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white">Generator Surat Resmi Sekolah</h2>
-              <p className="text-xs text-slate-400">KOP Resmi SDIT Al Fikri & Auto-Fill Data Siswa</p>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">Generator Surat Resmi Sekolah</h2>
+              <p className="text-xs text-slate-500">KOP Resmi SDIT Al Fikri & Auto-Fill Data Siswa</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-all cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Controls Bar */}
-        <div className="p-4 bg-[#181D2F]/60 border-b border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Jenis Surat</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Jenis Surat</label>
             <select
               value={letterType}
               onChange={(e) => setLetterType(e.target.value as any)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
             >
               <option value="aktif">Surat Keterangan Aktif Siswa</option>
               <option value="panggilan">Surat Panggilan Orang Tua</option>
@@ -67,21 +67,21 @@ export const SuratOfficialGeneratorModal: React.FC<SuratOfficialGeneratorModalPr
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Nomor Surat</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Nomor Surat</label>
             <input
               type="text"
               value={letterNumber}
               onChange={(e) => setLetterNumber(e.target.value)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Pilih Siswa (Auto-fill)</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Pilih Siswa (Auto-fill)</label>
             <select
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
             >
               {studentsList.length === 0 ? (
                 <option value="">(Belum Ada Siswa di Database)</option>
@@ -96,19 +96,19 @@ export const SuratOfficialGeneratorModal: React.FC<SuratOfficialGeneratorModalPr
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Keperluan / Catatan</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Keperluan / Catatan</label>
             <input
               type="text"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none"
             />
           </div>
         </div>
 
         {/* Live Printable Letter Preview */}
-        <div className="p-6 max-h-[60vh] overflow-y-auto bg-slate-950 flex justify-center">
-          <div className="w-full max-w-2xl bg-white text-slate-900 p-8 rounded-xl shadow-xl font-serif text-xs leading-relaxed border border-slate-200">
+        <div className="p-6 max-h-[60vh] overflow-y-auto bg-slate-100/90 flex justify-center">
+          <div className="w-full max-w-2xl bg-white text-slate-900 p-8 rounded-xl shadow-sm font-serif text-xs leading-relaxed border border-slate-200">
             {/* Official KOP */}
             <div className="border-b-4 border-double border-slate-900 pb-3 mb-6 text-center">
               <h2 className="text-sm font-bold tracking-wider text-emerald-900 uppercase">YAYASAN AL FIKRI TIGARAKSA</h2>
@@ -169,10 +169,10 @@ export const SuratOfficialGeneratorModal: React.FC<SuratOfficialGeneratorModalPr
         </div>
 
         {/* Modal Actions Footer */}
-        <div className="p-4 bg-[#181D2F] border-t border-slate-800 flex items-center justify-end gap-2">
+        <div className="p-4 bg-white border-t border-slate-200 flex items-center justify-end gap-2">
           <button
             onClick={() => window.print()}
-            className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-lg shadow-teal-600/20 active:scale-[0.98]"
+            className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
           >
             <Printer className="w-4 h-4" />
             <span>Cetak Surat PDF</span>

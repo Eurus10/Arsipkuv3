@@ -321,6 +321,70 @@
         "status",
         "subjects"
       ]
+    },
+    "TeacherSurveyItem": {
+      "title": "TeacherSurveyItem",
+      "description": "Respons survei kepuasan penggunaan aplikasi dari guru berdasarkan identitas login guru (1 dokumen per teacherId agar tidak duplikat lintas perangkat)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 100 },
+        "teacherId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 100 },
+        "teacherName": { "type": "string", "maxLength": 120 },
+        "normalizedName": { "type": "string", "maxLength": 120 },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "q1Rating": { "type": "integer" },
+        "q2Rating": { "type": "integer" },
+        "q3Rating": { "type": "integer" },
+        "averageRating": { "type": "number" },
+        "note": { "type": "string", "maxLength": 1000 },
+        "deviceType": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "teacherId",
+        "teacherName",
+        "q1Rating",
+        "q2Rating",
+        "q3Rating",
+        "averageRating",
+        "submittedAt"
+      ]
+    },
+    "Grade6TranscriptSimulation": {
+      "title": "Grade6TranscriptSimulation",
+      "description": "Simulasi rekap transkrip nilai 4 semester Kelas 6 untuk proyeksi nilai ijazah dengan acuan nilai minimal dan maksimal",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 100 },
+        "classId": { "type": "string", "maxLength": 40 },
+        "schoolYear": { "type": "string", "maxLength": 30 },
+        "subjects": { "type": "array" },
+        "semesterLabels": { "type": "object" },
+        "semesterWeights": { "type": "object" },
+        "globalMinScore": { "type": "number" },
+        "globalMaxScore": { "type": "number" },
+        "usePerSubjectBounds": { "type": "boolean" },
+        "subjectBounds": { "type": "object" },
+        "simulationMode": { "type": "string", "enum": ["clamped", "pure", "what_if"] },
+        "roundingMode": { "type": "string", "enum": ["integer", "decimal_1", "decimal_2"] },
+        "scores": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "classId",
+        "schoolYear",
+        "subjects",
+        "globalMinScore",
+        "globalMaxScore",
+        "simulationMode",
+        "roundingMode",
+        "scores",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -334,7 +398,7 @@
     },
     "/settings/{settingId}": {
       "schema": "SchoolYearsSetting",
-      "description": "Dokumen konfigurasi dan pengaturan arsip (school_years, download_templates, exam_upload_config)"
+      "description": "Dokumen konfigurasi dan pengaturan arsip (school_years, download_templates, exam_upload_config, teacher_survey_questions)"
     },
     "/rapor_sts_additional_info/{classKey}": {
       "schema": "RaporAdditionalInfo",
@@ -351,6 +415,14 @@
     "/grade_submissions/{submissionId}": {
       "schema": "GradeSubmissionItem",
       "description": "Koleksi setoran Daftar Nilai / Legger dari guru ke Pusat Setoran Pak Zaki"
+    },
+    "/teacher_surveys/{surveyId}": {
+      "schema": "TeacherSurveyItem",
+      "description": "Koleksi hasil survei kepuasan aplikasi per identitas guru (key = teacherId)"
+    },
+    "/grade6_transcript_simulations/{simId}": {
+      "schema": "Grade6TranscriptSimulation",
+      "description": "Koleksi simpanan simulasi rekap transkrip 4 semester Kelas 6"
     }
   }
 }

@@ -1039,120 +1039,96 @@ export const TemplateDownloadSection: React.FC<
   };
 
   return (
-    <section className="mb-8">
+    <section className="mb-6">
       {/* ======================================================
-          QUICK ACCESS HEADER — PREMIUM MINIMAL
-          Fokus UI: fungsi handler dan modal tetap menggunakan
-          logika yang sudah ada.
+          QUICK ACCESS BAR — COMPACT & ESTETIK
+          Fokus UI: shortcut ringkas 1 baris dengan ikon berwarna
+          dan label utuh tanpa memakan banyak ruang vertikal.
           ====================================================== */}
 
-      <div className="mb-4 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:p-4 lg:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-5">
-          {/* Identitas bagian */}
-          <div className="flex min-w-0 items-center gap-3 lg:w-[34%] lg:shrink-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-800 shadow-sm">
-              <FileDown className="h-5 w-5" aria-hidden="true" />
+      <div className="mb-4 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-2xs sm:px-4 sm:py-3">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          {/* Identitas ringkas di kiri */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-700">
+              <FileDown className="h-4 w-4" aria-hidden="true" />
             </div>
 
             <div className="min-w-0">
-              <h2 className="font-heading text-base font-bold tracking-tight text-slate-800 sm:text-lg">
+              <h2 className="font-heading truncate text-sm font-bold tracking-tight text-slate-800 sm:text-[15px]">
                 Akses Cepat Ujian &amp; Template
               </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-500 sm:text-[13px]">
-                Akses cepat ke template, folder pengumpulan, dan tracking soal.
+              <p className="truncate text-[11px] leading-tight text-slate-500">
+                Shortcut template, tracking soal, jadwal &amp; nilai
               </p>
             </div>
           </div>
 
-          {/* Shortcut actions — 5 tombol sejajar (Info Soal, Jadwal, Tracking, Skor Nilai, Tautan Web) */}
-          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 sm:grid-cols-2 sm:gap-2 xl:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
+          {/* 5 Shortcut ringkas & proporsional */}
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-2">
             {/* 1. INFO BUTIR SOAL */}
             <button
               type="button"
               onClick={openBreakdownModal}
-              className="group flex min-h-[94px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:translate-y-0 sm:min-h-[76px] sm:flex-row sm:justify-start sm:gap-3 sm:px-3 sm:py-3 sm:text-left"
+              className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
               title="Informasi Butir Soal & Kisi-Kisi Ujian"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-800 transition-colors duration-200 group-hover:border-emerald-200 group-hover:bg-emerald-100 sm:h-11 sm:w-11">
-                <FileText className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-100 bg-white text-emerald-700 transition-colors duration-150 group-hover:border-emerald-200 group-hover:bg-emerald-100">
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 w-full flex-1 sm:w-auto">
-                <span className="block truncate text-[11px] font-bold tracking-tight text-slate-800 transition-colors group-hover:text-emerald-800 sm:text-[13px]">
-                  Info Soal
-                </span>
-                <span className="mt-0.5 hidden text-[11px] leading-snug text-slate-500 sm:block">
-                  Ketentuan dan kisi-kisi ujian
-                </span>
+              <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-emerald-800 whitespace-nowrap">
+                Info Soal
               </span>
-              <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-emerald-700 sm:block" aria-hidden="true" />
             </button>
 
             {/* 2. JADWAL UJIAN */}
             <button
               type="button"
               onClick={openScheduleModal}
-              className="group flex min-h-[94px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:translate-y-0 sm:min-h-[76px] sm:flex-row sm:justify-start sm:gap-3 sm:px-3 sm:py-3 sm:text-left"
+              className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
               title="Jadwal Pelaksanaan Ujian"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-800 transition-colors duration-200 group-hover:border-emerald-200 group-hover:bg-emerald-100 sm:h-11 sm:w-11">
-                <Calendar className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-100 bg-white text-emerald-700 transition-colors duration-150 group-hover:border-emerald-200 group-hover:bg-emerald-100">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 w-full flex-1 sm:w-auto">
-                <span className="block truncate text-[11px] font-bold tracking-tight text-slate-800 transition-colors group-hover:text-emerald-800 sm:text-[13px]">
-                  Jadwal
-                </span>
-                <span className="mt-0.5 hidden text-[11px] leading-snug text-slate-500 sm:block">
-                  Jadwal pelaksanaan ujian
-                </span>
+              <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-emerald-800 whitespace-nowrap">
+                Jadwal
               </span>
-              <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-emerald-700 sm:block" aria-hidden="true" />
             </button>
 
             {/* 3. TRACKING SOAL */}
             <button
               type="button"
               onClick={() => onNavigateToTracking?.()}
-              className="group flex min-h-[94px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-200 hover:bg-purple-50/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 active:translate-y-0 sm:min-h-[76px] sm:flex-row sm:justify-start sm:gap-3 sm:px-3 sm:py-3 sm:text-left"
+              className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-purple-300 hover:bg-purple-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
               title="Tracking Pengumpulan Soal"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-100 bg-purple-50 text-purple-800 transition-colors duration-200 group-hover:border-purple-200 group-hover:bg-purple-100 sm:h-11 sm:w-11">
-                <ClipboardList className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-purple-100 bg-white text-purple-700 transition-colors duration-150 group-hover:border-purple-200 group-hover:bg-purple-100">
+                <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 w-full flex-1 sm:w-auto">
-                <span className="block truncate text-[11px] font-bold tracking-tight text-slate-800 transition-colors group-hover:text-purple-800 sm:text-[13px]">
-                  Tracking Soal
-                </span>
-                <span className="mt-0.5 hidden text-[11px] leading-snug text-slate-500 sm:block">
-                  Pantau pengumpulan soal
-                </span>
+              <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-purple-800 whitespace-nowrap">
+                Tracking Soal
               </span>
-              <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-purple-700 sm:block" aria-hidden="true" />
             </button>
 
             {/* 4. KALKULATOR SKOR NILAI */}
             <button
               type="button"
               onClick={() => setShowScoreCalculator(true)}
-              className="group flex min-h-[94px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-200 hover:bg-amber-50/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 active:translate-y-0 sm:min-h-[76px] sm:flex-row sm:justify-start sm:gap-3 sm:px-3 sm:py-3 sm:text-left"
-              title="Kalkulator Skor Nilai Ujian"
+              className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
+              title="Kalkulator Skor Nilai Ujian & Rekap Nilai"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-100 bg-amber-50 text-amber-700 transition-colors duration-200 group-hover:border-amber-200 group-hover:bg-amber-100 sm:h-11 sm:w-11">
-                <Calculator className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-100 bg-white text-amber-700 transition-colors duration-150 group-hover:border-amber-200 group-hover:bg-amber-100">
+                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 w-full flex-1 sm:w-auto">
-                <span className="block truncate text-[11px] font-bold tracking-tight text-slate-800 transition-colors group-hover:text-amber-800 sm:text-[13px]">
-                  Skor Nilai
-                </span>
-                <span className="mt-0.5 hidden text-[11px] leading-snug text-slate-500 sm:block">
-                  Input dan rekap nilai
-                </span>
+              <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-amber-800 whitespace-nowrap">
+                Skor Nilai
               </span>
-              <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-amber-700 sm:block" aria-hidden="true" />
             </button>
 
-            {/* 5. TAUTAN WEB FLEKSIBEL (BARU) */}
+            {/* 5. TAUTAN WEB FLEKSIBEL (Connected Split Control untuk Admin) */}
             {(examConfig?.customWebLinkEnabled ?? true) && (
-              <div className="group relative flex min-h-[94px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-1.5 py-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 active:translate-y-0 sm:min-h-[76px] sm:flex-row sm:justify-start sm:gap-3 sm:px-3 sm:py-3 sm:text-left">
+              <div className="group col-span-2 inline-flex min-h-[40px] min-w-0 items-stretch overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/50 hover:shadow-2xs sm:col-span-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1171,24 +1147,17 @@ export const TemplateDownloadSection: React.FC<
                       }
                     }
                   }}
-                  className="flex w-full min-w-0 flex-1 items-center justify-between text-left focus:outline-none cursor-pointer"
-                  title={examConfig?.customWebLinkTitle || 'Tautan Web Eksternal'}
+                  className="inline-flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 cursor-pointer"
+                  title={`${examConfig?.customWebLinkTitle || 'Tautan Web'} — ${examConfig?.customWebLinkSubtitle || 'Akses web eksternal'}`}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700 transition-colors duration-200 group-hover:border-blue-200 group-hover:bg-blue-100 sm:h-11 sm:w-11">
-                      <Globe className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 w-full flex-1 sm:w-auto">
-                      <span className="block truncate text-[11px] font-bold tracking-tight text-slate-800 transition-colors group-hover:text-blue-800 sm:text-[13px]">
-                        {examConfig?.customWebLinkTitle || 'Tautan Web'}
-                      </span>
-                      <span className="mt-0.5 hidden text-[11px] leading-snug text-slate-500 sm:block truncate">
-                        {examConfig?.customWebLinkSubtitle || 'Akses web eksternal'}
-                      </span>
-                    </span>
-                  </div>
-                  <ArrowRight className="hidden h-4 w-4 shrink-0 text-slate-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-blue-700 sm:block" aria-hidden="true" />
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-white text-blue-700 transition-colors duration-150 group-hover:border-blue-200 group-hover:bg-blue-100">
+                    <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-blue-800 whitespace-nowrap">
+                    {examConfig?.customWebLinkTitle || 'Tautan Web'}
+                  </span>
                 </button>
+
                 {isAdmin && (
                   <button
                     type="button"
@@ -1196,10 +1165,11 @@ export const TemplateDownloadSection: React.FC<
                       e.stopPropagation();
                       setShowEditCustomWebLinkModal(true);
                     }}
-                    className="absolute top-1.5 right-1.5 p-1 rounded-md bg-slate-100 hover:bg-blue-100 text-slate-400 hover:text-blue-700 opacity-70 group-hover:opacity-100 transition-all cursor-pointer shadow-2xs"
+                    className="inline-flex shrink-0 items-center justify-center border-l border-slate-200/80 px-2 text-slate-400 transition-colors hover:bg-blue-100/70 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 cursor-pointer"
                     title="Atur Nama & Link Web (Khusus Admin)"
+                    aria-label="Atur Tautan Web"
                   >
-                    <Settings2 className="w-3.5 h-3.5" />
+                    <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -1215,21 +1185,15 @@ export const TemplateDownloadSection: React.FC<
               <button
                 type="button"
                 onClick={() => setIsPbsModalOpen(true)}
-                className="group flex min-h-[76px] min-w-0 items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:bg-violet-50/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 active:translate-y-0"
+                className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
                 title="Salin Data Nama Siswa, NISN, atau Nama Guru untuk Aplikasi PBS"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-100 bg-violet-50 text-violet-700 transition-colors duration-200 group-hover:border-violet-200 group-hover:bg-violet-100">
-                  <Copy className="h-5 w-5" aria-hidden="true" />
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-violet-100 bg-white text-violet-700 transition-colors duration-150 group-hover:border-violet-200 group-hover:bg-violet-100">
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-bold tracking-tight text-slate-800 transition-colors group-hover:text-violet-800">
-                    Salin Data
-                  </span>
-                  <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">
-                    Duplikasi data untuk PBS
-                  </span>
+                <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-violet-800 whitespace-nowrap">
+                  Salin Data
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-violet-700" aria-hidden="true" />
               </button>
             )}
           </div>

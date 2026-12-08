@@ -216,13 +216,18 @@ input[type="number"].no-spin-button {
     display: none !important;
   }
 
-  body.printing-daftar-nilai > .daftar-nilai-print-portal {
+  body.printing-daftar-nilai > .daftar-nilai-print-portal,
+  body.printing-transkrip-k6 > .transkrip-k6-print-portal {
     display: block !important;
     position: static !important;
     width: 100% !important;
     background: #ffffff !important;
     color: #0f172a !important;
     padding: 8mm !important;
+  }
+
+  body.printing-transkrip-k6 > *:not(.transkrip-k6-print-portal) {
+    display: none !important;
   }
 }
 

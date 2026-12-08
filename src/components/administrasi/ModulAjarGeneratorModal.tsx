@@ -443,29 +443,29 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto font-sans">
+      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto text-slate-900">
         {/* Header Modal */}
-        <div className="relative px-6 py-4 bg-gradient-to-r from-emerald-950 via-[#102422] to-slate-900 border-b border-emerald-800/40 flex items-center justify-between shrink-0">
+        <div className="relative px-6 py-4 bg-gradient-to-r from-emerald-50/80 via-white to-teal-50/60 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black text-white">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
                   Generator Modul Ajar (Kurikulum Merdeka)
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-black text-emerald-300 flex items-center gap-1 uppercase">
-                  <Sparkles className="w-3 h-3" /> AI Assistant
+                <span className="text-xs font-medium text-emerald-700">
+                  · Asisten AI
                 </span>
                 {isAutoSaved && (
-                  <span className="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-[10px] font-medium animate-pulse border border-teal-500/30">
+                  <span className="text-xs font-medium text-teal-700">
                     ✓ Tersimpan otomatis di browser
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Penyusunan instan RPP Plus standar BSKAP Kemendikbudristek & karakter Islam terpadu SDIT Al Fikri.
               </p>
             </div>
@@ -475,16 +475,16 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
             <button
               type="button"
               onClick={() => setShowDraftsModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
               title="Buka riwayat draft Modul Ajar tersimpan di browser"
             >
-              <FolderHeart className="w-3.5 h-3.5 text-amber-400" />
+              <FolderHeart className="w-3.5 h-3.5 text-amber-600" />
               <span>Draft Tersimpan ({draftsList.length})</span>
             </button>
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -492,25 +492,25 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
         </div>
 
         {/* Konten Scrollable */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6 bg-slate-50/70">
           {/* FORM INPUT JIKA BELUM ADA HASIL / JIKA INGIN MENGATUR ULANG */}
           {!hasilModul ? (
-            <form onSubmit={handleGenerate} className="space-y-6">
-              <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+            <form onSubmit={handleGenerate} className="space-y-5">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+                <h3 className="text-sm font-bold text-emerald-700 flex items-center gap-2">
                   <Layers className="w-4 h-4" /> 1. Identitas Mata Pelajaran & Kelas
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {/* Mapel */}
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      Mata Pelajaran <span className="text-emerald-400">*</span>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Mata Pelajaran <span className="text-emerald-600">*</span>
                     </label>
                     <select
                       value={mataPelajaran}
                       onChange={(e) => setMataPelajaran(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     >
                       {DAFTAR_MAPEL.map((m) => (
                         <option key={m} value={m}>
@@ -522,14 +522,14 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                   {/* Kelas & Fase */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Kelas & Fase Otomatis
                     </label>
                     <div className="flex items-center gap-2">
                       <select
                         value={tingkatKelas}
                         onChange={(e) => setTingkatKelas(e.target.value)}
-                        className="w-1/2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                        className="w-1/2 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       >
                         {[1, 2, 3, 4, 5, 6].map((k) => (
                           <option key={k} value={k}>
@@ -537,7 +537,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                           </option>
                         ))}
                       </select>
-                      <span className="w-1/2 px-3 py-2.5 bg-emerald-950/60 border border-emerald-600/40 rounded-xl text-center text-xs font-bold text-emerald-300">
+                      <span className="w-1/2 px-3 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-center text-xs font-bold text-emerald-800">
                         {getFase(tingkatKelas)}
                       </span>
                     </div>
@@ -545,13 +545,13 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                   {/* Semester */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Semester
                     </label>
                     <select
                       value={semester}
                       onChange={(e) => setSemester(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     >
                       <option value="Semester 1 (Ganjil)">Semester 1 (Ganjil)</option>
                       <option value="Semester 2 (Genap)">Semester 2 (Genap)</option>
@@ -560,28 +560,28 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                   {/* Tahun Pelajaran */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Tahun Pelajaran
                     </label>
                     <input
                       type="text"
                       value={tahunPelajaran}
                       onChange={(e) => setTahunPelajaran(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="2025/2026"
                     />
                   </div>
 
                   {/* Alokasi Waktu */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Alokasi Waktu
                     </label>
                     <input
                       type="text"
                       value={alokasiWaktu}
                       onChange={(e) => setAlokasiWaktu(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       placeholder="2 x 35 Menit (1 Pertemuan)"
                     />
                   </div>
@@ -589,30 +589,30 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
               </div>
 
               {/* MATERI & PEDAGOGIK */}
-              <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+                <h3 className="text-sm font-bold text-emerald-700 flex items-center gap-2">
                   <GraduationCap className="w-4 h-4" /> 2. Materi Pokok & Model Pembelajaran
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Bab / Topik Materi Pokok */}
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                      Bab atau Topik Materi Pokok <span className="text-emerald-400">*</span>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Bab atau Topik Materi Pokok <span className="text-emerald-600">*</span>
                     </label>
                     <input
                       type="text"
                       value={babMateri}
                       onChange={(e) => setBabMateri(e.target.value)}
                       placeholder="Contoh: Meneladani Asmaul Husna / Pecahan Senilai / Ekosistem Lingkungan Sekolah"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                       required
                     />
                   </div>
 
                   {/* Sub-Materi */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Sub-Materi / Fokus Pertemuan
                     </label>
                     <input
@@ -620,19 +620,19 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                       value={subMateri}
                       onChange={(e) => setSubMateri(e.target.value)}
                       placeholder="Contoh: Makna Al-Malik, Al-Quddus, & As-Salam (Opsional)"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
 
                   {/* Model Pembelajaran */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Model Pembelajaran
                     </label>
                     <select
                       value={modelPembelajaran}
                       onChange={(e) => setModelPembelajaran(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     >
                       {OPSI_MODEL_PEMBELAJARAN.map((mdl) => (
                         <option key={mdl} value={mdl}>
@@ -645,7 +645,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                 {/* Profil Pelajar Pancasila Selection */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-2">
                     Profil Pelajar Pancasila yang Dituju:
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -656,10 +656,10 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                           key={p}
                           type="button"
                           onClick={() => handleToggleProfil(p)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                             selected
-                              ? 'bg-emerald-600 text-white border border-emerald-400'
-                              : 'bg-slate-900/80 text-slate-400 border border-slate-700 hover:text-slate-200'
+                              ? 'bg-emerald-600 text-white border border-emerald-600 shadow-xs'
+                              : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
                           }`}
                         >
                           {selected ? '✓ ' : '+ '}
@@ -672,14 +672,14 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
               </div>
 
               {/* IDENTITAS PENGESAHAN */}
-              <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
+                <h3 className="text-sm font-bold text-emerald-700 flex items-center gap-2">
                   <Award className="w-4 h-4" /> 3. Identitas Pengesahan & Pengampu
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Nama Guru Pengampu
                     </label>
                     <input
@@ -687,12 +687,12 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                       value={namaPenyusun}
                       onChange={(e) => setNamaPenyusun(e.target.value)}
                       placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Nama Kepala Sekolah
                     </label>
                     <input
@@ -700,12 +700,12 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                       value={namaKepalaSekolah}
                       onChange={(e) => setNamaKepalaSekolah(e.target.value)}
                       placeholder="Contoh: Kepala SDIT Al Fikri"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Catatan / Permintaan Tambahan untuk AI
                     </label>
                     <input
@@ -713,14 +713,14 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                       value={catatanTambahan}
                       onChange={(e) => setCatatanTambahan(e.target.value)}
                       placeholder="Contoh: Sertakan pembiasaan zikir pagi dan metode game kartu berpasangan"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
                 </div>
               </div>
 
               {errorMessage && (
-                <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-center gap-2">
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm flex items-center gap-2">
                   <HelpCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
@@ -731,7 +731,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-all cursor-pointer"
                 >
                   Batal
                 </button>
@@ -739,7 +739,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-lg shadow-emerald-950/40 flex items-center gap-2 transition-all disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -759,22 +759,22 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
             /* HASIL DOKUMEN MODUL AJAR PREVIEW */
             <div className="space-y-4">
               {/* Toolbar Aksi Atas */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs print:hidden">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setHasilModul(null)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Susun Ulang
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsEditable(!isEditable)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
                       isEditable
-                        ? 'bg-amber-500 text-black'
-                        : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
                     }`}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -782,21 +782,21 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={handleSaveToBrowser}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                     title="Simpan draft Modul Ajar ke penyimpanan lokal browser"
                   >
                     {saveSuccessMsg ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Tersimpan di Browser!</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Tersimpan di Browser!</span>
                       </>
                     ) : (
                       <>
-                        <Save className="w-3.5 h-3.5 text-teal-400" />
+                        <Save className="w-3.5 h-3.5 text-teal-600" />
                         <span>Simpan ke Browser</span>
                       </>
                     )}
@@ -805,12 +805,12 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                   <button
                     type="button"
                     onClick={handleCopyText}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     {isCopied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Tersalin!</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Tersalin!</span>
                       </>
                     ) : (
                       <>
@@ -824,7 +824,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                     type="button"
                     disabled={isExportingWord}
                     onClick={handleDownloadDoc}
-                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                     title="Unduh dokumen resmi Modul Ajar dalam format Microsoft Word (.docx)"
                   >
                     {isExportingWord ? (
@@ -843,7 +843,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                   <button
                     type="button"
                     onClick={handlePrint}
-                    className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-emerald-950/40 cursor-pointer"
+                    className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Cetak / Simpan PDF</span>
@@ -1207,18 +1207,18 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
         {/* DIALOG RIWAYAT DRAFT MODUL AJAR (LOCALSTORAGE) */}
         {showDraftsModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm">
-            <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-              <div className="px-5 py-4 bg-gradient-to-r from-emerald-950 to-slate-900 border-b border-slate-700/80 flex items-center justify-between">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm">
+            <div className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-900">
+              <div className="px-5 py-4 bg-gradient-to-r from-emerald-50/80 to-white border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center">
                     <FolderHeart className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-white">
+                    <h3 className="text-sm font-bold text-slate-900">
                       Draft Modul Ajar Tersimpan (Browser)
                     </h3>
-                    <p className="text-[11px] text-slate-300">
+                    <p className="text-xs text-slate-500">
                       Disimpan offline di browser Anda tanpa memakai kuota server.
                     </p>
                   </div>
@@ -1226,18 +1226,18 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                 <button
                   type="button"
                   onClick={() => setShowDraftsModal(false)}
-                  className="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-5 overflow-y-auto space-y-3 flex-1">
+              <div className="p-5 overflow-y-auto space-y-3 flex-1 bg-slate-50/60">
                 {draftsList.length === 0 ? (
-                  <div className="text-center py-10 text-slate-400 text-xs">
-                    <FolderHeart className="w-10 h-10 mx-auto text-slate-600 mb-2 opacity-50" />
-                    <p className="font-semibold text-slate-300">Belum ada draft Modul Ajar tersimpan.</p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                  <div className="text-center py-10 text-slate-500 text-xs">
+                    <FolderHeart className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                    <p className="font-semibold text-slate-700">Belum ada draft Modul Ajar tersimpan.</p>
+                    <p className="text-xs text-slate-500 mt-1">
                       Setelah modul di-generate, klik tombol "Simpan ke Browser" untuk menyimpan arsip lokal.
                     </p>
                   </div>
@@ -1246,24 +1246,21 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                     <div
                       key={draft.id}
                       onClick={() => handleLoadDraft(draft)}
-                      className="p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/50 transition-all cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-white hover:bg-emerald-50/50 border border-slate-200 hover:border-emerald-300 transition-all cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-                            {draft.kelas}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[10px] font-bold">
-                            {draft.mataPelajaran}
-                          </span>
+                        <div className="flex items-center gap-2 text-xs font-semibold">
+                          <span className="text-emerald-700">{draft.kelas}</span>
+                          <span className="text-slate-300">·</span>
+                          <span className="text-blue-700">{draft.mataPelajaran}</span>
                         </div>
-                        <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
                           {draft.babMateri || draft.judul}
                         </h4>
                         {draft.subMateri && (
-                          <p className="text-[11px] text-slate-400">Sub-Materi: {draft.subMateri}</p>
+                          <p className="text-xs text-slate-600">Sub-Materi: {draft.subMateri}</p>
                         )}
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Diperbarui: {new Date(draft.updatedAt).toLocaleString('id-ID')}
                         </p>
                       </div>
@@ -1275,7 +1272,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                             e.stopPropagation();
                             exportModulAjarToWord(draft.modulAjarData);
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-blue-600/80 hover:bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                           title="Unduh Word (.docx) langsung"
                         >
                           <Download className="w-3 h-3" />
@@ -1284,7 +1281,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
                         <button
                           type="button"
                           onClick={(e) => handleDeleteDraft(draft.id, e)}
-                          className="w-7 h-7 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 flex items-center justify-center transition-colors cursor-pointer"
+                          className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
                           title="Hapus draft"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

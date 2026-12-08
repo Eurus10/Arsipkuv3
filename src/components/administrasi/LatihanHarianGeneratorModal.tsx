@@ -800,28 +800,27 @@ export const LatihanHarianGeneratorModal: React.FC<
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
+      <div className="relative w-full max-w-4xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh]">
 
         {/* ================================================= */}
         {/* HEADER */}
         {/* ================================================= */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
               <Sparkles className="w-5 h-5" />
             </div>
 
             <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-black text-slate-100 flex flex-wrap items-center gap-2">
-                Generator Soal Latihan Harian
-
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                  AI Bab / Topik
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+                <span>Generator Soal Latihan Harian</span>
+                <span className="text-xs font-semibold text-emerald-700">
+                  · AI Bab / Topik
                 </span>
               </h3>
 
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Buat latihan siswa langsung dari Bab atau materi yang dipilih.
               </p>
             </div>
@@ -830,7 +829,7 @@ export const LatihanHarianGeneratorModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -839,12 +838,12 @@ export const LatihanHarianGeneratorModal: React.FC<
         {/* ================================================= */}
         {/* BODY */}
         {/* ================================================= */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 bg-slate-50/70">
 
           {/* ERROR */}
           {errorMsg && (
-            <div className="p-3.5 bg-red-900/30 border border-red-700/50 rounded-xl text-xs text-red-200 flex items-start gap-2">
-              <HelpCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2">
+              <HelpCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
 
               <div className="flex-1">
                 <div className="font-bold mb-0.5">
@@ -861,7 +860,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                 onClick={() =>
                   setErrorMsg(null)
                 }
-                className="text-red-400 hover:text-red-200 cursor-pointer"
+                className="text-rose-500 hover:text-rose-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -873,13 +872,13 @@ export const LatihanHarianGeneratorModal: React.FC<
           {/* ================================================= */}
           <form
             onSubmit={handleGenerate}
-            className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950/50 p-5 rounded-2xl border border-slate-800"
+            className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs"
           >
 
             {/* KELAS */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5 text-emerald-400" />
+              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
                 Jenjang Kelas
               </label>
 
@@ -891,7 +890,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                   )
                 }
                 disabled={isLoading}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
               >
                 <option value="1">
                   Kelas 1 SD
@@ -916,8 +915,8 @@ export const LatihanHarianGeneratorModal: React.FC<
 
             {/* MAPEL */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
                 Mata Pelajaran
               </label>
 
@@ -929,7 +928,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                   )
                 }
                 disabled={isLoading}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
               >
                 {DAFTAR_MAPEL.map(
                   (mapel) => (
@@ -946,8 +945,8 @@ export const LatihanHarianGeneratorModal: React.FC<
 
             {/* JUMLAH + TIPE */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <ListOrdered className="w-3.5 h-3.5 text-emerald-400" />
+              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <ListOrdered className="w-3.5 h-3.5 text-emerald-600" />
                 Jumlah & Format Soal
               </label>
 
@@ -962,7 +961,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                     )
                   }
                   disabled={isLoading}
-                  className="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                  className="bg-white border border-slate-300 rounded-xl px-2.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
                 >
                   <option value={5}>
                     5 Soal
@@ -983,7 +982,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                     )
                   }
                   disabled={isLoading}
-                  className="bg-slate-900 border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                  className="bg-white border border-slate-300 rounded-xl px-2 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
                 >
                   <option value="campuran">
                     Campuran
@@ -1006,9 +1005,9 @@ export const LatihanHarianGeneratorModal: React.FC<
 
             {/* BAB */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Bab atau Topik Materi Pokok{' '}
-                <span className="text-red-400">
+                <span className="text-rose-500">
                   *
                 </span>
               </label>
@@ -1023,14 +1022,14 @@ export const LatihanHarianGeneratorModal: React.FC<
                 }
                 disabled={isLoading}
                 placeholder="Contoh: Operasi Perkalian Pecahan / Rukun Islam / Ekosistem"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
                 required
               />
             </div>
 
             {/* SUB MATERI */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Sub-Topik / Poin Inti
               </label>
 
@@ -1044,13 +1043,13 @@ export const LatihanHarianGeneratorModal: React.FC<
                 }
                 disabled={isLoading}
                 placeholder="Opsional"
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
               />
             </div>
 
             {/* KESULITAN */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Tingkat Kesulitan
               </label>
 
@@ -1062,7 +1061,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                   )
                 }
                 disabled={isLoading}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 disabled:opacity-50"
               >
                 <option value="mudah">
                   Mudah
@@ -1080,7 +1079,7 @@ export const LatihanHarianGeneratorModal: React.FC<
 
             {/* BILINGUAL */}
             <div className="md:col-span-2 flex flex-wrap items-center gap-3 pt-1">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-300 select-none">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 select-none">
                 <input
                   type="checkbox"
                   checked={isBilingual}
@@ -1090,22 +1089,22 @@ export const LatihanHarianGeneratorModal: React.FC<
                     )
                   }
                   disabled={isLoading}
-                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-slate-700 cursor-pointer"
+                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 accent-emerald-600 cursor-pointer"
                 />
 
-                <span className="flex items-center gap-1.5 text-emerald-400">
+                <span className="flex items-center gap-1.5 text-emerald-700">
                   <Languages className="w-3.5 h-3.5" />
                   Format Bilingual
                 </span>
               </label>
 
               {isBilingual && (
-                <div className="flex items-center gap-3 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
-                  <span className="text-slate-400">
+                <div className="flex items-center gap-3 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+                  <span className="text-slate-500 font-medium">
                     Bahasa:
                   </span>
 
-                  <label className="flex items-center gap-1 text-slate-200 cursor-pointer">
+                  <label className="flex items-center gap-1 text-slate-800 cursor-pointer font-medium">
                     <input
                       type="radio"
                       name="bilingualType"
@@ -1119,13 +1118,13 @@ export const LatihanHarianGeneratorModal: React.FC<
                         )
                       }
                       disabled={isLoading}
-                      className="text-emerald-500"
+                      className="text-emerald-600 accent-emerald-600"
                     />
 
                     Arab
                   </label>
 
-                  <label className="flex items-center gap-1 text-slate-200 cursor-pointer">
+                  <label className="flex items-center gap-1 text-slate-800 cursor-pointer font-medium">
                     <input
                       type="radio"
                       name="bilingualType"
@@ -1139,7 +1138,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                         )
                       }
                       disabled={isLoading}
-                      className="text-emerald-500"
+                      className="text-emerald-600 accent-emerald-600"
                     />
 
                     Inggris
@@ -1149,14 +1148,14 @@ export const LatihanHarianGeneratorModal: React.FC<
             </div>
 
             {/* GENERATE */}
-            <div className="md:col-span-3 flex justify-end pt-3 border-t border-slate-800">
+            <div className="md:col-span-3 flex justify-end pt-3 border-t border-slate-200">
               <button
                 type="submit"
                 disabled={
                   isLoading ||
                   !babMateri.trim()
                 }
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-2 transition-all shadow-lg shadow-emerald-950/40 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-2 transition-all shadow-sm cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -1180,7 +1179,7 @@ export const LatihanHarianGeneratorModal: React.FC<
             <div className="space-y-4">
 
               {/* TAB + ACTION */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1189,11 +1188,11 @@ export const LatihanHarianGeneratorModal: React.FC<
                         'siswa'
                       )
                     }
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                       activeTab ===
                       'siswa'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 bg-slate-800/50'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 bg-white border-slate-200'
                     }`}
                   >
                     Lembar Latihan Siswa
@@ -1206,11 +1205,11 @@ export const LatihanHarianGeneratorModal: React.FC<
                         'kunci'
                       )
                     }
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                       activeTab ===
                       'kunci'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200 bg-slate-800/50'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 bg-white border-slate-200'
                     }`}
                   >
                     Kunci & Pembahasan
@@ -1223,16 +1222,16 @@ export const LatihanHarianGeneratorModal: React.FC<
                     onClick={
                       handleCopy
                     }
-                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-200 transition-colors cursor-pointer shadow-xs"
                   >
                     {copied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        Tersalin!
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Tersalin!</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-slate-400" />
+                        <Copy className="w-3.5 h-3.5 text-slate-500" />
                         Salin Teks
                       </>
                     )}
@@ -1243,9 +1242,9 @@ export const LatihanHarianGeneratorModal: React.FC<
                     onClick={
                       handlePrint
                     }
-                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                   >
-                    <Printer className="w-3.5 h-3.5 text-slate-400" />
+                    <Printer className="w-3.5 h-3.5" />
                     Cetak / PDF
                   </button>
                 </div>
@@ -1254,7 +1253,7 @@ export const LatihanHarianGeneratorModal: React.FC<
               {/* ================================================= */}
               {/* PREVIEW */}
               {/* ================================================= */}
-              <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-2xl shadow-xl border border-slate-200 print:m-0 print:p-0 print:border-none print:shadow-none">
+              <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-2xl shadow-md border border-slate-200 print:m-0 print:p-0 print:border-none print:shadow-none">
 
                 {activeTab ===
                 'siswa' ? (

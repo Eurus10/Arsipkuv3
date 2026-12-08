@@ -131,10 +131,16 @@ const PersonalQrisModal = lazy(() =>
     default: m.PersonalQrisModal,
   }))
 );
+const TeacherSurveyModal = lazy(() =>
+  import('./components/TeacherSurveyModal').then((m) => ({
+    default: m.TeacherSurveyModal,
+  }))
+);
 
 import { handleModalPopState } from './utils/modalNavigation';
 import { getTabFromCurrentPath, syncUrlWithTab, TAB_TO_PATH } from './utils/urlRouter';
 import { clearEraporSession, getActiveEraporSession } from './services/teacherEraporAuthService';
+import { subscribeToTeacherSurveyStatus, TeacherSurveyItem } from './services/teacherSurveyService';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>(() => getTabFromCurrentPath());
@@ -182,6 +188,33 @@ export default function App() {
     type: 'success' | 'info';
   } | null>(null);
 
+  // Teacher Satisfaction Survey State (cross-device Firestore check by teacherId)
+  const [surveyState, setSurveyState] = useState<{
+    teacherId: string | null;
+    checked: boolean;
+    submittedSurvey: TeacherSurveyItem | null;
+  }>({
+    teacherId: null,
+    checked: false,
+    submittedSurvey: null,
+  });
+  const [surveyDismissedTeacherId, setSurveyDismissedTeacherId] = useState<string | null>(null);
+
+  const shouldShowTeacherSurvey = Boolean(
+    activeTeacher?.id &&
+      !isAdmin &&
+      !previewTeacher &&
+      !isTeacherModalOpen &&
+      !isLoginModalOpen &&
+      !isEraporAuthModalOpen &&
+      !isUploadModalOpen &&
+      !isEditDocModalOpen &&
+      surveyState.teacherId === activeTeacher.id &&
+      surveyState.checked &&
+      !surveyState.submittedSurvey &&
+      surveyDismissedTeacherId !== activeTeacher.id
+  );
+
   // Android & Mobile Browser History Stack Handler & URL Synchronization
   const lastBackPressTimeRef = useRef<number>(0);
   const [showExitPrompt, setShowExitPrompt] = useState<boolean>(false);
@@ -226,6 +259,12 @@ export default function App() {
       }
 
       // 1. Jika ada modal yang sedang aktif terbuka, tutup modal tersebut
+      if (shouldShowTeacherSurvey && activeTeacher?.id) {
+        setSurveyDismissedTeacherId(activeTeacher.id);
+        syncUrlWithTab(currentTab, true);
+        return;
+      }
+
       if (isTeacherModalOpen || isLoginModalOpen || isUploadModalOpen || isEditDocModalOpen || isEraporAuthModalOpen) {
         setIsTeacherModalOpen(false);
         setIsLoginModalOpen(false);
@@ -282,7 +321,7 @@ export default function App() {
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isTeacherModalOpen, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, currentTab]);
+  }, [isTeacherModalOpen, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, shouldShowTeacherSurvey, activeTeacher?.id, currentTab]);
 
   // Real-time Firestore sync & auth check (Optimized to avoid full collection reads & polling)
   useEffect(() => {
@@ -366,6 +405,36 @@ export default function App() {
       unsubscribe();
     };
   }, [activeTeacher?.id]);
+
+  // CROSS-DEVICE TEACHER SURVEY CHECK:
+  // Otomatis cek status survei guru dari Firestore berdasarkan ID guru yang login
+  // agar muncul saat pertama login/buka web di HP atau Laptop, dan tidak muncul 2x jika sudah mengisi.
+  useEffect(() => {
+    if (!activeTeacher?.id || isAdmin || previewTeacher) {
+      setSurveyState({
+        teacherId: null,
+        checked: false,
+        submittedSurvey: null,
+      });
+      return;
+    }
+
+    const teacherId = activeTeacher.id;
+    const unsubscribe = subscribeToTeacherSurveyStatus(
+      activeTeacher,
+      ({ checked, survey }) => {
+        setSurveyState({
+          teacherId,
+          checked,
+          submittedSurvey: survey,
+        });
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [activeTeacher?.id, activeTeacher?.name, activeTeacher?.normalizedName, isAdmin, previewTeacher]);
 
   // Sync counts
   const documentCounts = useMemo(() => {
@@ -563,6 +632,7 @@ export default function App() {
 
   // Teacher login success handler
   const handleTeacherLoginSuccess = (teacher: TeacherUser) => {
+    setSurveyDismissedTeacherId(null);
     setActiveTeacher(teacher);
     setIsTeacherModalOpen(false);
     if (pendingTabForTeacher) {
@@ -598,6 +668,7 @@ export default function App() {
 
   // Teacher logout handler
   const handleTeacherLogout = () => {
+    setSurveyDismissedTeacherId(null);
     setPreviewTeacher(null);
     logoutTeacher();
     clearEraporSession();
@@ -1238,6 +1309,29 @@ export default function App() {
               await updateStoredBranding(newBranding);
             }}
             isAdmin={isAdmin}
+          />
+        </Suspense>
+      )}
+
+      {/* Teacher Satisfaction Survey Modal (Auto-Prompt per Teacher Identity across Devices) */}
+      {shouldShowTeacherSurvey && activeTeacher && (
+        <Suspense fallback={null}>
+          <TeacherSurveyModal
+            isOpen={true}
+            teacher={activeTeacher}
+            onClose={() => setSurveyDismissedTeacherId(activeTeacher.id)}
+            onSubmitted={(savedSurvey) => {
+              setSurveyState({
+                teacherId: activeTeacher.id,
+                checked: true,
+                submittedSurvey: savedSurvey,
+              });
+              setAuthNotification({
+                message: 'Terima kasih! Survei kepuasan Anda telah berhasil dikirim ke Admin.',
+                type: 'success',
+              });
+              setTimeout(() => setAuthNotification(null), 4000);
+            }}
           />
         </Suspense>
       )}

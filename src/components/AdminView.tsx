@@ -46,6 +46,7 @@ import {
   Inbox,
   ChevronLeft,
   ChevronRight,
+  BarChart3,
 } from 'lucide-react';
 import {
   DocumentItem,
@@ -78,8 +79,10 @@ import { AdminTokenManagerModal } from './admin/AdminTokenManagerModal';
 import { AdminTeacherManagerModal } from './admin/AdminTeacherManagerModal';
 import { AdminLogoManagerModal } from './admin/AdminLogoManagerModal';
 import { AdminAnalysisSubmissionsModal } from './admin/AdminAnalysisSubmissionsModal';
+import { AdminSurveyResultsModal } from './admin/AdminSurveyResultsModal';
 import { subscribeToAnalysisSubmissions } from '../services/analysisSubmissionService';
 import { subscribeToAttendanceSubmissions } from '../services/attendanceSubmissionService';
+import { subscribeToAllTeacherSurveys } from '../services/teacherSurveyService';
 import { AppBranding, DEFAULT_BRANDING } from '../services/brandingStorage';
 
 interface AdminViewProps {
@@ -139,10 +142,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [showTeacherManagerModal, setShowTeacherManagerModal] = useState(false);
   const [showLogoManagerModal, setShowLogoManagerModal] = useState(false);
   const [showAnalysisSubmissionsModal, setShowAnalysisSubmissionsModal] = useState(false);
+  const [showSurveyResultsModal, setShowSurveyResultsModal] = useState(false);
+  const [surveyResponsesCount, setSurveyResponsesCount] = useState<number>(0);
   const [pendingAnalysisCount, setPendingAnalysisCount] = useState<number>(0);
   const [pendingAttendanceCount, setPendingAttendanceCount] = useState<number>(0);
 
-  // Real-time listener for incoming teacher submissions (analysis & attendance)
+  // Real-time listener for incoming teacher submissions (analysis, attendance & survey)
   useEffect(() => {
     const unsubAnalysis = subscribeToAnalysisSubmissions((items) => {
       const pending = items.filter((s) => s.status === 'menunggu').length;
@@ -152,9 +157,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
       const pending = items.filter((s) => s.status === 'menunggu').length;
       setPendingAttendanceCount(pending);
     });
+    const unsubSurveys = subscribeToAllTeacherSurveys((items) => {
+      setSurveyResponsesCount(items.length);
+    });
     return () => {
       unsubAnalysis();
       unsubAttendance();
+      unsubSurveys();
     };
   }, []);
 
@@ -722,7 +731,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       </div>
 
       {/* Colorful Quick-Access Utility Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-6">
         <button
           type="button"
           onClick={() => setShowAnalysisSubmissionsModal(true)}
@@ -780,6 +789,25 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </span>
           <span className="text-sm font-medium text-violet-950 truncate">
             Logo Sekolah
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowSurveyResultsModal(true)}
+          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-50 border border-sky-200 hover:border-sky-300 text-left transition-colors cursor-pointer sm:col-span-2 lg:col-span-1"
+          title="Lihat hasil survei kepuasan guru, catatan, dan daftar yang belum mengisi"
+        >
+          <span className="inline-flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+              <BarChart3 className="w-4 h-4" />
+            </span>
+            <span className="text-sm font-medium text-sky-950 truncate">
+              Survei Guru
+            </span>
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-white border border-sky-200 text-sky-800 text-xs font-semibold tabular-nums shrink-0">
+            {surveyResponsesCount}
           </span>
         </button>
       </div>
@@ -2314,6 +2342,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
       <AdminAnalysisSubmissionsModal
         isOpen={showAnalysisSubmissionsModal}
         onClose={() => setShowAnalysisSubmissionsModal(false)}
+      />
+
+      {/* Admin Teacher Satisfaction Survey Results Modal */}
+      <AdminSurveyResultsModal
+        isOpen={showSurveyResultsModal}
+        onClose={() => setShowSurveyResultsModal(false)}
       />
     </div>
   );

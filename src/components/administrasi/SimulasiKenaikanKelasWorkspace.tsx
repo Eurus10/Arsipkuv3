@@ -428,23 +428,22 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
   const isFilterActive = searchQuery.trim() !== '' || criteriaFilter !== 'all' || sortOrder !== 'default';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-900">
       {/* Top Banner & Control */}
-      <div className="bg-gradient-to-r from-indigo-950 via-[#13192B] to-purple-950 border border-indigo-500/30 rounded-2xl p-5 shadow-xl">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
               <Shuffle className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black text-white">Simulasi Kenaikan Kelas &amp; Pemetaan Rombel</h1>
-                <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <Radio className="w-3 h-3 animate-pulse text-emerald-400" />
-                  Live Sync
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-extrabold text-slate-900">Simulasi Kenaikan Kelas &amp; Pemetaan Rombel</h1>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  · Live Sync
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 Simulasi pemetaan kenaikan kelas (Tingkat 1 sampai 4) dengan pilihan rombel instan, sortir nama, dan penandaan kriteria khusus siswa.
               </p>
             </div>
@@ -452,21 +451,21 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
 
           <button
             onClick={onBack}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-all cursor-pointer self-start md:self-auto"
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer self-start md:self-auto"
           >
             ← Kembali ke Administrasi
           </button>
         </div>
 
         {/* Primary Filter Controls */}
-        <div className="mt-5 pt-4 border-t border-indigo-500/20 grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div className="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3">
           {/* Tingkat Kelas Asal (Hanya 1-4) */}
           <div className="md:col-span-4">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">Tingkat Kelas Asal</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Tingkat Kelas Asal</label>
             <select
               value={sourceGrade}
               onChange={(e) => setSourceGrade(e.target.value as any)}
-              className="w-full bg-[#0F131F] border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:border-indigo-500 outline-none"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 outline-none"
             >
               <option value="1">Tingkat 1 (Lulus ke Tingkat 2) - {studentsList.filter(s => s.classId.startsWith('1')).length} Siswa</option>
               <option value="2">Tingkat 2 (Lulus ke Tingkat 3) - {studentsList.filter(s => s.classId.startsWith('2')).length} Siswa</option>
@@ -477,10 +476,10 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
 
           {/* Target Rombel Checkboxes (A, B, C, dst.) */}
           <div className="md:col-span-4">
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Pilihan Target Rombel (Centang Rombel):
             </label>
-            <div className="flex flex-wrap items-center gap-1.5 bg-[#0F131F] border border-slate-700 rounded-xl p-1.5 min-h-[38px]">
+            <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-1.5 min-h-[38px]">
               {AVAILABLE_ROMBEL_LETTERS.map((letter) => {
                 const rombelName = `${targetGradeNum}${letter}`;
                 const isChecked = selectedRombelLetters.includes(letter);
@@ -491,8 +490,8 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                     onClick={() => handleToggleRombelLetter(letter)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 border ${
                       isChecked
-                        ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm shadow-indigo-600/30'
-                        : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
                     <span>{rombelName}</span>
@@ -507,7 +506,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
           <div className="md:col-span-2 flex items-end">
             <button
               onClick={handleAutoBalance}
-              className="w-full px-3 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-indigo-600/30 transition-all active:scale-[0.98]"
+              className="w-full px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-[0.98]"
               title="Mendistribusikan siswa secara seimbang, memisahkan siswa bertanda khusus, dan menyebar ranking"
             >
               <Shuffle className="w-3.5 h-3.5" />
@@ -518,7 +517,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
           <div className="md:col-span-2 flex items-end">
             <button
               onClick={handleExportRombelExcel}
-              className="w-full px-3 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-500/30 transition-all"
+              className="w-full px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-200 transition-all"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Excel</span>
@@ -527,8 +526,8 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
         </div>
       </div>
 
-      {/* FILTER & SORTING TOOLBAR (Clean, without horizontal A-Z bar) */}
-      <div className="bg-[#121624] border border-slate-800 rounded-2xl p-4 shadow-lg">
+      {/* FILTER & SORTING TOOLBAR */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           
           {/* Search Box */}
@@ -539,12 +538,12 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama siswa atau kelas asal..."
-              className="w-full bg-[#0B0E17] border border-slate-700 focus:border-indigo-500 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-500 outline-none transition-colors"
+              className="w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none transition-colors"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -555,35 +554,35 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
           <div className="flex flex-wrap items-center gap-2">
             
             {/* Sort Order (Sort Nama A-Z / Z-A) */}
-            <div className="flex items-center gap-1.5 bg-[#0B0E17] border border-slate-700 rounded-xl px-2.5 py-1.5">
-              <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              <span className="text-[11px] font-bold text-slate-400 shrink-0">Sort:</span>
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+              <span className="text-xs font-semibold text-slate-500 shrink-0">Sort:</span>
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as any)}
-                className="bg-transparent text-white text-xs font-semibold outline-none cursor-pointer pr-1"
+                className="bg-transparent text-slate-800 text-xs font-semibold outline-none cursor-pointer pr-1"
               >
-                <option value="default" className="bg-[#0F131F]">Urutan Acak / Alokasi</option>
-                <option value="name-asc" className="bg-[#0F131F]">Nama A - Z</option>
-                <option value="name-desc" className="bg-[#0F131F]">Nama Z - A</option>
+                <option value="default">Urutan Acak / Alokasi</option>
+                <option value="name-asc">Nama A - Z</option>
+                <option value="name-desc">Nama Z - A</option>
               </select>
             </div>
 
             {/* Quick Criteria Filter Dropdown */}
-            <div className="flex items-center gap-1.5 bg-[#0B0E17] border border-slate-700 rounded-xl px-2.5 py-1.5">
-              <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="text-[11px] font-bold text-slate-400 shrink-0">Kriteria:</span>
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+              <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span className="text-xs font-semibold text-slate-500 shrink-0">Kriteria:</span>
               <select
                 value={criteriaFilter}
                 onChange={(e) => setCriteriaFilter(e.target.value as any)}
-                className="bg-transparent text-white text-xs font-semibold outline-none cursor-pointer pr-1"
+                className="bg-transparent text-slate-800 text-xs font-semibold outline-none cursor-pointer pr-1"
               >
-                <option value="all" className="bg-[#0F131F]">Semua Siswa</option>
-                <option value="ranked" className="bg-[#0F131F]">🏆 Peringkat &amp; Prestasi</option>
-                <option value="learning" className="bg-[#0F131F]">📕 Hambatan Belajar</option>
-                <option value="financial" className="bg-[#0F131F]">💳 Kendala Biaya/SPP</option>
-                <option value="separation" className="bg-[#0F131F]">👥 Perlu Dipisah Rombel</option>
-                <option value="any_flag" className="bg-[#0F131F]">⚠️ Semua yang Bertanda Khusus</option>
+                <option value="all">Semua Siswa</option>
+                <option value="ranked">🏆 Peringkat &amp; Prestasi</option>
+                <option value="learning">📕 Hambatan Belajar</option>
+                <option value="financial">💳 Kendala Biaya/SPP</option>
+                <option value="separation">👥 Perlu Dipisah Rombel</option>
+                <option value="any_flag">⚠️ Semua yang Bertanda Khusus</option>
               </select>
             </div>
 
@@ -594,7 +593,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                   setCriteriaFilter('all');
                   setSortOrder('default');
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset Filter</span>
@@ -605,8 +604,8 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
       </div>
 
       {successMsg && (
-        <div className="p-4 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl text-emerald-300 text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -621,28 +620,28 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
           return (
             <div
               key={rombel}
-              className="bg-[#121624] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg"
+              className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-xs"
             >
               <div>
                 {/* Rombel Header */}
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-indigo-500"></span>
-                    <h3 className="text-base font-black text-white">Kelas {rombel}</h3>
+                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                    <h3 className="text-base font-extrabold text-slate-900">Kelas {rombel}</h3>
                   </div>
 
                   <div className="flex items-center gap-1.5">
                     {conflicts.length > 0 && (
                       <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1 animate-pulse"
+                        className="text-xs font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1"
                         title={`${conflicts.length} pasangan siswa bertanda pisah rombel berada di kelas yang sama!`}
                       >
-                        <AlertCircle className="w-3 h-3 text-rose-400" />
+                        <AlertCircle className="w-3 h-3 text-rose-600" />
                         <span>{conflicts.length} Konflik Pisah</span>
                       </span>
                     )}
 
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums">
                       {isFilterActive
                         ? `${visibleStudentIds.length} / ${totalInRombel.length} Siswa`
                         : `${totalInRombel.length} Siswa`}
@@ -653,7 +652,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                 {/* List Siswa */}
                 <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
                   {visibleStudentIds.length === 0 ? (
-                    <div className="text-center py-10 text-xs text-slate-500 italic">
+                    <div className="text-center py-10 text-xs text-slate-400 italic">
                       {totalInRombel.length === 0
                         ? 'Belum ada siswa dialokasikan'
                         : 'Tidak ada siswa yang cocok dengan filter saat ini'}
@@ -675,33 +674,33 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                       return (
                         <div
                           key={stId}
-                          className={`p-2.5 bg-[#181D2F] border rounded-xl flex flex-col gap-1.5 group transition-all ${
+                          className={`p-2.5 border rounded-xl flex flex-col gap-1.5 group transition-all ${
                             isConflicted
-                              ? 'border-rose-500/50 bg-rose-950/20 shadow-sm'
+                              ? 'border-rose-300 bg-rose-50/70 shadow-xs'
                               : isLocked
-                              ? 'border-amber-500/30 bg-[#1a1c29]'
-                              : 'border-slate-800 hover:border-indigo-500/40'
+                              ? 'border-amber-300 bg-amber-50/50'
+                              : 'bg-slate-50/60 border-slate-200 hover:border-indigo-300 hover:bg-white'
                           }`}
                         >
                           {/* Student Main Row */}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 overflow-hidden min-w-0">
-                              <span className="text-[10px] font-bold text-slate-500 w-4 shrink-0">
+                              <span className="text-xs font-bold text-slate-400 w-5 shrink-0 tabular-nums">
                                 {idx + 1}.
                               </span>
                               <div className="truncate min-w-0">
-                                <p className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                                <p className="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
                                   <span>{st?.name || 'Siswa'}</span>
                                   {isConflicted && (
                                     <span
-                                      className="text-[9px] font-bold text-rose-400 bg-rose-500/20 px-1 py-0.2 rounded border border-rose-500/30"
+                                      className="text-[11px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-200"
                                       title="Konflik Pemisahan Rombel!"
                                     >
                                       ⚠️ Konflik
                                     </span>
                                   )}
                                 </p>
-                                <p className="text-[10px] text-slate-400">Asal: Kelas {st?.classId}</p>
+                                <p className="text-[11px] text-slate-500">Asal: Kelas {st?.classId}</p>
                               </div>
                             </div>
 
@@ -714,8 +713,8 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                                 title="Atur Peringkat & Hambatan Khusus"
                                 className={`p-1.5 rounded-lg text-xs cursor-pointer transition-all border ${
                                   crit && (crit.isRank1To3 || crit.isTop10 || crit.isAchiever || crit.hasLearningIssue || crit.hasFinancialIssue || crit.needsSeparation || crit.notes)
-                                    ? 'bg-indigo-600/30 text-indigo-300 border-indigo-500/40 hover:bg-indigo-600/50'
-                                    : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200 hover:border-slate-600'
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                    : 'bg-white text-slate-400 border-slate-200 hover:text-slate-700 hover:border-slate-300'
                                 }`}
                               >
                                 <Tag className="w-3.5 h-3.5" />
@@ -726,7 +725,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                                 onClick={() => toggleLock(stId)}
                                 title={isLocked ? 'Buka Kunci' : 'Kunci Siswa di Rombel ini'}
                                 className={`p-1.5 rounded-lg text-xs cursor-pointer transition-all ${
-                                  isLocked ? 'bg-amber-500/20 text-amber-400' : 'text-slate-500 hover:text-slate-300'
+                                  isLocked ? 'bg-amber-100 text-amber-700' : 'text-slate-400 hover:text-slate-700'
                                 }`}
                               >
                                 {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
@@ -736,7 +735,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                               <select
                                 value={rombel}
                                 onChange={(e) => moveStudent(stId, e.target.value)}
-                                className="bg-slate-900 border border-slate-700 text-slate-300 text-[10px] rounded-lg px-1.5 py-1 font-bold outline-none cursor-pointer"
+                                className="bg-white border border-slate-200 text-slate-700 text-xs rounded-lg px-1.5 py-1 font-bold outline-none cursor-pointer"
                               >
                                 {targetRombels.map((targetR) => (
                                   <option key={targetR} value={targetR}>
@@ -749,48 +748,48 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
 
                           {/* Student Criteria Badges Row (if any criteria present) */}
                           {crit && (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-800/80">
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200/80">
                               {crit.isRank1To3 && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500/25 to-amber-500/10 text-amber-300 border border-amber-500/40 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
                                   <span>🥇</span> Rank 1-3
                                 </span>
                               )}
                               {crit.customRank && !crit.isRank1To3 && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500/25 to-amber-500/10 text-amber-300 border border-amber-500/40 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
                                   <span>🏆</span> Rank {crit.customRank}
                                 </span>
                               )}
                               {crit.isTop10 && !crit.isRank1To3 && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-purple-500/25 to-purple-500/10 text-purple-300 border border-purple-500/40 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200 flex items-center gap-1">
                                   <span>🌟</span> Top 10
                                 </span>
                               )}
                               {crit.isAchiever && !crit.isRank1To3 && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/25 to-emerald-500/10 text-emerald-300 border border-emerald-500/40 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                                   <span>🎖️</span> Prestasi
                                 </span>
                               )}
                               {crit.hasLearningIssue && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-rose-500/25 to-rose-500/10 text-rose-300 border border-rose-500/40 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 flex items-center gap-1">
                                   <span>📕</span> Belajar
                                 </span>
                               )}
                               {crit.hasFinancialIssue && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500/30 to-amber-600/15 text-amber-300 border border-amber-500/50 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
                                   <span>💳</span> SPP
                                 </span>
                               )}
                               {crit.hasMedicalIssue && (
-                                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-gradient-to-r from-cyan-500/25 to-cyan-500/10 text-cyan-300 border border-cyan-500/40 shadow-xs flex items-center gap-1">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200 flex items-center gap-1">
                                   <span>🩺</span> Medis
                                 </span>
                               )}
                               {crit.needsSeparation && (
                                 <span
-                                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border shadow-xs flex items-center gap-1 ${
+                                  className={`text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 ${
                                     isConflicted
-                                      ? 'bg-rose-500/30 text-rose-200 border-rose-500/70 animate-pulse'
-                                      : 'bg-gradient-to-r from-indigo-500/25 to-indigo-500/10 text-indigo-300 border border-indigo-500/40'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-indigo-50 text-indigo-800 border-indigo-200'
                                   }`}
                                   title={`Harus dipisah dari: ${separatedNames.join(', ') || 'Siswa tertentu'}`}
                                 >
@@ -811,10 +810,10 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
       </div>
 
       {/* Bottom Action Footer */}
-      <div className="p-5 bg-[#121624] border border-slate-800 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-5 bg-white border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
         <div>
-          <p className="text-xs font-bold text-white">Resmikan Kenaikan Kelas ke Database</p>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs font-bold text-slate-900">Resmikan Kenaikan Kelas ke Database</p>
+          <p className="text-xs text-slate-500">
             Setelah pembagian rombel disetujui, tekan tombol untuk memperbarui status kelas seluruh siswa secara resmi.
           </p>
         </div>
@@ -822,7 +821,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
         <button
           onClick={handleCommitPromotion}
           disabled={isSubmitting}
-          className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-xs rounded-xl flex items-center gap-2 cursor-pointer shadow-lg shadow-emerald-600/30 transition-all shrink-0 active:scale-[0.98]"
+          className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center gap-2 cursor-pointer shadow-xs transition-all shrink-0 active:scale-[0.98]"
         >
           <CheckCircle2 className="w-4 h-4" />
           <span>{isSubmitting ? 'Memproses...' : 'Resmikan Ke Database Siswa'}</span>
