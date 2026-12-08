@@ -43,6 +43,16 @@ const LOCAL_TOKENS_BACKUP_KEY = 'sdit_system_access_tokens_list';
 const DEVICE_ID_KEY = 'sdit_device_fingerprint_id';
 const ACTIVE_TEACHER_SESSION_KEY = 'sdit_active_teacher_session_v1';
 const ADMIN_LOGGED_IN_KEY = 'sdit_admin_logged_in';
+export const TOKEN_STATE_CHANGED_EVENT = 'sdit-token-state-changed';
+
+const notifyTokenStateChanged = (): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(TOKEN_STATE_CHANGED_EVENT));
+  } catch {
+    // Ignore event dispatch errors
+  }
+};
 
 interface AccountContextInfo {
   accountName?: string;
@@ -646,6 +656,7 @@ export const activateUserToken = async (
 
   // Save active token to browser
   localStorage.setItem(USER_TOKEN_KEY, JSON.stringify(found));
+  notifyTokenStateChanged();
   return {
     success: true,
     token: found,
@@ -729,6 +740,78 @@ export const syncCurrentAccountToActivatedToken = async (
  */
 export const deactivateUserToken = (): void => {
   localStorage.removeItem(USER_TOKEN_KEY);
+  notifyTokenStateChanged();
+};
+
+/**
+ * Verify whether the locally stored device token is still active on Firestore
+ * regardless of module scope, and whether the current device slot is still a guest ("Tamu").
+ */
+export const verifyActivatedTokenStatus = async (): Promise<{
+  hasValidToken: boolean;
+  token: AccessToken | null;
+  isGuestSlot: boolean;
+}> => {
+  const activeToken = getUserActivatedToken();
+  if (!activeToken) {
+    return { hasValidToken: false, token: null, isGuestSlot: false };
+  }
+
+  const myDeviceId = getOrGenerateDeviceId();
+
+  try {
+    const tokenDocRef = doc(db, TOKENS_COLLECTION, activeToken.code.toUpperCase());
+    const snap = await getDoc(tokenDocRef);
+
+    if (!snap.exists()) {
+      deactivateUserToken();
+      return { hasValidToken: false, token: null, isGuestSlot: false };
+    }
+
+    const serverData = snap.data();
+    if (serverData.status === 'revoked') {
+      deactivateUserToken();
+      return { hasValidToken: false, token: null, isGuestSlot: false };
+    }
+
+    if (serverData.expiresAt && serverData.expiresAt !== 'lifetime') {
+      const exp = new Date(serverData.expiresAt).getTime();
+      if (Date.now() > exp) {
+        deactivateUserToken();
+        return { hasValidToken: false, token: null, isGuestSlot: false };
+      }
+    }
+
+    const serverDevices: DeviceInfo[] = Array.isArray(serverData.devices)
+      ? serverData.devices
+      : [];
+    const myDev = serverDevices.find((d) => d.deviceId === myDeviceId);
+
+    if (serverDevices.length > 0 && !myDev) {
+      deactivateUserToken();
+      return { hasValidToken: false, token: null, isGuestSlot: false };
+    }
+
+    const updatedLocalToken: AccessToken = {
+      ...activeToken,
+      expiresAt: serverData.expiresAt || activeToken.expiresAt,
+      status: serverData.status || activeToken.status,
+      maxDevices:
+        typeof serverData.maxDevices === 'number'
+          ? serverData.maxDevices
+          : activeToken.maxDevices,
+      scope: serverData.scope || activeToken.scope,
+      devices: serverDevices,
+    };
+    localStorage.setItem(USER_TOKEN_KEY, JSON.stringify(updatedLocalToken));
+
+    const isGuestSlot = !(myDev?.accountName && myDev.accountName.trim());
+    return { hasValidToken: true, token: updatedLocalToken, isGuestSlot };
+  } catch {
+    const localDev = (activeToken.devices || []).find((d) => d.deviceId === myDeviceId);
+    const isGuestSlot = !(localDev?.accountName && localDev.accountName.trim());
+    return { hasValidToken: true, token: activeToken, isGuestSlot };
+  }
 };
 
 /**

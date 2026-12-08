@@ -141,6 +141,12 @@ import { handleModalPopState } from './utils/modalNavigation';
 import { getTabFromCurrentPath, syncUrlWithTab, TAB_TO_PATH } from './utils/urlRouter';
 import { clearEraporSession, getActiveEraporSession } from './services/teacherEraporAuthService';
 import { subscribeToTeacherSurveyStatus, TeacherSurveyItem } from './services/teacherSurveyService';
+import {
+  getUserActivatedToken,
+  syncCurrentAccountToActivatedToken,
+  verifyActivatedTokenStatus,
+  TOKEN_STATE_CHANGED_EVENT,
+} from './services/tokenAuthService';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>(() => getTabFromCurrentPath());
@@ -188,6 +194,17 @@ export default function App() {
     type: 'success' | 'info';
   } | null>(null);
 
+  // Guest Token Detection State: devices holding an active token without a logged-in teacher/admin account
+  const [guestTokenAuthRequired, setGuestTokenAuthRequired] = useState<boolean>(false);
+
+  const isMandatoryTokenIdentityRequired = Boolean(
+    guestTokenAuthRequired &&
+      !activeTeacher &&
+      !isAdmin &&
+      !previewTeacher &&
+      !isLoginModalOpen
+  );
+
   // Teacher Satisfaction Survey State (cross-device Firestore check by teacherId)
   const [surveyState, setSurveyState] = useState<{
     teacherId: string | null;
@@ -205,6 +222,7 @@ export default function App() {
       !isAdmin &&
       !previewTeacher &&
       !isTeacherModalOpen &&
+      !isMandatoryTokenIdentityRequired &&
       !isLoginModalOpen &&
       !isEraporAuthModalOpen &&
       !isUploadModalOpen &&
@@ -265,16 +283,26 @@ export default function App() {
         return;
       }
 
-      if (isTeacherModalOpen || isLoginModalOpen || isUploadModalOpen || isEditDocModalOpen || isEraporAuthModalOpen) {
-        setIsTeacherModalOpen(false);
+      if (isLoginModalOpen || isUploadModalOpen || isEditDocModalOpen || isEraporAuthModalOpen) {
         setIsLoginModalOpen(false);
         setIsUploadModalOpen(false);
         setIsEditDocModalOpen(false);
         setIsEraporAuthModalOpen(false);
         setDocToEditModal(null);
         setPendingDocToEdit(null);
+        syncUrlWithTab(currentTab, true);
+        return;
+      }
+
+      if (isTeacherModalOpen && !isMandatoryTokenIdentityRequired) {
+        setIsTeacherModalOpen(false);
         setPendingTabForTeacher(null);
         setTeacherSuccessCallback(null);
+        syncUrlWithTab(currentTab, true);
+        return;
+      }
+
+      if (isMandatoryTokenIdentityRequired) {
         syncUrlWithTab(currentTab, true);
         return;
       }
@@ -321,7 +349,7 @@ export default function App() {
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isTeacherModalOpen, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, shouldShowTeacherSurvey, activeTeacher?.id, currentTab]);
+  }, [isTeacherModalOpen, isMandatoryTokenIdentityRequired, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, shouldShowTeacherSurvey, activeTeacher?.id, currentTab]);
 
   // Real-time Firestore sync & auth check (Optimized to avoid full collection reads & polling)
   useEffect(() => {
@@ -435,6 +463,64 @@ export default function App() {
       unsubscribe();
     };
   }, [activeTeacher?.id, activeTeacher?.name, activeTeacher?.normalizedName, isAdmin, previewTeacher]);
+
+  // TOKEN GUEST IDENTITY ENFORCEMENT:
+  // Hanya memunculkan popup wajib login (nama/panggilan whitelist) untuk perangkat
+  // yang terdeteksi memegang Token Lisensi aktif namun belum login akun (Tamu).
+  useEffect(() => {
+    let active = true;
+
+    const evaluateTokenIdentity = async () => {
+      const localToken = getUserActivatedToken();
+      if (!localToken) {
+        if (active) setGuestTokenAuthRequired(false);
+        return;
+      }
+
+      if (isAdmin) {
+        if (active) setGuestTokenAuthRequired(false);
+        void syncCurrentAccountToActivatedToken({
+          accountName: 'Administrator',
+          accountId: 'ADMIN',
+          accountRole: 'Admin Portal',
+        });
+        return;
+      }
+
+      if (activeTeacher) {
+        if (active) setGuestTokenAuthRequired(false);
+        void syncCurrentAccountToActivatedToken({
+          accountName: activeTeacher.name,
+          accountId: activeTeacher.id,
+          accountRole: activeTeacher.roleTitle || 'Guru SDIT AL FIKRI',
+        });
+        return;
+      }
+
+      const status = await verifyActivatedTokenStatus();
+      if (!active) return;
+      setGuestTokenAuthRequired(Boolean(status.hasValidToken));
+    };
+
+    void evaluateTokenIdentity();
+
+    const handleTokenChange = () => {
+      void evaluateTokenIdentity();
+    };
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'sdit_activated_access_token') {
+        void evaluateTokenIdentity();
+      }
+    };
+
+    window.addEventListener(TOKEN_STATE_CHANGED_EVENT, handleTokenChange);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      active = false;
+      window.removeEventListener(TOKEN_STATE_CHANGED_EVENT, handleTokenChange);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [activeTeacher?.id, activeTeacher?.name, activeTeacher?.roleTitle, isAdmin]);
 
   // Sync counts
   const documentCounts = useMemo(() => {
@@ -633,8 +719,14 @@ export default function App() {
   // Teacher login success handler
   const handleTeacherLoginSuccess = (teacher: TeacherUser) => {
     setSurveyDismissedTeacherId(null);
+    setGuestTokenAuthRequired(false);
     setActiveTeacher(teacher);
     setIsTeacherModalOpen(false);
+    void syncCurrentAccountToActivatedToken({
+      accountName: teacher.name,
+      accountId: teacher.id,
+      accountRole: teacher.roleTitle || 'Guru SDIT AL FIKRI',
+    });
     if (pendingTabForTeacher) {
       syncUrlWithTab(pendingTabForTeacher);
       setCurrentTab(pendingTabForTeacher);
@@ -689,8 +781,14 @@ export default function App() {
   // Login success handler
   const handleLoginSuccess = () => {
     setPreviewTeacher(null);
+    setGuestTokenAuthRequired(false);
     setIsAdmin(true);
     setIsLoginModalOpen(false);
+    void syncCurrentAccountToActivatedToken({
+      accountName: 'Administrator',
+      accountId: 'ADMIN',
+      accountRole: 'Admin Portal',
+    });
     if (pendingDocToEdit) {
       // Buka popup edit berkas langsung di halaman saat ini tanpa mengalihkan ke menu pengaturan
       setDocToEditModal(pendingDocToEdit);
@@ -1250,18 +1348,26 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* Teacher Authentication Modal (Whitelist by Name) */}
-      {isTeacherModalOpen && (
+      {/* Teacher Authentication Modal (Whitelist by Name / Nickname) */}
+      {(isTeacherModalOpen || isMandatoryTokenIdentityRequired) && (
         <Suspense fallback={null}>
           <TeacherAuthModal
             isOpen={true}
+            isRequired={isMandatoryTokenIdentityRequired}
+            mode={isMandatoryTokenIdentityRequired ? 'token_identity' : 'default'}
             onClose={() => {
+              if (isMandatoryTokenIdentityRequired) return;
               setIsTeacherModalOpen(false);
               setPendingTabForTeacher(null);
               setTeacherSuccessCallback(null);
             }}
             onSuccess={handleTeacherLoginSuccess}
             targetFeatureName={teacherTargetName}
+            onRequestAdminLogin={
+              isMandatoryTokenIdentityRequired
+                ? () => setIsLoginModalOpen(true)
+                : undefined
+            }
           />
         </Suspense>
       )}
