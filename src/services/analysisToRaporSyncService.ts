@@ -11,8 +11,6 @@ import {
 import { Student, cleanNisn } from './studentStorage';
 import {
   calculateFinalScore,
-  generateCompetencyDescription,
-  generateTeacherNote,
 } from './raporStsService';
 import { getLocalAnalysisSubmissions } from './analysisSubmissionService';
 import { detectCategoryFromName } from './academicSubjectStorage';
@@ -36,6 +34,7 @@ export interface AnalysisSyncSubjectDetail {
 export interface AnalysisSyncResult {
   updatedClassData: RaporStsClassData;
   syncedSubjects: AnalysisSyncSubjectDetail[];
+  syncedSubjectIds: string[];
   totalStudentsUpdated: number;
   skippedSubjects: string[];
 }
@@ -190,32 +189,163 @@ export function normalizeClassCode(id: string): string {
     .trim();
 }
 
+export interface AvailableSubmissionsFilterOptions {
+  semester?: '1' | '2';
+  allowedSubjectNames?: string[];
+}
+
+export function normalizeExamToken(examType?: string): string {
+  return (examType || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .trim();
+}
+
 /**
- * Filter available analysis submissions for a specific class
+ * Memastikan hanya setoran STS yang sesuai semester aktif e-Rapor STS yang diizinkan:
+ * - Semester Ganjil ('1'): hanya STS1 / STS Ganjil (menolak SAS 1, STS2, SAT, US)
+ * - Semester Genap ('2'): hanya STS2 / STS Genap (menolak STS1, SAS 1, SAT, US)
+ */
+export function isExamTypeAllowedForStsSemester(
+  examType: string | undefined,
+  semester: '1' | '2'
+): boolean {
+  const token = normalizeExamToken(examType);
+  if (!token) return false;
+
+  if (semester === '1') {
+    return (
+      token === 'STS1' ||
+      token === 'STSGANJIL' ||
+      token === 'STSSEMESTER1' ||
+      token === 'STSSEM1' ||
+      token === 'STS'
+    );
+  }
+
+  return (
+    token === 'STS2' ||
+    token === 'STSGENAP' ||
+    token === 'STSSEMESTER2' ||
+    token === 'STSSEM2'
+  );
+}
+
+function subjectNameMatchesAllowedList(
+  subjectName: string,
+  allowedSubjectNames: string[]
+): boolean {
+  if (!subjectName || allowedSubjectNames.length === 0) return false;
+  const syntheticTargets: RaporSubject[] = allowedSubjectNames.map((name, idx) => ({
+    id: `allowed_${idx}`,
+    name,
+    code: '',
+    category: 'umum',
+    order: idx + 1,
+    tpList: [],
+  }));
+  return Boolean(matchRaporSubject(subjectName, syntheticTargets));
+}
+
+/**
+ * Deduplikasi hasil ekstraksi mapel dengan mempertahankan entri pertama (setoran terbaru),
+ * serta menyaring hanya mapel yang diampu bila mode Guru Mapel.
+ */
+export function filterAndDeduplicateParsedSubjects(
+  parsedSubjects: ParsedSubjectData[],
+  allowedSubjectNames?: string[]
+): ParsedSubjectData[] {
+  const seenSubjects: RaporSubject[] = [];
+  const filtered: ParsedSubjectData[] = [];
+
+  for (const item of parsedSubjects) {
+    if (!item || !item.subjectName || !item.scores || item.scores.length === 0) {
+      continue;
+    }
+
+    if (
+      allowedSubjectNames &&
+      allowedSubjectNames.length > 0 &&
+      !subjectNameMatchesAllowedList(item.subjectName, allowedSubjectNames)
+    ) {
+      continue;
+    }
+
+    if (matchRaporSubject(item.subjectName, seenSubjects)) {
+      continue; // Sudah terisi oleh setoran yang lebih baru
+    }
+
+    seenSubjects.push({
+      id: `seen_${seenSubjects.length}`,
+      name: item.subjectName,
+      code: '',
+      category: 'umum',
+      order: seenSubjects.length + 1,
+      tpList: [],
+    });
+    filtered.push(item);
+  }
+
+  return filtered;
+}
+
+/**
+ * Filter available analysis submissions for a specific class, schoolYear, semester, and optional teacher subject scope.
+ * Sorted newest-first so latest revisions always take precedence.
  */
 export function getAvailableSubmissionsForClass(
   classId: string,
-  schoolYear?: string
+  schoolYear?: string,
+  options?: AvailableSubmissionsFilterOptions
 ): AnalysisSubmissionItem[] {
   const all = getLocalAnalysisSubmissions();
   const targetNorm = normalizeClassCode(classId);
 
-  return all.filter((sub) => {
+  const filtered = all.filter((sub) => {
     const rawClass = sub.classId || '';
-    // Handle multi-class split by comma
     const classTokens = rawClass.split(',').map((c) => normalizeClassCode(c));
     const classMatches =
-      classTokens.some((t) => t === targetNorm || t.includes(targetNorm) || targetNorm.includes(t)) ||
+      classTokens.some((t) => t === targetNorm) ||
       normalizeClassCode(rawClass) === targetNorm;
 
     if (!classMatches) return false;
+
     if (schoolYear && sub.schoolYear) {
       const normSubYear = sub.schoolYear.replace(/\s+/g, '').toLowerCase();
       const normTargetYear = schoolYear.replace(/\s+/g, '').toLowerCase();
-      return normSubYear === normTargetYear || normSubYear.includes(normTargetYear) || normTargetYear.includes(normSubYear);
+      const yearMatches =
+        normSubYear === normTargetYear ||
+        normSubYear.includes(normTargetYear) ||
+        normTargetYear.includes(normSubYear);
+      if (!yearMatches) return false;
     }
+
+    if (options?.semester && !isExamTypeAllowedForStsSemester(sub.examType, options.semester)) {
+      return false;
+    }
+
+    if (options?.allowedSubjectNames && options.allowedSubjectNames.length > 0) {
+      if ((sub.submissionType || 'session') === 'session') {
+        const statusKeys = Object.keys(sub.subjectStatuses || {});
+        if (statusKeys.length > 0) {
+          const hasAnyAllowedSubject = statusKeys.some((k) =>
+            subjectNameMatchesAllowedList(k, options.allowedSubjectNames!)
+          );
+          if (!hasAnyAllowedSubject) return false;
+        }
+      } else if (!subjectNameMatchesAllowedList(sub.subjectName, options.allowedSubjectNames)) {
+        return false;
+      }
+    }
+
     return true;
   });
+
+  return filtered.sort(
+    (a, b) =>
+      new Date(b.updatedAt || b.submittedAt).getTime() -
+      new Date(a.updatedAt || a.submittedAt).getTime()
+  );
 }
 
 /**
@@ -467,11 +597,13 @@ export function applySubjectScoresToClassData(
       .replace(/[^a-z0-9]/g, '')
       .trim();
 
+  const syncedSubjectIdsSet = new Set<string>();
+
   parsedSubjects.forEach((parsedSubj) => {
     let matchedRaporSubj = matchRaporSubject(parsedSubj.subjectName, updatedData.subjects);
 
     // Jika belum ada di e-Rapor kelas ini, lakukan Auto-Register cerdas
-    // dari master_classes atau buat entri mapel baru tanpa duplikasi
+    // dari master_classes atau buat entri mapel baru tanpa dummy TP (Opsi 1: STS-only)
     if (!matchedRaporSubj) {
       const masterClasses = getStoredMasterClasses();
       const targetMasterClass = masterClasses.find(
@@ -497,20 +629,7 @@ export function applySubjectScoresToClassData(
         category: subCategory,
         order: subOrder,
         isCustom: true,
-        tpList: [
-          {
-            id: `tp_${subId}_1`,
-            code: 'TP 1',
-            desc: `Memahami materi pokok dan capaian pembelajaran ${subName}`,
-            isActive: true,
-          },
-          {
-            id: `tp_${subId}_2`,
-            code: 'TP 2',
-            desc: `Menerapkan pemahaman materi ${subName} dalam kehidupan sehari-hari`,
-            isActive: true,
-          },
-        ],
+        tpList: [],
       };
 
       updatedData.subjects.push(newSubject);
@@ -530,7 +649,6 @@ export function applySubjectScoresToClassData(
     }
 
     const subjectRecord: StudentSubjectRecord = updatedData.subjectRecords[matchedRaporSubj.id];
-    const activeTps = (matchedRaporSubj.tpList || []).filter((tp) => tp.isActive !== false);
     const subjectKktp = parsedSubj.kktp || updatedData.config.passingGrade || 70;
 
     let scoreSum = 0;
@@ -571,50 +689,22 @@ export function applySubjectScoresToClassData(
       const existingDetail = subjectRecord.scores[studentId];
 
       // PERLINDUNGAN NILAI SISWA:
-      // 1. Jika nilai setoran 0 atau kosong, namun siswa sebelumnya sudah memiliki nilai STS valid (> 0),
-      //    pertahankan nilai STS lama agar tidak ter-reset atau hilang menjadi 0.
+      // Jika nilai setoran 0 atau kosong, namun siswa sebelumnya sudah memiliki nilai STS valid (> 0),
+      // pertahankan nilai STS lama agar tidak ter-reset atau hilang menjadi 0.
       let effectiveStsScore = stsScore;
       if (effectiveStsScore === 0 && (existingDetail?.stsScore || 0) > 0) {
         effectiveStsScore = existingDetail?.stsScore ?? 0;
       }
 
-      // 2. Pertahankan nilai capaian TP yang sudah pernah diinput sebelumnya (jangan di-overwrite/reset ke 100/0)
-      const tpScores: Record<string, number | null> = {};
-      const tpAchieved: Record<string, boolean> = {};
+      // Opsi 1 (STS murni tanpa input TP): pertahankan tpScores/tpAchieved lama apa adanya tanpa membuat nilai TP palsu
+      const tpScores: Record<string, number | null> = existingDetail?.tpScores
+        ? { ...existingDetail.tpScores }
+        : {};
+      const tpAchieved: Record<string, boolean> = existingDetail?.tpAchieved
+        ? { ...existingDetail.tpAchieved }
+        : {};
 
-      activeTps.forEach((tp) => {
-        if (existingDetail?.tpScores?.[tp.id] !== undefined && existingDetail?.tpScores?.[tp.id] !== null) {
-          tpScores[tp.id] = existingDetail.tpScores[tp.id];
-          tpAchieved[tp.id] = existingDetail.tpAchieved?.[tp.id] ?? ((tpScores[tp.id] ?? 0) >= subjectKktp);
-        } else {
-          tpScores[tp.id] = isPassed ? 100 : 0;
-          tpAchieved[tp.id] = isPassed;
-        }
-      });
-
-      const finalScore = calculateFinalScore(
-        tpScores,
-        activeTps.map((t) => t.id),
-        effectiveStsScore,
-        updatedData.config.tpWeight || 60,
-        updatedData.config.stsWeight || 40
-      );
-
-      const autoDescription = generateCompetencyDescription(
-        matchedStudent.name,
-        tpAchieved,
-        activeTps,
-        effectiveStsScore,
-        subjectKktp
-      );
-
-      const teacherNote = generateTeacherNote(
-        matchedStudent.name,
-        effectiveStsScore,
-        isPassed ? activeTps.length : 0,
-        activeTps.length,
-        subjectKktp
-      );
+      const finalScore = calculateFinalScore(effectiveStsScore);
 
       subjectRecord.scores[studentId] = {
         studentId,
@@ -625,15 +715,16 @@ export function applySubjectScoresToClassData(
         tpAchieved,
         stsScore: effectiveStsScore,
         finalScore,
-        autoDescription: existingDetail?.customDescription ? '' : autoDescription,
+        autoDescription: existingDetail?.autoDescription || '',
         customDescription: existingDetail?.customDescription,
-        teacherNote: existingDetail?.teacherNote || teacherNote,
+        teacherNote: existingDetail?.teacherNote || '',
       };
 
       updatedStudentIds.add(studentId);
     });
 
     if (validScoresCount > 0) {
+      syncedSubjectIdsSet.add(matchedRaporSubj.id);
       syncedSubjects.push({
         subjectName: parsedSubj.subjectName,
         raporSubjectName: matchedRaporSubj.name,
@@ -650,6 +741,7 @@ export function applySubjectScoresToClassData(
   return {
     updatedClassData: updatedData,
     syncedSubjects,
+    syncedSubjectIds: Array.from(syncedSubjectIdsSet),
     totalStudentsUpdated: updatedStudentIds.size,
     skippedSubjects,
   };
@@ -657,52 +749,93 @@ export function applySubjectScoresToClassData(
 
 /**
  * Parse an Excel file (.xlsx) exported from Analisis Soal
+ * Validates exam type & school year against active e-Rapor STS semester when available.
  */
 export async function parseScoresFromAnalysisExcelFile(
   file: File,
   classData: RaporStsClassData,
-  allStudents: Student[]
+  allStudents: Student[],
+  options?: {
+    expectedSemester?: '1' | '2';
+    allowedSubjectNames?: string[];
+  }
 ): Promise<AnalysisSyncResult> {
+  const expectedSemester: '1' | '2' =
+    options?.expectedSemester || (classData.config.semester === '2' ? '2' : '1');
+  const expectedExamLabel = expectedSemester === '2' ? 'STS2 (Genap)' : 'STS1 (Ganjil)';
+  const targetSchoolYear = (classData.config.schoolYear || '').replace(/\s+/g, '').toLowerCase();
+
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });
   const parsedSubjects: ParsedSubjectData[] = [];
 
   // 1. Check for hidden metadata sheet (_ANALYSIS_META)
   if (workbook.SheetNames.includes('_ANALYSIS_META')) {
+    let metaObj: any = null;
     try {
       const metaSheet = workbook.Sheets['_ANALYSIS_META'];
       const rawJson = metaSheet['A1'] ? String(metaSheet['A1'].v) : '';
       if (rawJson) {
-        const metaObj = JSON.parse(rawJson);
-        if (metaObj.session && Array.isArray(metaObj.session.subjects)) {
-          const fakeSub: AnalysisSubmissionItem = {
-            id: 'meta-import',
-            submissionType: 'session',
-            subjectName: metaObj.session.className || 'Analisis Excel',
-            classId: metaObj.session.classId || classData.config.classLevel,
-            className: metaObj.session.className || classData.config.classLevel,
-            examType: metaObj.session.examType || 'STS1',
-            schoolYear: metaObj.session.schoolYear || classData.config.schoolYear,
-            teacherName: metaObj.session.teacherName || '',
-            kktp: metaObj.session.kktp || 70,
-            totalStudents: metaObj.students?.length || 0,
-            completedStudents: metaObj.students?.length || 0,
-            status: 'disetujui',
-            submittedAt: new Date().toISOString(),
-            payload: metaObj,
-          };
-          const extracted = extractSubjectsFromSubmission(fakeSub);
-          if (extracted.length > 0) {
-            return applySubjectScoresToClassData(classData, extracted, allStudents);
-          }
-        }
+        metaObj = JSON.parse(rawJson);
       }
     } catch (e) {
       console.warn('Could not parse _ANALYSIS_META, falling back to sheet parser:', e);
     }
+
+    if (metaObj?.session) {
+      const metaExamType = String(metaObj.session.examType || '').trim();
+      const metaYear = String(metaObj.session.schoolYear || '').trim();
+      const normMetaYear = metaYear.replace(/\s+/g, '').toLowerCase();
+
+      if (metaExamType && !isExamTypeAllowedForStsSemester(metaExamType, expectedSemester)) {
+        throw new Error(
+          `File Excel ini berasal dari ujian "${metaExamType}"${metaYear ? ` (${metaYear})` : ''}, sedangkan e-Rapor STS saat ini aktif pada ${expectedExamLabel}. Penarikan dibatalkan agar nilai tidak bercampur.`
+        );
+      }
+
+      if (
+        targetSchoolYear &&
+        normMetaYear &&
+        normMetaYear !== targetSchoolYear &&
+        !normMetaYear.includes(targetSchoolYear) &&
+        !targetSchoolYear.includes(normMetaYear)
+      ) {
+        throw new Error(
+          `Tahun pelajaran di file Excel (${metaYear}) berbeda dengan periode aktif e-Rapor (${classData.config.schoolYear}).`
+        );
+      }
+
+      if (Array.isArray(metaObj.session.subjects)) {
+        const fakeSub: AnalysisSubmissionItem = {
+          id: 'meta-import',
+          submissionType: 'session',
+          subjectName: metaObj.session.className || 'Analisis Excel',
+          classId: metaObj.session.classId || classData.config.classLevel,
+          className: metaObj.session.className || classData.config.classLevel,
+          examType: metaExamType || (expectedSemester === '2' ? 'STS2' : 'STS1'),
+          schoolYear: metaYear || classData.config.schoolYear,
+          teacherName: metaObj.session.teacherName || '',
+          kktp: metaObj.session.kktp || 70,
+          totalStudents: metaObj.students?.length || 0,
+          completedStudents: metaObj.students?.length || 0,
+          status: 'disetujui',
+          submittedAt: new Date().toISOString(),
+          payload: metaObj,
+        };
+        const extracted = filterAndDeduplicateParsedSubjects(
+          extractSubjectsFromSubmission(fakeSub),
+          options?.allowedSubjectNames
+        );
+        if (extracted.length > 0) {
+          return applySubjectScoresToClassData(classData, extracted, allStudents);
+        }
+      }
+    }
   }
 
   // 2. Parse individual subject sheets
+  let detectedMismatchedExam: string | null = null;
+
   workbook.SheetNames.forEach((sheetName) => {
     if (
       sheetName === 'REKAP NILAI' ||
@@ -719,13 +852,29 @@ export async function parseScoresFromAnalysisExcelFile(
     const rows = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1 });
     if (!rows || rows.length < 11) return;
 
-    // Read Subject Name and KKTP from header rows (Row 1-8)
+    // Read Subject Name, Exam Hint, and KKTP from header rows (Row 1-8)
     let subjectName = sheetName;
     let kktp = 70;
 
     for (let r = 0; r < Math.min(8, rows.length); r++) {
       const row = rows[r] || [];
       const rowStr = row.map((c) => String(c || '')).join(' ');
+      const upperRow = rowStr.toUpperCase();
+
+      if (upperRow.includes('STS2') || upperRow.includes('STS 2') || upperRow.includes('SEMESTER GENAP (STS2)')) {
+        if (!isExamTypeAllowedForStsSemester('STS2', expectedSemester)) {
+          detectedMismatchedExam = 'STS2 (Genap)';
+        }
+      } else if (upperRow.includes('STS1') || upperRow.includes('STS 1') || upperRow.includes('SEMESTER GANJIL (STS1)')) {
+        if (!isExamTypeAllowedForStsSemester('STS1', expectedSemester)) {
+          detectedMismatchedExam = 'STS1 (Ganjil)';
+        }
+      } else if (upperRow.includes('SAS 1') || upperRow.includes('SAS1') || upperRow.includes('SUMATIF AKHIR SEMESTER')) {
+        detectedMismatchedExam = 'SAS 1';
+      } else if (upperRow.includes('(SAT)') || upperRow.includes('SUMATIF AKHIR TAHUN')) {
+        detectedMismatchedExam = 'SAT';
+      }
+
       if (rowStr.toLowerCase().includes('mata pelajaran')) {
         const parts = rowStr.split(':');
         if (parts[1]) subjectName = parts[1].trim();
@@ -791,5 +940,15 @@ export async function parseScoresFromAnalysisExcelFile(
     }
   });
 
-  return applySubjectScoresToClassData(classData, parsedSubjects, allStudents);
+  if (detectedMismatchedExam) {
+    throw new Error(
+      `File Excel ini terdeteksi sebagai analisis "${detectedMismatchedExam}", sedangkan e-Rapor STS aktif pada ${expectedExamLabel}. Penarikan dibatalkan agar nilai tidak bercampur.`
+    );
+  }
+
+  const finalParsed = filterAndDeduplicateParsedSubjects(
+    parsedSubjects,
+    options?.allowedSubjectNames
+  );
+  return applySubjectScoresToClassData(classData, finalParsed, allStudents);
 }

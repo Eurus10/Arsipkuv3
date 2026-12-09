@@ -1115,6 +1115,8 @@ export interface SaveRaporWorkspaceParams {
   teacherId?: string | null;
   classData: RaporStsClassData;
   subjectIdFilter?: string;
+  subjectIdFilters?: string[];
+  skipLoSave?: boolean;
 }
 
 export interface SaveRaporWorkspaceResult {
@@ -1136,11 +1138,26 @@ export async function saveRaporWorkspaceToSupabase(
 ): Promise<SaveRaporWorkspaceResult> {
   ensureSupabaseConfigured();
 
-  const { academicPeriodId, classId, teacherId, classData, subjectIdFilter } = params;
+  const {
+    academicPeriodId,
+    classId,
+    teacherId,
+    classData,
+    subjectIdFilter,
+    subjectIdFilters,
+    skipLoSave,
+  } = params;
 
   if (!academicPeriodId || !classId) {
     throw new Error('academicPeriodId dan classId wajib diisi untuk menyimpan nilai ke Supabase.');
   }
+
+  const allowedSubjectIds =
+    subjectIdFilters && subjectIdFilters.length > 0
+      ? new Set(subjectIdFilters)
+      : subjectIdFilter
+      ? new Set([subjectIdFilter])
+      : null;
 
   interface SubjectBatchTask {
     subjectId: string;
@@ -1155,7 +1172,7 @@ export async function saveRaporWorkspaceToSupabase(
   const subjectRecordEntries = Object.entries(classData.subjectRecords || {});
 
   for (const [subjectId, subjectRecord] of subjectRecordEntries) {
-    if (subjectIdFilter && subjectId !== subjectIdFilter) {
+    if (allowedSubjectIds && !allowedSubjectIds.has(subjectId)) {
       continue;
     }
 
@@ -1190,23 +1207,25 @@ export async function saveRaporWorkspaceToSupabase(
         teacher_note: scoreDetail.teacherNote ? scoreDetail.teacherNote.trim() || null : null,
       });
 
-      // Simpan capaian per TP untuk setiap butir TP aktif maupun historis
-      for (const tpId of subjectTpIds) {
-        const achieved = scoreDetail.tpAchieved?.[tpId];
-        const tpScore = scoreDetail.tpScores?.[tpId];
-        loInputsForSubject.push({
-          academic_period_id: academicPeriodId,
-          class_id: classId,
-          student_id: scoreDetail.studentId,
-          learning_objective_id: tpId,
-          is_achieved:
-            achieved !== undefined
-              ? Boolean(achieved)
-              : tpScore !== null && tpScore !== undefined
-              ? tpScore >= (classData.config.passingGrade || 75)
-              : false,
-          score: tpScore !== undefined ? tpScore : null,
-        });
+      // Simpan capaian per TP untuk setiap butir TP aktif maupun historis (lewati jika mode STS-only skipLoSave)
+      if (!skipLoSave) {
+        for (const tpId of subjectTpIds) {
+          const achieved = scoreDetail.tpAchieved?.[tpId];
+          const tpScore = scoreDetail.tpScores?.[tpId];
+          loInputsForSubject.push({
+            academic_period_id: academicPeriodId,
+            class_id: classId,
+            student_id: scoreDetail.studentId,
+            learning_objective_id: tpId,
+            is_achieved:
+              achieved !== undefined
+                ? Boolean(achieved)
+                : tpScore !== null && tpScore !== undefined
+                ? tpScore >= (classData.config.passingGrade || 75)
+                : false,
+            score: tpScore !== undefined ? tpScore : null,
+          });
+        }
       }
     }
 

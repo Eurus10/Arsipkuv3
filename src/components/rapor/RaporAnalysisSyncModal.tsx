@@ -31,6 +31,7 @@ import {
   extractSubjectsFromSubmission,
   applySubjectScoresToClassData,
   parseScoresFromAnalysisExcelFile,
+  filterAndDeduplicateParsedSubjects,
   AnalysisSyncResult,
 } from '../../services/analysisToRaporSyncService';
 
@@ -40,6 +41,8 @@ interface RaporAnalysisSyncModalProps {
   classData: RaporStsClassData;
   students: Student[];
   onSyncComplete: (updatedData: RaporStsClassData, result: AnalysisSyncResult) => void;
+  allowedSubjectNames?: string[];
+  isHomeroom?: boolean;
 }
 
 export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
@@ -48,6 +51,8 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
   classData,
   students,
   onSyncComplete,
+  allowedSubjectNames,
+  isHomeroom,
 }) => {
   const [activeMode, setActiveMode] = useState<'cloud' | 'excel'>('cloud');
   const [availableSubmissions, setAvailableSubmissions] = useState<AnalysisSubmissionItem[]>([]);
@@ -61,6 +66,9 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
+  const activeSemester: '1' | '2' = classData.config.semester === '2' ? '2' : '1';
+  const roleAllowedSubjects = isHomeroom === false ? allowedSubjectNames : undefined;
+
   // Load available cloud submissions for this class whenever modal opens
   useEffect(() => {
     if (isOpen && classData) {
@@ -68,13 +76,26 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
       setErrorMessage(null);
       setUploadedFile(null);
 
+      let hasInitializedSelection = false;
       const updateSubs = () => {
         const subs = getAvailableSubmissionsForClass(
           classData.config.classLevel,
-          classData.config.schoolYear
+          classData.config.schoolYear,
+          {
+            semester: activeSemester,
+            allowedSubjectNames: roleAllowedSubjects,
+          }
         );
         setAvailableSubmissions(subs);
-        setSelectedSubIds((prev) => (prev.length === 0 ? subs.map((s) => s.id) : prev));
+        if (!hasInitializedSelection) {
+          hasInitializedSelection = true;
+          setSelectedSubIds(subs.map((s) => s.id));
+        } else {
+          setSelectedSubIds((prev) => {
+            const validIds = prev.filter((id) => subs.some((s) => s.id === id));
+            return validIds.length > 0 ? validIds : subs.map((s) => s.id);
+          });
+        }
       };
 
       updateSubs();
@@ -86,7 +107,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
       });
       return () => unsub();
     }
-  }, [isOpen, classData]);
+  }, [isOpen, classData, activeSemester, isHomeroom, allowedSubjectNames]);
 
   if (!isOpen) return null;
 
@@ -127,12 +148,19 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
         }
       }
 
-      const allExtractedSubjects = selectedSubs.flatMap((sub) =>
+      const rawExtractedSubjects = selectedSubs.flatMap((sub) =>
         extractSubjectsFromSubmission(sub, classData.config.classLevel)
       );
 
+      const allExtractedSubjects = filterAndDeduplicateParsedSubjects(
+        rawExtractedSubjects,
+        roleAllowedSubjects
+      );
+
       if (allExtractedSubjects.length === 0) {
-        setErrorMessage('Data nilai pada setoran terpilih tidak ditemukan atau kosong.');
+        setErrorMessage(
+          'Data nilai pada setoran terpilih tidak ditemukan, kosong, atau tidak sesuai dengan mapel/semester yang diampu.'
+        );
         setIsProcessing(false);
         return;
       }
@@ -172,11 +200,14 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
     setErrorMessage(null);
 
     try {
-      const result = await parseScoresFromAnalysisExcelFile(uploadedFile, classData, students);
+      const result = await parseScoresFromAnalysisExcelFile(uploadedFile, classData, students, {
+        expectedSemester: activeSemester,
+        allowedSubjectNames: roleAllowedSubjects,
+      });
 
       if (result.syncedSubjects.length === 0) {
         setErrorMessage(
-          'Gagal membaca nilai dari file Excel. Pastikan file adalah hasil ekspor resmi dari Analisis Soal SDIT Al Fikri.'
+          'Gagal membaca nilai dari file Excel. Pastikan file adalah hasil ekspor resmi Analisis Soal untuk mapel dan semester yang sesuai.'
         );
         setIsProcessing(false);
         return;
@@ -220,7 +251,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Otomatisasi Nilai STS, Ketercapaian TP, & Deskripsi Narasi e-Rapor
+                Otomatisasi Nilai STS &amp; Nilai Akhir e-Rapor
               </p>
             </div>
           </div>
@@ -330,20 +361,24 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
               <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-300 flex items-start gap-2.5">
                 <Sparkles className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">
-                  <strong>Otomasi Telah Aktif:</strong> Siswa dengan nilai $\ge$ KKTP
-                  telah ditandai lulus di seluruh TP dan deskripsi capaian rapor
-                  telah digenerate otomatis.
+                  <strong>Mode Nilai STS Aktif:</strong> Nilai STS dan Nilai Akhir rapor
+                  telah diisi otomatis tanpa mengubah data Tujuan Pembelajaran (TP).
                 </span>
               </div>
             </div>
           ) : activeMode === 'cloud' ? (
             /* Cloud Submissions List */
             <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-                  Daftar Setoran Analisis Kelas {classData.config.classLevel}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                    Daftar Setoran Analisis Kelas {classData.config.classLevel}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+                    Hanya STS {activeSemester === '2' ? '2 (Genap)' : '1 (Ganjil)'} &bull; {classData.config.schoolYear}
+                  </span>
+                </div>
 
                 <div className="flex items-center gap-2">
                   <button
@@ -354,7 +389,11 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                       await fetchSubmissionsFromSupabase(true);
                       const subs = getAvailableSubmissionsForClass(
                         classData.config.classLevel,
-                        classData.config.schoolYear
+                        classData.config.schoolYear,
+                        {
+                          semester: activeSemester,
+                          allowedSubjectNames: roleAllowedSubjects,
+                        }
                       );
                       setAvailableSubmissions(subs);
                       setIsRefreshing(false);
@@ -384,11 +423,13 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 <div className="p-8 text-center rounded-2xl bg-slate-950/40 border border-white/5 space-y-2">
                   <FileSpreadsheet className="w-8 h-8 text-slate-600 mx-auto" />
                   <p className="text-xs text-slate-400">
-                    Belum ada guru yang menyetor analisis nilai untuk Kelas{' '}
+                    Belum ada setoran analisis STS{' '}
+                    <strong>{activeSemester === '2' ? '2 (Genap)' : '1 (Ganjil)'}</strong>{' '}
+                    ({classData.config.schoolYear}) untuk Kelas{' '}
                     <strong>{classData.config.classLevel}</strong>.
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Guru bidang atau wali kelas dapat mengirim analisis lewat tombol "Kirim ke Pak Zaki".
+                    Hanya setoran jenis STS pada semester aktif yang ditampilkan (SAS/SAT tidak masuk ke e-Rapor STS).
                   </p>
                 </div>
               ) : (

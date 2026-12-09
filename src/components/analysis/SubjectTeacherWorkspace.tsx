@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -73,6 +73,11 @@ import {
   getTeacherAssignedEraporScope,
   syncEraporSubjectCatalog,
 } from '../../services/analysis/analysisAcademicBridge';
+import {
+  fetchSmartAnalysisDefaults,
+  resolveSmartAnalysisDefaults,
+  SmartAnalysisDefaults,
+} from '../../services/analysis/analysisPeriodDefaults';
 
 interface SubjectTeacherWorkspaceProps {
   masterClasses: MasterClass[];
@@ -118,11 +123,20 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   );
   const [isCustomSubject, setIsCustomSubject] = useState<boolean>(false);
   const [customSubjectText, setCustomSubjectText] = useState<string>('');
+  const [smartDefaults, setSmartDefaults] = useState<SmartAnalysisDefaults>(() =>
+    resolveSmartAnalysisDefaults(null)
+  );
+  const userEditedInitialExamRef = useRef<boolean>(false);
+  const userEditedInitialYearRef = useRef<boolean>(false);
   const [teacherName, setTeacherName] = useState<string>(
     () => getActiveTeacherSession()?.name || ''
   );
-  const [examType, setExamType] = useState<ExamType>('STS1');
-  const [schoolYear, setSchoolYear] = useState<string>('2026/2027');
+  const [examType, setExamType] = useState<ExamType>(
+    () => resolveSmartAnalysisDefaults(null).examType
+  );
+  const [schoolYear, setSchoolYear] = useState<string>(
+    () => resolveSmartAnalysisDefaults(null).schoolYear
+  );
   const [kktp, setKktp] = useState<number>(70);
   const [analysisDate, setAnalysisDate] = useState<string>(
     new Date().toLocaleDateString('id-ID', {
@@ -164,9 +178,13 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   const [newSubjCCount, setNewSubjCCount] = useState<number>(5);
   const [newSubjCWeight, setNewSubjCWeight] = useState<number>(4);
   const [newSubjKktp, setNewSubjKktp] = useState<number>(70);
-  const [newSubjExamType, setNewSubjExamType] = useState<ExamType>('STS1');
+  const [newSubjExamType, setNewSubjExamType] = useState<ExamType>(
+    () => resolveSmartAnalysisDefaults(null).examType
+  );
   const [newSubjCustomExam, setNewSubjCustomExam] = useState<string>('');
-  const [newSubjSchoolYear, setNewSubjSchoolYear] = useState<string>('2026/2027');
+  const [newSubjSchoolYear, setNewSubjSchoolYear] = useState<string>(
+    () => resolveSmartAnalysisDefaults(null).schoolYear
+  );
   const [customExamText, setCustomExamText] = useState<string>('');
   const [showAdvancedSetup, setShowAdvancedSetup] = useState<boolean>(false);
   const [showAllClassesInList, setShowAllClassesInList] = useState<boolean>(false);
@@ -320,13 +338,25 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       }
     }
 
-    // Sinkronkan daftar mapel resmi e-Rapor & penugasan guru login dari Supabase
+    // Sinkronkan daftar mapel resmi e-Rapor, penugasan guru login, serta periode aktif dari Supabase
     let cancelled = false;
     Promise.all([
       syncEraporSubjectCatalog().catch(() => null),
       getTeacherAssignedEraporScope().catch(() => null),
-    ]).then(([freshCatalog, scope]) => {
+      fetchSmartAnalysisDefaults().catch(() => null),
+    ]).then(([freshCatalog, scope, freshDefaults]) => {
       if (cancelled) return;
+      if (freshDefaults) {
+        setSmartDefaults(freshDefaults);
+        if (sessionsList.length === 0) {
+          if (!userEditedInitialExamRef.current) {
+            setExamType(freshDefaults.examType);
+          }
+          if (!userEditedInitialYearRef.current) {
+            setSchoolYear(freshDefaults.schoolYear);
+          }
+        }
+      }
       if (freshCatalog && freshCatalog.subjects.length > 0) {
         setEraporCatalog(freshCatalog);
       }
@@ -562,9 +592,9 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     setNewSubjCCount(cCount || 5);
     setNewSubjCWeight(cWeight || 2);
     setNewSubjKktp(kktp || 70);
-    setNewSubjExamType(examType || 'STS1');
+    setNewSubjExamType(smartDefaults.examType || examType || 'STS1');
     setNewSubjCustomExam('');
-    setNewSubjSchoolYear(schoolYear || '2026/2027');
+    setNewSubjSchoolYear(smartDefaults.schoolYear || schoolYear || '2026/2027');
     setIsAddSubjectModalOpen(true);
   };
 
@@ -1223,9 +1253,14 @@ const handleExportAllClasses = () => {
 
             {/* 2. Jenis Ujian (Compact Chips) */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700">
-                Jenis Ujian
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Jenis Ujian
+                </label>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                  Periode {smartDefaults.periodLabel} · Default {smartDefaults.examType}
+                </span>
+              </div>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {SETUP_EXAM_OPTIONS.map((exam) => {
                   const isSelected =
@@ -1235,7 +1270,10 @@ const handleExportAllClasses = () => {
                     <button
                       key={exam.id}
                       type="button"
-                      onClick={() => setExamType(exam.id as ExamType)}
+                      onClick={() => {
+                        userEditedInitialExamRef.current = true;
+                        setExamType(exam.id as ExamType);
+                      }}
                       className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
@@ -1248,7 +1286,10 @@ const handleExportAllClasses = () => {
                 })}
                 <button
                   type="button"
-                  onClick={() => setExamType('__CUSTOM__' as ExamType)}
+                  onClick={() => {
+                    userEditedInitialExamRef.current = true;
+                    setExamType('__CUSTOM__' as ExamType);
+                  }}
                   className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                     examType === '__CUSTOM__'
                       ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
@@ -1391,7 +1432,10 @@ const handleExportAllClasses = () => {
                       <input
                         type="text"
                         value={schoolYear}
-                        onChange={(e) => setSchoolYear(e.target.value)}
+                        onChange={(e) => {
+                          userEditedInitialYearRef.current = true;
+                          setSchoolYear(e.target.value);
+                        }}
                         placeholder="2026/2027"
                         className="w-full min-h-[38px] bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-xl px-3 text-base sm:text-xs font-bold text-slate-900 outline-none tabular-nums"
                       />
@@ -2920,11 +2964,20 @@ const handleExportAllClasses = () => {
               </div>
 
               {/* Jenis Ujian & Tahun Pelajaran */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
-                    Jenis Ujian
-                  </label>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    Periode aktif sekolah &amp; jenis ujian otomatis
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                    {smartDefaults.periodLabel} · Rekomendasi {smartDefaults.examType}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                      Jenis Ujian
+                    </label>
                   <select
                     value={
                       ['STS1', 'SAS 1', 'STS2', 'SAT', 'US'].includes(newSubjExamType)
@@ -2971,6 +3024,7 @@ const handleExportAllClasses = () => {
                   />
                 </div>
               </div>
+            </div>
 
               {/* Guru & KKTP */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

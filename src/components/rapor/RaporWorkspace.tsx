@@ -84,8 +84,12 @@ import {
   getAvailableSubmissionsForClass,
   extractSubjectsFromSubmission,
   applySubjectScoresToClassData,
-  matchRaporSubject,
+  filterAndDeduplicateParsedSubjects,
 } from '../../services/analysisToRaporSyncService';
+import {
+  fetchSubmissionsFromSupabase,
+  fetchSubmissionPayloadById,
+} from '../../services/analysisSubmissionService';
 import { getActiveTeacherSession, logoutTeacher } from '../../services/teacherStorage';
 import { clearEraporSession } from '../../services/teacherEraporAuthService';
 import {
@@ -382,6 +386,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
     contexts: TeacherAcademicContext[];
     classData: RaporStsClassData;
     students: Student[];
+    isHomeroom: boolean;
   } | null>(null);
   const [isBatchSyncing, setIsBatchSyncing] = useState<boolean>(false);
   const [batchSyncStatusText, setBatchSyncStatusText] = useState<string>('');
@@ -596,11 +601,19 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
         }
       }
 
+      const matchingCard = classCards.find((c) => c.academicClass.id === academicClass.id);
+      const isHomeroomForTarget = Boolean(
+        isAdmin ||
+          matchingCard?.isHomeroom ||
+          (academicAccess && isHomeroomTeacherForClass(academicAccess, academicClass.id))
+      );
+
       setSyncTargetClass({
         academicClass,
         contexts,
         classData: targetClassData,
         students: studentsForClass,
+        isHomeroom: isHomeroomForTarget,
       });
       setIsAnalysisSyncModalOpen(true);
     } catch (err) {
@@ -615,6 +628,9 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
     updatedData: RaporStsClassData,
     result: AnalysisSyncResult
   ) => {
+    const targetedSubjectIds =
+      result.syncedSubjectIds.length > 0 ? result.syncedSubjectIds : undefined;
+
     if (syncTargetClass) {
       try {
         await saveRaporWorkspaceToSupabase({
@@ -622,6 +638,8 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
           classId: syncTargetClass.academicClass.id,
           teacherId: activeTeacherId,
           classData: updatedData,
+          subjectIdFilters: targetedSubjectIds,
+          skipLoSave: true,
         });
       } catch (err) {
         console.error('Error saving synced data to Supabase:', err);
@@ -633,8 +651,38 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
       }
     } else {
       setClassData(updatedData);
-      setHasUnsavedChanges(true);
-      await handleSaveToCloud(updatedData);
+      if (selectedContext && academicAccess?.academicPeriod?.id) {
+        setIsSavingCloud(true);
+        setCloudStatus('saving');
+        try {
+          const res = await saveRaporWorkspaceToSupabase({
+            academicPeriodId: academicAccess.academicPeriod.id,
+            classId: selectedContext.classId,
+            teacherId: activeTeacherId,
+            classData: updatedData,
+            subjectIdFilters: targetedSubjectIds,
+            skipLoSave: true,
+          });
+          if (res.success) {
+            setCloudStatus('saved');
+            setHasUnsavedChanges(false);
+            setLastSavedTime(
+              new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            );
+          } else {
+            setCloudStatus('error');
+            setHasUnsavedChanges(true);
+          }
+        } catch (err) {
+          console.error('Error saving synced workspace data to Supabase:', err);
+          setCloudStatus('error');
+          setHasUnsavedChanges(true);
+        } finally {
+          setIsSavingCloud(false);
+        }
+      } else {
+        setHasUnsavedChanges(true);
+      }
     }
 
     // Refresh canonical progress for entire academic period
@@ -661,6 +709,9 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
     let totalStudentsUpdated = 0;
 
     try {
+      setBatchSyncStatusText('Mengambil daftar setoran analisis terbaru dari Cloud...');
+      await fetchSubmissionsFromSupabase(true);
+
       let globalConfig: any = null;
       try {
         globalConfig = await fetchGlobalRaporConfig();
@@ -709,42 +760,46 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
           }
         }
 
-        // Cari setoran analisis untuk kelas ini
+        const effectiveIsHomeroom = Boolean(isAdmin || isHomeroom);
+        const roleAllowedSubjectNames = effectiveIsHomeroom
+          ? undefined
+          : contexts.map((ctx) => ctx.subjectName);
+
+        // Cari setoran analisis STS sesuai semester aktif & peran guru untuk kelas ini
         const subs = getAvailableSubmissionsForClass(
           academicClass.name,
-          targetClassData.config.schoolYear
+          targetClassData.config.schoolYear,
+          {
+            semester: selectedSemester,
+            allowedSubjectNames: roleAllowedSubjectNames,
+          }
         );
 
         if (!subs || subs.length === 0) continue;
 
-        // Ekstrak data nilai
-        const allExtracted = subs.flatMap((s) =>
+        // Ambil payload detail nilai secara on-demand bila belum ada di memori
+        for (const sub of subs) {
+          if (!sub.payload || Object.keys(sub.payload).length === 0) {
+            const loadedPayload = await fetchSubmissionPayloadById(sub.id);
+            if (loadedPayload) {
+              sub.payload = loadedPayload;
+            }
+          }
+        }
+
+        // Ekstrak data nilai & deduplikasi (utamakan setoran terbaru per mapel)
+        const rawExtracted = subs.flatMap((s) =>
           extractSubjectsFromSubmission(s, academicClass.name)
         );
 
-        if (allExtracted.length === 0) continue;
-
-        // Filter mapel yang relevan
-        const targetExtracted = isHomeroom
-          ? allExtracted
-          : allExtracted.filter((ps) =>
-              contexts.some((ctx) =>
-                matchRaporSubject(ps.subjectName, [
-                  {
-                    id: ctx.subjectId,
-                    name: ctx.subjectName,
-                    code: ctx.subjectCode || '',
-                    category: 'umum',
-                    order: 1,
-                    tpList: [],
-                  },
-                ])
-              )
-            );
+        const targetExtracted = filterAndDeduplicateParsedSubjects(
+          rawExtracted,
+          roleAllowedSubjectNames
+        );
 
         if (targetExtracted.length === 0) continue;
 
-        // Terapkan nilai
+        // Terapkan nilai STS murni (Opsi 1)
         const syncResult = applySubjectScoresToClassData(
           targetClassData,
           targetExtracted,
@@ -757,6 +812,11 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
             classId: academicClass.id,
             teacherId: activeTeacherId,
             classData: syncResult.updatedClassData,
+            subjectIdFilters:
+              syncResult.syncedSubjectIds.length > 0
+                ? syncResult.syncedSubjectIds
+                : undefined,
+            skipLoSave: true,
           });
 
           totalClassesUpdated++;
@@ -777,7 +837,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
         );
       } else {
         alert(
-          'Tidak ditemukan setoran nilai baru dari Analisis Soal yang cocok untuk kelas dan mata pelajaran yang Anda ampu.'
+          `Tidak ditemukan setoran nilai STS ${selectedSemester === '2' ? '2 (Genap)' : '1 (Ganjil)'} dari Analisis Soal yang cocok untuk kelas dan mata pelajaran yang Anda ampu.`
         );
       }
     } catch (err) {
@@ -2375,6 +2435,10 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
             }}
             classData={syncTargetClass?.classData || classData!}
             students={syncTargetClass?.students || classStudents}
+            isHomeroom={syncTargetClass ? syncTargetClass.isHomeroom : Boolean(isAdmin || selectedIsHomeroom)}
+            allowedSubjectNames={(syncTargetClass ? syncTargetClass.contexts : selectedClassContexts).map(
+              (c) => c.subjectName
+            )}
             onSyncComplete={handleAnalysisSyncComplete}
           />
         )}
@@ -2388,15 +2452,15 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
               </div>
               <div className="flex-1 text-xs space-y-1">
                 <div className="flex items-center gap-2">
-                  <h5 className="font-black text-sm text-white">Sinkronisasi Nilai Berhasil!</h5>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/40">
+                  <h5 className="font-black text-sm text-slate-900">Sinkronisasi Nilai Berhasil!</h5>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
                     Otomatis Tersimpan
                   </span>
                 </div>
-                <p className="text-slate-300 text-xs leading-relaxed">{syncSuccessToast}</p>
-                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-emerald-400 font-semibold">
+                <p className="text-slate-600 text-xs leading-relaxed">{syncSuccessToast}</p>
+                <div className="pt-1 flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Nilai STS, Ketercapaian TP, dan Deskripsi Otomatis telah terisi.</span>
+                  <span>Nilai STS dan Nilai Akhir rapor telah otomatis terisi.</span>
                 </div>
               </div>
               <button

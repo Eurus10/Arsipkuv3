@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   FolderOpen,
@@ -18,6 +18,11 @@ import {
   getAllClassSessions,
   deleteClassSession,
 } from '../../services/analysis/analysisSessionService';
+import {
+  fetchSmartAnalysisDefaults,
+  resolveSmartAnalysisDefaults,
+  SmartAnalysisDefaults,
+} from '../../services/analysis/analysisPeriodDefaults';
 
 interface SessionSetupCardProps {
   masterClasses: MasterClass[];
@@ -52,12 +57,17 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
   onStartSession,
   onSelectExistingSession,
 }) => {
+  const [smartDefaults, setSmartDefaults] = useState<SmartAnalysisDefaults>(() =>
+    resolveSmartAnalysisDefaults(null)
+  );
   const [schoolsList, setSchoolsList] = useState<string[]>(() => getStoredSchools());
   const [selectedSchool, setSelectedSchool] = useState<string>(DEFAULT_SCHOOL_NAME);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
-  const [examType, setExamType] = useState<string>('STS1');
+  const [examType, setExamType] = useState<string>(() => resolveSmartAnalysisDefaults(null).examType);
   const [customExam, setCustomExam] = useState<string>('');
-  const [schoolYear, setSchoolYear] = useState<string>('2026/2027');
+  const [schoolYear, setSchoolYear] = useState<string>(() => resolveSmartAnalysisDefaults(null).schoolYear);
+  const userEditedExamRef = useRef<boolean>(false);
+  const userEditedYearRef = useRef<boolean>(false);
   const [teacherName, setTeacherName] = useState<string>('');
   const [analysisDate, setAnalysisDate] = useState<string>(() => {
     return new Date().toLocaleDateString('id-ID', {
@@ -101,6 +111,24 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
       setTeacherName(homeroom);
     }
   }, [masterClasses, selectedClassId]);
+
+  // Sinkronkan default jenis ujian & tahun pelajaran dengan periode akademik aktif + kalender (read-only)
+  useEffect(() => {
+    let cancelled = false;
+    void fetchSmartAnalysisDefaults().then((defaults) => {
+      if (cancelled) return;
+      setSmartDefaults(defaults);
+      if (!userEditedExamRef.current) {
+        setExamType(defaults.examType);
+      }
+      if (!userEditedYearRef.current) {
+        setSchoolYear(defaults.schoolYear);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // When class changes, update default teacher from e-Rapor
   const handleClassChange = (newClassId: string) => {
@@ -319,9 +347,14 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
 
           {/* 2. Pilih Jenis Ujian (Compact Chips) */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700">
-              Jenis Ujian
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-slate-700">
+                Jenis Ujian
+              </label>
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                Periode {smartDefaults.periodLabel} · Default {smartDefaults.examType}
+              </span>
+            </div>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {EXAM_OPTIONS.map((exam) => {
                 const isSelected =
@@ -331,7 +364,10 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
                   <button
                     key={exam.id}
                     type="button"
-                    onClick={() => setExamType(exam.id)}
+                    onClick={() => {
+                      userEditedExamRef.current = true;
+                      setExamType(exam.id);
+                    }}
                     className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
@@ -344,7 +380,10 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
               })}
               <button
                 type="button"
-                onClick={() => setExamType('CUSTOM')}
+                onClick={() => {
+                  userEditedExamRef.current = true;
+                  setExamType('CUSTOM');
+                }}
                 className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                   examType === 'CUSTOM'
                     ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
@@ -426,7 +465,10 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
                   <input
                     type="text"
                     value={schoolYear}
-                    onChange={(e) => setSchoolYear(e.target.value)}
+                    onChange={(e) => {
+                      userEditedYearRef.current = true;
+                      setSchoolYear(e.target.value);
+                    }}
                     placeholder="2026/2027"
                     className="w-full min-h-[38px] bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-xl px-3 text-base sm:text-xs font-bold text-slate-900 outline-none tabular-nums"
                     required
