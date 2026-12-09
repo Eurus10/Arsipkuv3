@@ -23,6 +23,7 @@ interface TeacherSurveyModalProps {
   teacher: TeacherUser | null;
   onClose: () => void;
   onSubmitted: (survey: TeacherSurveyItem) => void;
+  onSwitchAccount?: () => void;
 }
 
 const RATING_LABELS: Record<number, string> = {
@@ -38,6 +39,7 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
   teacher,
   onClose,
   onSubmitted,
+  onSwitchAccount,
 }) => {
   const [ratings, setRatings] = useState<{
     q1Rating: number;
@@ -91,13 +93,17 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
   const totalQuestions = surveyConfig.questions.length;
   const answeredCount = answeredRatingsCount + (hasTextQuestion && q5Answer.trim().length > 0 ? 1 : 0);
 
+  const isMandatory = surveyConfig.isMandatory !== false;
+
   const isComplete =
     answeredRatingsCount === ratingQuestions.length && isTextAnswered;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isComplete) {
-      setError('Yuk isi semua 5 pertanyaan survei dulu (pilih bintang 1–5 dan tulis usulan untuk PaJek).');
+      setError(
+        'Dikit lagi nih! Lengkapi dulu 4 bintang & 1 usulan fitur buat PaJek, abis itu langsung bebas keliling semua menu.'
+      );
       return;
     }
 
@@ -156,7 +162,7 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
             </div>
           </div>
 
-          {!isSuccess && (
+          {!isSuccess && !isMandatory && (
             <button
               type="button"
               onClick={onClose}
@@ -177,16 +183,22 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <h3 className="font-heading text-lg font-bold text-slate-900">
-              Terima Kasih Banyak, {teacher.name}!
+              Sip, Mantap! Terima Kasih, {teacher.name}!
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 mt-1.5 max-w-sm leading-relaxed">
-              Jawaban santai &amp; usulan Anda untuk perlindungan PaJek sudah masuk ke Admin dan tercatat di semua perangkat Anda.
+              Pintu semua menu sudah terbuka lebar. Terima kasih sudah ikut jaga semangat PaJek, selamat melanjutkan aktivitas!
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
+            {isMandatory && (
+              <div className="px-3.5 py-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-950 text-xs leading-relaxed">
+                <strong>Eits, mau ke mana nih?</strong> Sebelum lanjut buka menu lain, bantuin PaJek isi 5 pertanyaan santai dulu ya! Cuma 20 detik kok, setelah dikirim semua pintu menu langsung kebuka lebar &amp; nggak bakal ditanyain lagi.
+              </div>
+            )}
+
             {/* Active Teacher Identity + Progress */}
-            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-8 h-8 rounded-lg bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
                   <UserCheck className="w-4 h-4" aria-hidden="true" />
@@ -200,9 +212,21 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-emerald-800 shrink-0 tabular-nums">
-                {answeredCount}/{totalQuestions} terjawab
-              </span>
+              <div className="flex items-center gap-3 shrink-0 ml-auto">
+                {onSwitchAccount && (
+                  <button
+                    type="button"
+                    onClick={onSwitchAccount}
+                    disabled={isSubmitting}
+                    className="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 underline underline-offset-2 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  >
+                    Bukan Anda? Ganti Akun
+                  </button>
+                )}
+                <span className="text-[11px] font-semibold text-emerald-800 shrink-0 tabular-nums">
+                  {answeredCount}/{totalQuestions} terjawab
+                </span>
+              </div>
             </div>
 
             {/* 5 Casual Questions */}
@@ -350,22 +374,28 @@ export const TeacherSurveyModal: React.FC<TeacherSurveyModalProps> = ({
             )}
 
             {/* Footer Actions */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-600 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                Isi Nanti
-              </button>
+            <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              {isMandatory ? (
+                <p className="text-[11px] text-slate-500 italic flex-1 min-w-[180px] leading-snug">
+                  Maaf ya, tombol &ldquo;Isi Nanti&rdquo;-nya lagi dipinjem PaJek dulu. Isi bentar yuk biar makin berkah!
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isSubmitting}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-600 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Isi Nanti
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={isSubmitting || !isComplete}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ml-auto whitespace-nowrap shrink-0"
               >
                 <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isSubmitting ? 'Mengirim...' : 'Kirim Survei'}</span>
+                <span>{isSubmitting ? 'Mengirim...' : 'Kirim & Buka Akses'}</span>
               </button>
             </div>
           </form>

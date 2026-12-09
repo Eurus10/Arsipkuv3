@@ -140,7 +140,11 @@ const TeacherSurveyModal = lazy(() =>
 import { handleModalPopState } from './utils/modalNavigation';
 import { getTabFromCurrentPath, syncUrlWithTab, TAB_TO_PATH } from './utils/urlRouter';
 import { clearEraporSession, getActiveEraporSession } from './services/teacherEraporAuthService';
-import { subscribeToTeacherSurveyStatus, TeacherSurveyItem } from './services/teacherSurveyService';
+import {
+  subscribeToTeacherSurveyStatus,
+  subscribeToSurveyConfig,
+  TeacherSurveyItem,
+} from './services/teacherSurveyService';
 import {
   getUserActivatedToken,
   syncCurrentAccountToActivatedToken,
@@ -216,6 +220,7 @@ export default function App() {
     submittedSurvey: null,
   });
   const [surveyDismissedTeacherId, setSurveyDismissedTeacherId] = useState<string | null>(null);
+  const [isSurveyMandatory, setIsSurveyMandatory] = useState<boolean>(true);
 
   const shouldShowTeacherSurvey = Boolean(
     activeTeacher?.id &&
@@ -230,7 +235,7 @@ export default function App() {
       surveyState.teacherId === activeTeacher.id &&
       surveyState.checked &&
       !surveyState.submittedSurvey &&
-      surveyDismissedTeacherId !== activeTeacher.id
+      (isSurveyMandatory || surveyDismissedTeacherId !== activeTeacher.id)
   );
 
   // Android & Mobile Browser History Stack Handler & URL Synchronization
@@ -276,9 +281,11 @@ export default function App() {
         return;
       }
 
-      // 1. Jika ada modal yang sedang aktif terbuka, tutup modal tersebut
+      // 1. Jika ada modal yang sedang aktif terbuka, tutup modal tersebut (kecuali survei wajib)
       if (shouldShowTeacherSurvey && activeTeacher?.id) {
-        setSurveyDismissedTeacherId(activeTeacher.id);
+        if (!isSurveyMandatory) {
+          setSurveyDismissedTeacherId(activeTeacher.id);
+        }
         syncUrlWithTab(currentTab, true);
         return;
       }
@@ -349,7 +356,7 @@ export default function App() {
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isTeacherModalOpen, isMandatoryTokenIdentityRequired, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, shouldShowTeacherSurvey, activeTeacher?.id, currentTab]);
+  }, [isTeacherModalOpen, isMandatoryTokenIdentityRequired, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, shouldShowTeacherSurvey, isSurveyMandatory, activeTeacher?.id, currentTab]);
 
   // Real-time Firestore sync & auth check (Optimized to avoid full collection reads & polling)
   useEffect(() => {
@@ -464,6 +471,14 @@ export default function App() {
     };
   }, [activeTeacher?.id, activeTeacher?.name, activeTeacher?.normalizedName, isAdmin, previewTeacher]);
 
+  // Listen to global survey configuration (mandatory toggle, title, questions)
+  useEffect(() => {
+    const unsubscribe = subscribeToSurveyConfig((cfg) => {
+      setIsSurveyMandatory(cfg.isMandatory !== false);
+    });
+    return () => unsubscribe();
+  }, []);
+
   // TOKEN GUEST IDENTITY ENFORCEMENT:
   // Hanya memunculkan popup wajib login (nama/panggilan whitelist) untuk perangkat
   // yang terdeteksi memegang Token Lisensi aktif namun belum login akun (Tamu).
@@ -566,6 +581,10 @@ export default function App() {
   // - 'admin', 'student_db', and 'academic_settings' require Admin Login.
   // - 'administrasi', 'soal', 'sertifikat', 'rapor' require Teacher Session (or Admin).
   const handleSelectTab = async (tab: NavTab) => {
+    if (isSurveyMandatory && !isAdmin && !previewTeacher && activeTeacher?.id && !surveyState.submittedSurvey) {
+      setSurveyDismissedTeacherId(null);
+    }
+
     if (tab === 'admin' || tab === 'student_db' || tab === 'academic_settings') {
       if (!isAdmin) {
         setPendingDocToEdit(null);
@@ -1425,7 +1444,16 @@ export default function App() {
           <TeacherSurveyModal
             isOpen={true}
             teacher={activeTeacher}
-            onClose={() => setSurveyDismissedTeacherId(activeTeacher.id)}
+            onClose={() => {
+              if (!isSurveyMandatory) {
+                setSurveyDismissedTeacherId(activeTeacher.id);
+              }
+            }}
+            onSwitchAccount={() => {
+              handleTeacherLogout();
+              setTeacherTargetName('Ganti Akun Guru');
+              setIsTeacherModalOpen(true);
+            }}
             onSubmitted={(savedSurvey) => {
               setSurveyState({
                 teacherId: activeTeacher.id,
@@ -1433,7 +1461,7 @@ export default function App() {
                 submittedSurvey: savedSurvey,
               });
               setAuthNotification({
-                message: 'Terima kasih! Survei kepuasan Anda telah berhasil dikirim ke Admin.',
+                message: 'Sip, mantap! Terima kasih sudah mengisi survei SULINGJEK, semua menu sudah terbuka.',
                 type: 'success',
               });
               setTimeout(() => setAuthNotification(null), 4000);

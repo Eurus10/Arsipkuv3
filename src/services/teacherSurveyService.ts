@@ -87,6 +87,7 @@ export const TEACHER_SURVEY_QUESTIONS: SurveyQuestionDef[] = DEFAULT_TEACHER_SUR
 export interface SurveyConfig {
   title: string;
   subtitle: string;
+  isMandatory?: boolean;
   questions: SurveyQuestionDef[];
 }
 
@@ -94,6 +95,7 @@ export const DEFAULT_SURVEY_CONFIG: SurveyConfig = {
   title: 'SULINGJEK',
   subtitle:
     'Survei Perlindungan PaJek — Jawab santai 5 pertanyaan singkat biar aplikasi makin nyaman dipakai!',
+  isMandatory: true,
   questions: DEFAULT_TEACHER_SURVEY_QUESTIONS,
 };
 
@@ -572,6 +574,7 @@ function sanitizeSurveyConfig(input?: Partial<SurveyConfig> | Partial<SurveyQues
     return {
       title: DEFAULT_SURVEY_CONFIG.title,
       subtitle: DEFAULT_SURVEY_CONFIG.subtitle,
+      isMandatory: true,
       questions: sanitizeQuestionsList(input),
     };
   }
@@ -582,8 +585,10 @@ function sanitizeSurveyConfig(input?: Partial<SurveyConfig> | Partial<SurveyQues
     !rawSubtitle || rawSubtitle === LEGACY_3Q_SUBTITLE
       ? DEFAULT_SURVEY_CONFIG.subtitle
       : rawSubtitle;
+  const isMandatory =
+    typeof input?.isMandatory === 'boolean' ? input.isMandatory : true;
   const questions = sanitizeQuestionsList(input?.questions);
-  return { title, subtitle, questions };
+  return { title, subtitle, isMandatory, questions };
 }
 
 export function getCachedSurveyConfig(): SurveyConfig {
@@ -664,6 +669,7 @@ export async function saveSurveyConfig(config: SurveyConfig): Promise<SurveyConf
   const payload = {
     title: normalized.title,
     subtitle: normalized.subtitle,
+    isMandatory: normalized.isMandatory !== false,
     questions: normalized.questions,
     updatedAt: new Date().toISOString(),
   };
