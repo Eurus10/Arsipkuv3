@@ -24,7 +24,7 @@ export const DriveFolderTransitionModal: React.FC<DriveFolderTransitionModalProp
   isOpen,
   targetUrl,
   onClose,
-  folderTitle = 'Folder Kosong Pengumpulan Soal',
+  folderTitle = 'Setor Naskah Soal',
   durationSeconds = 4,
 }) => {
   const [countdown, setCountdown] = useState(durationSeconds);

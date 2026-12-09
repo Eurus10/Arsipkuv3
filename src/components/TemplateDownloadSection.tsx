@@ -138,26 +138,26 @@ const TEMPLATE_MENU_CONFIG: Record<
   TemplateMenuConfig
 > = {
   analisis_soal: {
-    title: 'Template Generator Lembar Analisis',
+    title: 'Generator Analisis Soal',
     description:
-      'Template analisis butir soal ujian mudah dan Mobile.',
-    fileFormat: 'Excel & Word',
-    buttonLabel: 'Buka Template',
+      'Olah nilai butir soal, cek KKTP, & ekspor laporan Excel.',
+    fileFormat: 'Excel (.xlsx)',
+    buttonLabel: 'Buat Analisis',
   },
 
   rapor: {
-    title: 'Template Rapor',
+    title: 'Template Rapor STS',
     description:
-      'Template pengolahan nilai rapor, capaian pembelajaran, dan rekap leger.',
+      'Pengolahan nilai akademik STS, catatan wali kelas, dan leger rapor.',
     fileFormat: 'Excel (.xlsx)',
-    buttonLabel: 'Buka Template Rapor',
+    buttonLabel: 'Buka E-Rapor STS',
   },
 
   folder_soal: {
-    title: 'Folder Kosong Pengumpulan Soal',
+    title: 'Setor Naskah Soal',
     description:
-      'Folder Google Drive kosong untuk tempat pengumpulan naskah soal dari guru.',
-    fileFormat: 'Folder Drive',
+      'Unggah berkas naskah soal siap cetak ke folder Drive panitia.',
+    fileFormat: 'Google Drive',
     buttonLabel: 'Buka Folder Drive',
   },
 
@@ -439,7 +439,10 @@ export const TemplateDownloadSection: React.FC<
       setDriveTransitionModal({
         isOpen: true,
         targetUrl: url,
-        title: tpl.title || 'Folder Kosong Pengumpulan Soal',
+        title:
+          tpl.title && tpl.title !== 'Folder Kosong Pengumpulan Soal'
+            ? tpl.title
+            : 'Setor Naskah Soal',
       });
     } else {
       window.open(url, '_blank', 'noopener,noreferrer');
@@ -1205,13 +1208,13 @@ export const TemplateDownloadSection: React.FC<
           ====================================================== */}
 
       {/* ======================================================
-          MENU AKSES CEPAT UJIAN & TEMPLATE (5 FUTURISTIC 3D CARDS)
+          MENU AKSES CEPAT UJIAN & TEMPLATE (KONSEP A - RAMPING & AKURAT)
           ====================================================== */}
 
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4">
 
         {/* ====================================================
-            CARD 1 — EVALUASI PEMBELAJARAN (AI ASSISTANT)
+            CARD 1 — EVALUASI PEMBELAJARAN
             ==================================================== */}
         <div
           id="card-template-evaluasi_pembelajaran"
@@ -1223,57 +1226,52 @@ export const TemplateDownloadSection: React.FC<
               handleOpenEvaluationFeature();
             }
           }}
-          className="group relative flex flex-col justify-between p-2 sm:p-4 rounded-2xl sm:rounded-[24px] border border-slate-200/90 hover:border-indigo-300 bg-white hover:bg-slate-50/50 transition-all duration-300 hover:-translate-y-1 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[205px] sm:min-h-[320px] select-none text-left"
+          className="group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border border-slate-200/90 hover:border-indigo-300 bg-white hover:bg-slate-50/50 transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[185px] sm:min-h-[255px] select-none text-left"
         >
-          {/* Card Content Top */}
           <div className="relative z-10 flex flex-col flex-1">
-            {/* Badges Row + Top Right Circle Arrow */}
-            <div className="flex items-center justify-between w-full mb-1">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] sm:px-3 sm:text-[11px] font-bold tracking-wider uppercase border bg-indigo-50 text-indigo-700 border-indigo-200">
-                <Sparkles className="w-3 h-3 text-indigo-600" />
-                <span>AI</span>
+            {/* Compact Top Label Row (No Pill, No Duplicate Arrow) */}
+            <div className="flex items-center justify-between w-full gap-2 min-h-[24px]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-indigo-700 truncate">
+                <Sparkles className="w-3 h-3 text-indigo-600 shrink-0" aria-hidden="true" />
+                <span className="truncate">KISI &amp; NASKAH SOAL</span>
               </span>
-
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-50 group-hover:bg-indigo-50 border border-slate-200 group-hover:border-indigo-200 flex items-center justify-center text-slate-500 group-hover:text-indigo-600 transition-all flex-shrink-0">
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </div>
             </div>
 
-            {/* Centered Hero 3D Illustration */}
-            <div className="my-1 sm:my-2 flex-1 flex items-center justify-center relative min-h-[58px] sm:min-h-[120px]">
-              <div className="w-14 h-14 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl bg-indigo-50/60 border border-indigo-100 flex items-center justify-center p-1.5 sm:p-2.5">
+            {/* Compact Centered Illustration */}
+            <div className="my-2 sm:my-2.5 flex-1 flex items-center justify-center min-h-[54px] sm:min-h-[92px]">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-center p-1.5 sm:p-2">
                 <img
                   src="/assets/Asetlogo/icon-evaluasi-ai.webp"
                   alt="Evaluasi Pembelajaran"
-                  className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+                  className="w-full h-full object-contain transition-transform duration-200 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
               </div>
             </div>
 
-            {/* Title & Description (Left Aligned) */}
+            {/* Aligned Title & Description */}
             <div className="mt-auto pt-1">
-              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-800 font-heading tracking-tight leading-snug transition-colors group-hover:text-indigo-700">
+              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-900 font-heading tracking-tight leading-snug truncate transition-colors group-hover:text-indigo-700">
                 Evaluasi Pembelajaran
               </h3>
               <p className="text-[10.5px] sm:text-[11.5px] text-slate-500 mt-1 leading-relaxed line-clamp-2 font-normal">
-                Generator Kisi-Kisi, Naskah Soal Otomatis, dan Review Hasil Ujian.
+                Susun kisi-kisi, naskah soal otomatis.
               </p>
             </div>
           </div>
 
           {/* Action Button */}
-          <div className="pt-2 sm:pt-3 relative z-10 w-full">
-            <span className="w-full py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl text-[10px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="truncate">Modul Evaluasi</span>
-              <ArrowRight className="w-3.5 h-3.5 opacity-90 group-hover:opacity-100 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+          <div className="pt-2.5 sm:pt-3 relative z-10 w-full">
+            <span className="w-full py-2 px-2.5 sm:py-2 sm:px-3 rounded-xl text-[10.5px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-indigo-50 group-hover:bg-indigo-600 text-indigo-700 group-hover:text-white border border-indigo-200 group-hover:border-indigo-600 shadow-2xs whitespace-nowrap">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Buka Modul</span>
+              <ArrowRight className="w-3.5 h-3.5 opacity-90 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
             </span>
           </div>
         </div>
 
         {/* ====================================================
-            CARD 2 — TEMPLATE LEMBAR ANALISIS (ANALISIS SOAL)
+            CARD 2 — GENERATOR ANALISIS SOAL (100% EXCEL)
             ==================================================== */}
         <div
           id="card-template-analisis_soal"
@@ -1285,74 +1283,87 @@ export const TemplateDownloadSection: React.FC<
               handleOpenAnalisisGenerator();
             }
           }}
-          className="group relative flex flex-col justify-between p-2 sm:p-4 rounded-2xl sm:rounded-[24px] border border-slate-200/90 hover:border-cyan-300 bg-white hover:bg-slate-50/50 transition-all duration-300 hover:-translate-y-1 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[205px] sm:min-h-[320px] select-none text-left"
+          className="group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border border-slate-200/90 hover:border-cyan-300 bg-white hover:bg-slate-50/50 transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[185px] sm:min-h-[255px] select-none text-left"
         >
-          {/* Card Content Top */}
           <div className="relative z-10 flex flex-col flex-1">
-            {/* Badges Row + Top Right Circle Arrow / Admin Edit */}
-            <div className="flex items-center justify-between w-full mb-1">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] sm:px-3 sm:text-[11px] font-bold tracking-wider uppercase border bg-cyan-50 text-cyan-800 border-cyan-200">
-                <FileSpreadsheet className="w-3 h-3 text-cyan-600" />
-                <span>EXCEL & WORD</span>
+            {/* Compact Top Label Row + Admin Edit */}
+            <div className="flex items-center justify-between w-full gap-2 min-h-[24px]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-cyan-700 truncate">
+                <FileSpreadsheet className="w-3 h-3 text-cyan-600 shrink-0" aria-hidden="true" />
+                <span className="truncate">EXCEL &amp; KIRIM NILAI</span>
               </span>
 
-              <div className="flex items-center gap-1.5">
-                {isAdmin && onUpdateTemplate && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      const tplAnalisis = getTemplateItem('analisis_soal');
-                      setEditingTemplate(tplAnalisis);
-                    }}
-                    className="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer"
-                    title="Edit tautan"
-                  >
-                    <Edit2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                  </button>
-                )}
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-50 group-hover:bg-cyan-50 border border-slate-200 group-hover:border-cyan-200 flex items-center justify-center text-slate-500 group-hover:text-cyan-700 transition-all flex-shrink-0">
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </div>
+              {isAdmin && onUpdateTemplate && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const tplAnalisis = getTemplateItem('analisis_soal');
+                    setEditingTemplate(tplAnalisis);
+                  }}
+                  className="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer shrink-0"
+                  title="Edit tautan"
+                  aria-label="Edit tautan Generator Analisis Soal"
+                >
+                  <Edit2 className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Compact Custom Excel & Analytics Illustration (No Word Logo) */}
+            <div className="my-2 sm:my-2.5 flex-1 flex items-center justify-center min-h-[54px] sm:min-h-[92px]">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-cyan-50/70 border border-cyan-100 flex items-center justify-center p-1.5 sm:p-2">
+                <svg
+                  viewBox="0 0 80 80"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-full h-full transition-transform duration-200 ease-out group-hover:scale-105"
+                  aria-hidden="true"
+                >
+                  <rect x="12" y="10" width="52" height="60" rx="10" fill="#ffffff" stroke="#a5f3fc" strokeWidth="2.5" />
+                  <rect x="12" y="10" width="52" height="16" rx="10" fill="#059669" />
+                  <rect x="12" y="18" width="52" height="8" fill="#059669" />
+                  <rect x="20" y="33" width="16" height="7" rx="2.5" fill="#d1fae5" />
+                  <rect x="40" y="33" width="16" height="7" rx="2.5" fill="#ecfeff" />
+                  <rect x="20" y="44" width="16" height="7" rx="2.5" fill="#ecfeff" />
+                  <rect x="40" y="44" width="16" height="7" rx="2.5" fill="#d1fae5" />
+                  <rect x="20" y="55" width="16" height="7" rx="2.5" fill="#d1fae5" />
+                  <rect x="40" y="55" width="16" height="7" rx="2.5" fill="#ecfeff" />
+                  <text x="38" y="21.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
+                    XLSX
+                  </text>
+                  <circle cx="58" cy="56" r="14" fill="#0891b2" stroke="#ffffff" strokeWidth="2.5" />
+                  <rect x="51" y="56" width="3.5" height="6" rx="1.2" fill="#ffffff" />
+                  <rect x="56.2" y="52" width="3.5" height="10" rx="1.2" fill="#a5f3fc" />
+                  <rect x="61.5" y="48.5" width="3.5" height="13.5" rx="1.2" fill="#ffffff" />
+                </svg>
               </div>
             </div>
 
-            {/* Centered Hero 3D Illustration */}
-            <div className="my-1 sm:my-2 flex-1 flex items-center justify-center relative min-h-[58px] sm:min-h-[120px]">
-              <div className="w-14 h-14 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl bg-cyan-50/60 border border-cyan-100 flex items-center justify-center p-1.5 sm:p-2.5">
-                <img
-                  src="/assets/Asetlogo/icon-analysis-word-excel.webp"
-                  alt="Template Analisis Soal"
-                  className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-            </div>
-
-            {/* Title & Description (Left Aligned) */}
+            {/* Aligned Title & Description */}
             <div className="mt-auto pt-1">
-              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-800 font-heading tracking-tight leading-snug transition-colors group-hover:text-cyan-700">
-                Template Generator Lembar Analisis
+              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-900 font-heading tracking-tight leading-snug truncate transition-colors group-hover:text-cyan-700">
+                Generator Analisis Soal
               </h3>
               <p className="text-[10.5px] sm:text-[11.5px] text-slate-500 mt-1 leading-relaxed line-clamp-2 font-normal">
-                Template analisis butir soal ujian mudah dan Mobile.
+                Olah nilai butir soal, cek KKTP, &amp; ekspor laporan Excel.
               </p>
             </div>
           </div>
 
           {/* Action Button */}
-          <div className="pt-2 sm:pt-3 relative z-10 w-full">
-            <span className="w-full py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl text-[10px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-cyan-50 hover:bg-cyan-600 text-cyan-800 hover:text-white border border-cyan-200 hover:border-cyan-600 shadow-2xs">
-              <Download className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="truncate">Generator</span>
-              <ArrowRight className="w-3.5 h-3.5 opacity-90 group-hover:opacity-100 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+          <div className="pt-2.5 sm:pt-3 relative z-10 w-full">
+            <span className="w-full py-2 px-2.5 sm:py-2 sm:px-3 rounded-xl text-[10.5px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-cyan-50 group-hover:bg-cyan-600 text-cyan-800 group-hover:text-white border border-cyan-200 group-hover:border-cyan-600 shadow-2xs whitespace-nowrap">
+              <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Buat Analisis</span>
+              <ArrowRight className="w-3.5 h-3.5 opacity-90 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
             </span>
           </div>
         </div>
 
         {/* ====================================================
-            CARD 3 — E-RAPOR STS (KURIKULUM MERDEKA)
+            CARD 3 — E-RAPOR STS (RAPOR TENGAH SEMESTER)
             ==================================================== */}
         <div
           id="card-template-rapor"
@@ -1376,76 +1387,69 @@ export const TemplateDownloadSection: React.FC<
               }
             }
           }}
-          className="group relative flex flex-col justify-between p-2 sm:p-4 rounded-2xl sm:rounded-[24px] border border-amber-200/90 hover:border-amber-400 bg-amber-50/20 hover:bg-amber-50/50 transition-all duration-300 hover:-translate-y-1 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[205px] sm:min-h-[320px] select-none text-left"
+          className="group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border border-amber-200/90 hover:border-amber-400 bg-amber-50/25 hover:bg-amber-50/55 transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[185px] sm:min-h-[255px] select-none text-left"
         >
-          {/* Card Content Top */}
           <div className="relative z-10 flex flex-col flex-1">
-            {/* Badges Row + Top Right Circle Arrow / Admin Edit */}
-            <div className="flex items-center justify-between w-full mb-1">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] sm:px-3 sm:text-[11px] font-bold tracking-wider uppercase border bg-amber-100 text-amber-900 border-amber-300">
-                <Sparkles className="w-3 h-3 text-amber-600" />
-                <span>E-RAPOR RESMI</span>
+            {/* Compact Top Label Row + Admin Edit */}
+            <div className="flex items-center justify-between w-full gap-2 min-h-[24px]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-amber-800 truncate">
+                <BookOpen className="w-3 h-3 text-amber-600 shrink-0" aria-hidden="true" />
+                <span className="truncate">TENGAH SEMESTER</span>
               </span>
 
-              <div className="flex items-center gap-1.5">
-                {isAdmin && onUpdateTemplate && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      const tplRapor = getTemplateItem('rapor');
-                      setEditingTemplate(tplRapor);
-                    }}
-                    className="p-1 rounded-md bg-white hover:bg-amber-100 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer"
-                    title="Edit tautan cadangan"
-                  >
-                    <Edit2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                  </button>
-                )}
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white group-hover:bg-amber-100 border border-amber-200 group-hover:border-amber-300 flex items-center justify-center text-amber-700 transition-all flex-shrink-0">
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
+              {isAdmin && onUpdateTemplate && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const tplRapor = getTemplateItem('rapor');
+                    setEditingTemplate(tplRapor);
+                  }}
+                  className="p-1 rounded-md bg-white hover:bg-amber-100 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer shrink-0"
+                  title="Edit tautan cadangan"
+                  aria-label="Edit tautan cadangan E-Rapor STS"
+                >
+                  <Edit2 className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            {/* Centered Hero 3D Illustration */}
-            <div className="my-1 sm:my-2 flex-1 flex items-center justify-center relative min-h-[58px] sm:min-h-[120px]">
-              <div className="w-14 h-14 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl bg-amber-100/70 border border-amber-200 flex items-center justify-center p-1.5 sm:p-2.5">
+            {/* Compact Centered Illustration */}
+            <div className="my-2 sm:my-2.5 flex-1 flex items-center justify-center min-h-[54px] sm:min-h-[92px]">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-amber-100/70 border border-amber-200 flex items-center justify-center p-1.5 sm:p-2">
                 <img
                   src="/assets/Asetlogo/icon-template-rapor.webp"
                   alt="E-Rapor STS"
-                  className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+                  className="w-full h-full object-contain transition-transform duration-200 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
               </div>
             </div>
 
-            {/* Title & Description (Left Aligned) */}
+            {/* Aligned Title & Description */}
             <div className="mt-auto pt-1">
-              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-800 font-heading tracking-tight leading-snug transition-colors group-hover:text-amber-800">
-                E-Rapor
+              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-900 font-heading tracking-tight leading-snug truncate transition-colors group-hover:text-amber-800">
+                E-Rapor STS
               </h3>
               <p className="text-[10.5px] sm:text-[11.5px] text-slate-600 mt-1 leading-relaxed line-clamp-2 font-normal">
-                Otomatisasi pengolahan nilai TP, deskripsi capaian kompetensi, & cetak rapor resmi.
+                Input nilai akademik, catatan, karakter, &amp; cetak rapor STS.
               </p>
             </div>
           </div>
 
-          
-{/* Action Button */}
-<div className="pt-2 sm:pt-3 relative z-10 w-full">
-  <span className="w-full py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl text-[10px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 shadow-sm">
-    <BookOpen className="w-3.5 h-3.5 flex-shrink-0 text-amber-700" />
-    <span className="truncate">Buka E-Rapor STS</span>
-    <ArrowRight className="w-3.5 h-3.5 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition-transform flex-shrink-0 text-amber-700" />
-  </span>
-</div>
-
+          {/* Action Button */}
+          <div className="pt-2.5 sm:pt-3 relative z-10 w-full">
+            <span className="w-full py-2 px-2.5 sm:py-2 sm:px-3 rounded-xl text-[10.5px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-amber-100/80 group-hover:bg-amber-600 text-amber-900 group-hover:text-white border border-amber-300/80 group-hover:border-amber-600 shadow-2xs whitespace-nowrap">
+              <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Buka E-Rapor STS</span>
+              <ArrowRight className="w-3.5 h-3.5 opacity-85 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
+            </span>
+          </div>
         </div>
 
         {/* ====================================================
-            CARD 4 — FOLDER KOSONG PENGUMPULAN SOAL
+            CARD 4 — SETOR NASKAH SOAL (GOOGLE DRIVE)
             ==================================================== */}
         <div
           id="card-template-folder_soal"
@@ -1461,68 +1465,63 @@ export const TemplateDownloadSection: React.FC<
               handleOpenDriveTemplate(tplFolder);
             }
           }}
-          className="group relative flex flex-col justify-between p-2 sm:p-4 rounded-2xl sm:rounded-[24px] border border-slate-200/90 hover:border-emerald-300 bg-white hover:bg-slate-50/50 transition-all duration-300 hover:-translate-y-1 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[205px] sm:min-h-[320px] select-none text-left"
+          className="group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border border-slate-200/90 hover:border-emerald-300 bg-white hover:bg-slate-50/50 transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[185px] sm:min-h-[255px] select-none text-left"
         >
-          {/* Card Content Top */}
           <div className="relative z-10 flex flex-col flex-1">
-            {/* Badges Row + Top Right Circle Arrow / Admin Edit */}
-            <div className="flex items-center justify-between w-full mb-1">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[9px] sm:px-3 sm:text-[11px] font-bold tracking-wider uppercase border bg-emerald-50 text-emerald-800 border-emerald-200">
-                <FolderUp className="w-3 h-3 text-emerald-600" />
-                <span>FOLDER DRIVE</span>
+            {/* Compact Top Label Row + Admin Edit */}
+            <div className="flex items-center justify-between w-full gap-2 min-h-[24px]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-emerald-700 truncate">
+                <FolderUp className="w-3 h-3 text-emerald-600 shrink-0" aria-hidden="true" />
+                <span className="truncate">GOOGLE DRIVE</span>
               </span>
 
-              <div className="flex items-center gap-1.5">
-                {isAdmin && onUpdateTemplate && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      const tplFolder = getTemplateItem('folder_soal');
-                      setEditingTemplate(tplFolder);
-                    }}
-                    className="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer"
-                    title="Edit tautan"
-                  >
-                    <Edit2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                  </button>
-                )}
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-50 group-hover:bg-emerald-50 border border-slate-200 group-hover:border-emerald-200 flex items-center justify-center text-slate-500 group-hover:text-emerald-700 transition-all flex-shrink-0">
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
+              {isAdmin && onUpdateTemplate && (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const tplFolder = getTemplateItem('folder_soal');
+                    setEditingTemplate(tplFolder);
+                  }}
+                  className="p-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer shrink-0"
+                  title="Edit tautan"
+                  aria-label="Edit tautan Setor Naskah Soal"
+                >
+                  <Edit2 className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            {/* Centered Hero 3D Illustration */}
-            <div className="my-1 sm:my-2 flex-1 flex items-center justify-center relative min-h-[58px] sm:min-h-[120px]">
-              <div className="w-14 h-14 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-center p-1.5 sm:p-2.5">
+            {/* Compact Centered Illustration */}
+            <div className="my-2 sm:my-2.5 flex-1 flex items-center justify-center min-h-[54px] sm:min-h-[92px]">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-center p-1.5 sm:p-2">
                 <img
                   src="/assets/Asetlogo/icon-folder-drive.webp"
-                  alt="Folder Kosong Soal"
-                  className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+                  alt="Setor Naskah Soal"
+                  className="w-full h-full object-contain transition-transform duration-200 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
               </div>
             </div>
 
-            {/* Title & Description (Left Aligned) */}
+            {/* Aligned Title & Description */}
             <div className="mt-auto pt-1">
-              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-800 font-heading tracking-tight leading-snug transition-colors group-hover:text-emerald-700">
-                Folder Kosong Pengumpulan Soal
+              <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-900 font-heading tracking-tight leading-snug truncate transition-colors group-hover:text-emerald-700">
+                Setor Naskah Soal
               </h3>
               <p className="text-[10.5px] sm:text-[11.5px] text-slate-500 mt-1 leading-relaxed line-clamp-2 font-normal">
-                Folder Google Drive kosong untuk tempat pengumpulan naskah soal dari guru.
+                Unggah berkas naskah soal siap cetak ke folder Drive.
               </p>
             </div>
           </div>
 
           {/* Action Button */}
-          <div className="pt-2 sm:pt-3 relative z-10 w-full">
-            <span className="w-full py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl text-[10px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 hover:border-emerald-600 shadow-2xs">
-              <FolderOpen className="w-3.5 h-3.5 flex-shrink-0" />
+          <div className="pt-2.5 sm:pt-3 relative z-10 w-full">
+            <span className="w-full py-2 px-2.5 sm:py-2 sm:px-3 rounded-xl text-[10.5px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-emerald-50 group-hover:bg-emerald-600 text-emerald-800 group-hover:text-white border border-emerald-200 group-hover:border-emerald-600 shadow-2xs whitespace-nowrap">
+              <FolderOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">Buka Folder Drive</span>
-              <ArrowRight className="w-3.5 h-3.5 opacity-90 group-hover:opacity-100 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+              <ArrowRight className="w-3.5 h-3.5 opacity-90 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
             </span>
           </div>
         </div>
