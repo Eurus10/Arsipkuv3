@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 
 interface PillStepperProps {
@@ -20,9 +20,12 @@ export const PillStepper: React.FC<PillStepperProps> = ({
   className = '',
   size = 'md',
 }) => {
+  const [draftValue, setDraftValue] = useState<string | null>(null);
+
   const handleDecrement = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setDraftValue(null);
     const next = Math.max(min, value - step);
     onChange(next);
   };
@@ -30,14 +33,15 @@ export const PillStepper: React.FC<PillStepperProps> = ({
   const handleIncrement = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setDraftValue(null);
     const next = Math.min(max, value + step);
     onChange(next);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
+    const raw = e.target.value.replace(/[^0-9]/g, '');
+    setDraftValue(raw);
     if (raw === '') {
-      onChange(min);
       return;
     }
     const parsed = parseInt(raw, 10);
@@ -45,6 +49,16 @@ export const PillStepper: React.FC<PillStepperProps> = ({
       const clamped = Math.max(min, Math.min(max, parsed));
       onChange(clamped);
     }
+  };
+
+  const handleInputBlur = () => {
+    if (draftValue === '') {
+      onChange(min);
+    } else if (draftValue !== null) {
+      const parsed = parseInt(draftValue, 10);
+      onChange(isNaN(parsed) ? min : Math.max(min, Math.min(max, parsed)));
+    }
+    setDraftValue(null);
   };
 
   const isSmall = size === 'sm';
@@ -72,9 +86,11 @@ export const PillStepper: React.FC<PillStepperProps> = ({
       <input
         type="text"
         inputMode="numeric"
-        value={value}
+        value={draftValue !== null ? draftValue : String(value)}
+        onFocus={() => setDraftValue(String(value))}
         onChange={handleInputChange}
-        className="w-full min-w-0 text-center font-bold text-slate-900 text-sm bg-transparent outline-none px-1 tabular-nums cursor-text"
+        onBlur={handleInputBlur}
+        className="w-full min-w-0 text-center font-bold text-slate-900 text-base sm:text-sm bg-transparent outline-none px-1 tabular-nums cursor-text"
       />
 
       {/* Plus Button */}

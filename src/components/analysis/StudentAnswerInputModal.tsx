@@ -229,7 +229,7 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
         if (e.target === e.currentTarget) handleCloseWithSave();
       }}
     >
-      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-4xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden font-sans text-slate-800">
+      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-6xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden font-sans text-slate-800">
         {/* Subtle decorative background gradient */}
         <div className="hidden sm:block absolute -top-10 right-0 w-80 h-32 bg-sky-100/50 rounded-full blur-3xl pointer-events-none -z-10" />
 

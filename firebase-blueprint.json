@@ -400,7 +400,7 @@
     },
     "/settings/{settingId}": {
       "schema": "SchoolYearsSetting",
-      "description": "Dokumen konfigurasi dan pengaturan arsip (school_years, download_templates, exam_upload_config, teacher_survey_questions)"
+      "description": "Dokumen konfigurasi dan pengaturan arsip (school_years, download_templates, exam_upload_config, teacher_survey_questions, teacher_info_board, teacher_access_code)"
     },
     "/rapor_sts_additional_info/{classKey}": {
       "schema": "RaporAdditionalInfo",

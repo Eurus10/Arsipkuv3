@@ -431,15 +431,33 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
   const colKetuntasan = includeKktpCol ? colRataRata + 1 : -1;
   const totalCols = includeKktpCol ? colKetuntasan + 1 : colRataRata + 1;
 
-  const rightColIdx = Math.max(3, Math.floor(totalCols / 2));
+  const splitCol = Math.max(2, Math.floor(totalCols / 2));
+  const metaLeftStyle = { font: { sz: 10 }, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } };
+  const metaRightStyle = { font: { sz: 10 }, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } };
+  const metaSubjectStyle = {
+    font: { sz: 10, bold: true, color: { rgb: '065F46' } },
+    alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+  };
+  const metaSchoolStyle = {
+    font: { sz: 10, bold: true },
+    alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+  };
 
-  setCell(0, 0, 'DAFTAR NILAI PESERTA DIDIK', { font: { sz: 14, bold: true }, alignment: { horizontal: 'center' } });
-  setCell(2, 0, `NAMA SEKOLAH: ${schoolName}`);
-  setCell(2, rightColIdx, `MATA PELAJARAN: ${subjectName}`);
-  setCell(3, 0, `KELAS/SEMESTER: ${classLevel} / ${semester}`);
-  setCell(3, rightColIdx, `NSS/NPSN: ${npsn}`);
-  setCell(4, 0, `TAHUN PELAJARAN: ${schoolYear}`);
-  setCell(4, rightColIdx, includeKktpCol ? `KKTP: ${kktp} | TIGARAKSA / TANGERANG` : 'KECAMATAN/KABUPATEN: TIGARAKSA / TANGERANG');
+  setCell(0, 0, 'DAFTAR NILAI PESERTA DIDIK', {
+    font: { sz: 14, bold: true },
+    alignment: { horizontal: 'center', vertical: 'center' },
+  });
+  setCell(2, 0, `MATA PELAJARAN: ${subjectName.toUpperCase()}`, metaSubjectStyle);
+  setCell(2, splitCol, `NAMA SEKOLAH: ${schoolName}`, metaSchoolStyle);
+  setCell(3, 0, `KELAS / SEMESTER: ${classLevel} / ${semester}`, metaLeftStyle);
+  setCell(3, splitCol, `TAHUN PELAJARAN: ${schoolYear}`, metaRightStyle);
+  setCell(4, 0, `GURU PENGAMPU: ${params.teacherName || '-'}`, metaLeftStyle);
+  setCell(
+    4,
+    splitCol,
+    includeKktpCol ? `KKTP: ${kktp}  |  NSS/NPSN: ${npsn}` : `NSS/NPSN: ${npsn}`,
+    metaRightStyle
+  );
 
   setCell(6, 0, 'NO', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, 0, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
@@ -463,11 +481,17 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
   setCell(7, colSts, 'STS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
   setCell(7, colSas, 'SAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center' }, border: BORDER_THIN });
 
-  setCell(6, colRataRata, 'NILAI RATA-RATA', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
+  setCell(6, colRataRata, 'NILAI RAPOR', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(7, colRataRata, '', { fill: FILL_YELLOW_STYLE, border: BORDER_THIN });
 
   const merges = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: splitCol - 1 } },
+    { s: { r: 2, c: splitCol }, e: { r: 2, c: totalCols - 1 } },
+    { s: { r: 3, c: 0 }, e: { r: 3, c: splitCol - 1 } },
+    { s: { r: 3, c: splitCol }, e: { r: 3, c: totalCols - 1 } },
+    { s: { r: 4, c: 0 }, e: { r: 4, c: splitCol - 1 } },
+    { s: { r: 4, c: splitCol }, e: { r: 4, c: totalCols - 1 } },
     { s: { r: 6, c: 0 }, e: { r: 7, c: 0 } },
     { s: { r: 6, c: 1 }, e: { r: 7, c: 1 } },
     ...(numHarian > 0
@@ -547,6 +571,16 @@ const buildDaftarNilaiWorksheet = (params: NilaiExportParams) => {
   if (includeKktpCol) cols.push({ wch: 15 });
 
   ws['!cols'] = cols;
+  ws['!rows'] = [
+    { hpt: 24 },
+    { hpt: 8 },
+    { hpt: subjectName.length > 32 ? 26 : 19 },
+    { hpt: 19 },
+    { hpt: 19 },
+    { hpt: 8 },
+    { hpt: 20 },
+    { hpt: 20 },
+  ];
   ws['!merges'] = merges;
   ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: signRow + 6, c: totalCols - 1 } });
 
@@ -602,18 +636,20 @@ export const exportDaftarNilaiRekapSemuaMapelToExcel = (params: RekapSemuaMapelE
   const colStatus = colBelumTuntas + 1;
   const colKeterangan = colStatus + 1;
   const totalCols = colKeterangan + 1;
-  const rightCol = Math.max(3, Math.floor(totalCols / 2));
+  const splitCol = Math.max(2, Math.floor(totalCols / 2));
+  const metaRekapStyle = { font: { sz: 10 }, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } };
+  const metaRekapBoldStyle = { font: { sz: 10, bold: true }, alignment: { horizontal: 'left', vertical: 'center', wrapText: true } };
 
   setCell(0, 0, 'REKAPITULASI DAFTAR NILAI & KELULUSAN PESERTA DIDIK', {
     font: { sz: 14, bold: true },
-    alignment: { horizontal: 'center' },
+    alignment: { horizontal: 'center', vertical: 'center' },
   });
-  setCell(2, 0, `NAMA SEKOLAH: ${schoolName}`);
-  setCell(2, rightCol, `KELAS / SEMESTER: ${params.classLevel} / ${params.semester}`);
-  setCell(3, 0, `TAHUN PELAJARAN: ${params.schoolYear}`);
-  setCell(3, rightCol, `NSS / NPSN: ${npsn}`);
-  setCell(4, 0, `STANDAR KETUNTASAN (KKTP): ${params.kktp}`);
-  setCell(4, rightCol, `JUMLAH MAPEL DIHITUNG: ${subjCount} MAPEL`);
+  setCell(2, 0, `KELAS / SEMESTER: ${params.classLevel} / ${params.semester}`, metaRekapBoldStyle);
+  setCell(2, splitCol, `NAMA SEKOLAH: ${schoolName}`, metaRekapBoldStyle);
+  setCell(3, 0, `TAHUN PELAJARAN: ${params.schoolYear}`, metaRekapStyle);
+  setCell(3, splitCol, `NSS / NPSN: ${npsn}`, metaRekapStyle);
+  setCell(4, 0, `GURU PENGAMPU: ${params.teacherName || '-'}`, metaRekapStyle);
+  setCell(4, splitCol, `KKTP: ${params.kktp}  |  JUMLAH MAPEL: ${subjCount} MAPEL`, metaRekapStyle);
 
   setCell(6, 0, 'NO', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(6, 1, 'NAMA PESERTA DIDIK', { font: { sz: 9, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
@@ -627,7 +663,7 @@ export const exportDaftarNilaiRekapSemuaMapelToExcel = (params: RekapSemuaMapelE
     });
   });
 
-  setCell(6, colOverallAvg, 'RATA-RATA AKHIR', { font: { sz: 9, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
+  setCell(6, colOverallAvg, 'NILAI RAPOR', { font: { sz: 9, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
   setCell(6, colTuntas, 'TUNTAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center' }, border: BORDER_THIN });
   setCell(6, colBelumTuntas, 'BELUM TUNTAS', { font: { sz: 8, bold: true }, fill: FILL_YELLOW_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
   setCell(6, colStatus, 'STATUS KELULUSAN', { font: { sz: 9, bold: true }, fill: FILL_LIGHT_BLUE_STYLE, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: BORDER_THIN });
@@ -699,7 +735,24 @@ export const exportDaftarNilaiRekapSemuaMapelToExcel = (params: RekapSemuaMapelE
   colsRekap.push({ wch: 13 }, { wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 28 });
 
   wsRekap['!cols'] = colsRekap;
-  wsRekap['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }];
+  wsRekap['!rows'] = [
+    { hpt: 24 },
+    { hpt: 8 },
+    { hpt: 19 },
+    { hpt: 19 },
+    { hpt: 19 },
+    { hpt: 8 },
+    { hpt: 28 },
+  ];
+  wsRekap['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: splitCol - 1 } },
+    { s: { r: 2, c: splitCol }, e: { r: 2, c: totalCols - 1 } },
+    { s: { r: 3, c: 0 }, e: { r: 3, c: splitCol - 1 } },
+    { s: { r: 3, c: splitCol }, e: { r: 3, c: totalCols - 1 } },
+    { s: { r: 4, c: 0 }, e: { r: 4, c: splitCol - 1 } },
+    { s: { r: 4, c: splitCol }, e: { r: 4, c: totalCols - 1 } },
+  ];
   wsRekap['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: signRow + 6, c: totalCols - 1 } });
 
   const usedSheetNames = new Set<string>(['rekap kelulusan']);

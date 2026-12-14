@@ -4,7 +4,6 @@ import {
   BookOpen,
   Settings2,
   CheckCircle2,
-  Layers,
   AlertCircle,
 } from 'lucide-react';
 import { MasterClass } from '../../data/masterExamData';
@@ -29,7 +28,6 @@ interface SubjectConfigModalProps {
   defaultTeacherName?: string;
   existingSubject?: AnalysisSubject | null;
   existingSessionSubjects?: AnalysisSubject[];
-  onOpenBatchLoad?: () => void;
   onSave: (data: {
     subjectId: string;
     subjectName: string;
@@ -45,7 +43,6 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
   defaultTeacherName,
   existingSubject,
   existingSessionSubjects = [],
-  onOpenBatchLoad,
   onSave,
 }) => {
   const [academicSubjects, setAcademicSubjects] = useState<AnalysisAcademicSubject[]>(() => {
@@ -261,10 +258,10 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                {existingSubject ? 'Konfigurasi Mata Pelajaran' : 'Tambah Mata Pelajaran Baru'}
+                {existingSubject ? 'Atur Soal & Bobot Mapel' : 'Tambah Mapel Baru'}
               </h3>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
-                Tentukan mata pelajaran dan komposisi butir soal ujian
+                Pilih mapel serta jumlah soal &amp; bobot nilainya
               </p>
             </div>
           </div>
@@ -279,28 +276,6 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain">
-            {/* Shortcut Muat Sekaligus dari e-Rapor (hanya saat tambah baru) */}
-            {!existingSubject && onOpenBatchLoad && (
-              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/90 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Layers className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <p className="text-xs text-emerald-950 font-medium leading-snug">
-                    Ingin menambah beberapa mapel sekaligus?
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenBatchLoad();
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
-                >
-                  Muat dari e-Rapor
-                </button>
-              </div>
-            )}
-
             {/* Pilih Mapel Master */}
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -400,7 +375,7 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
             {/* Konfigurasi Butir Soal Grid */}
             <div className="pt-1">
               <h4 className="text-xs font-semibold text-sky-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5" /> Komposisi &amp; Bobot Butir Soal
+                <BookOpen className="w-3.5 h-3.5" /> Jumlah Soal &amp; Bobot
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -570,7 +545,7 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs tracking-wide flex items-center justify-center gap-2 shadow-sm active:scale-98 cursor-pointer transition-all"
             >
               <CheckCircle2 className="w-4 h-4 text-sky-100" />
-              <span>Simpan Konfigurasi Mapel</span>
+              <span>Simpan Mapel</span>
             </button>
           </div>
         </form>

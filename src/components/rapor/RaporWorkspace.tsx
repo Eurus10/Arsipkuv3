@@ -108,6 +108,7 @@ import {
 import { RaporNotificationPopover, type RaporNotificationItem } from './RaporNotificationPopover';
 import { RaporTeacherProfilePopover } from './RaporTeacherProfilePopover';
 import { fetchGradeRangeConfig } from '../../services/academicGradeRangeService';
+import { QuickHelpModal } from '../common/QuickHelpModal';
 
 interface RaporWorkspaceProps {
   onBack: () => void;
@@ -175,6 +176,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
   // Modals & Navigation guard
   const [showExitConfirmModal, setShowExitConfirmModal] = useState<boolean>(false);
   const [pendingExitAction, setPendingExitAction] = useState<'back' | 'change_class' | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
 
   // Load canonical progress for the active academic period
   const loadCanonicalProgress = useCallback(async () => {
@@ -1419,7 +1421,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
         type: 'alert',
         title: 'Perubahan Belum Disimpan',
         subtitle: `Kelas ${selectedClass}`,
-        description: 'Terdapat catatan nilai atau capaian yang belum disimpan ke Cloud.',
+        description: 'Ada catatan atau nilai yang belum disimpan ke server sekolah.',
         timestamp: 'Saat ini',
       });
     }
@@ -1457,16 +1459,16 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
       }
     }
 
-    // 4. Cloud sync status notification
+    // 4. Server sync status notification
     if (cloudStatus === 'saved' || lastSavedTime) {
       list.push({
         id: 'cloud-synced',
         type: 'success',
-        title: 'Sinkronisasi Cloud Berhasil',
+        title: 'Data Tersimpan di Server',
         subtitle: 'Penyimpanan Aman',
         description: lastSavedTime
           ? `Data penilaian terakhir berhasil disimpan pada ${lastSavedTime}.`
-          : 'Data tersinkron otomatis dengan Supabase.',
+          : 'Data sudah tersimpan aman di server sekolah.',
       });
     }
 
@@ -1692,6 +1694,16 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                   <span>{hasUnsavedChanges ? 'Simpan' : 'Tersimpan'}</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => setIsHelpOpen(true)}
+                className="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                title="Panduan singkat cara isi Rapor STS"
+              >
+                <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Cara Pakai</span>
+              </button>
             </div>
           </div>
         </header>
@@ -1700,7 +1712,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
           <div className="min-h-[55vh] flex items-center justify-center">
             <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white px-6 py-12 text-center shadow-lg">
               <div className="w-10 h-10 border-[3px] border-emerald-500/25 border-t-emerald-600 rounded-full animate-spin mx-auto" />
-              <p className="mt-5 text-sm font-bold text-slate-800">Menyiapkan Ruang Kerja Akademik...</p>
+              <p className="mt-5 text-sm font-bold text-slate-800">Menyiapkan Pengisian Nilai Rapor...</p>
               <p className="mt-1 text-xs text-slate-500">Membaca periode aktif dan penugasan guru.</p>
             </div>
           </div>
@@ -1727,7 +1739,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-100/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                         <Sparkles className="h-2.5 w-2.5 text-emerald-600" />
-                        Ruang Kerja Rapor
+                        Pengisian Nilai Rapor
                       </span>
                       <span className="text-[11px] text-slate-400 hidden sm:inline">•</span>
                       <span className="text-[11px] text-slate-500 hidden sm:inline font-medium">Kurikulum Merdeka</span>
@@ -2255,16 +2267,16 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                 <nav className="flex items-center justify-start lg:justify-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto custom-scrollbar w-full lg:w-auto">
                   {(
                     [
-                      ['scores', BookOpen, 'Input Nilai Akademik'],
+                      ['scores', BookOpen, 'Isi Nilai Mapel'],
                       ...(selectedIsHomeroom || isAdmin
                         ? [
-                            ['notes', MessageSquare, 'Input Catatan'] as const,
+                            ['notes', MessageSquare, 'Catatan & Absen'] as const,
                             ...(!classData?.config?.printOnlyPage1
                               ? [['character', HeartHandshake, 'Penilaian Karakter'] as const]
                               : []),
                           ]
                         : []),
-                      ['leger', FileSpreadsheet, 'Leger Rapor STS'],
+                      ['leger', FileSpreadsheet, 'Rekap Nilai Semua Mapel'],
                       [
                         'print',
                         Printer,
@@ -2292,6 +2304,61 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                     );
                   })}
                 </nav>
+              </div>
+
+              {/* Alur Kerja 4 Langkah Rapor STS */}
+              <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 lg:grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  onClick={handleRequestChangeClass}
+                  className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 border border-emerald-200/80 bg-emerald-50/50 text-emerald-900 text-xs font-semibold text-left hover:bg-emerald-50 cursor-pointer"
+                >
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">1</span>
+                  <span className="truncate">Kelas &amp; Mapel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('scores')}
+                  className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 border text-xs text-left cursor-pointer ${
+                    activeTab === 'scores' || activeTab === 'notes' || activeTab === 'character'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-950 font-bold'
+                      : 'border-slate-200/80 bg-slate-50/70 text-slate-700 font-medium hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">2</span>
+                  <span className="truncate">Isi / Tarik Nilai</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveToCloud()}
+                  disabled={isSavingCloud}
+                  className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 border text-xs text-left cursor-pointer ${
+                    hasUnsavedChanges
+                      ? 'border-amber-300 bg-amber-50 text-amber-950 font-bold hover:bg-amber-100'
+                      : 'border-emerald-200/80 bg-emerald-50/50 text-emerald-900 font-semibold'
+                  }`}
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                      hasUnsavedChanges ? 'bg-amber-500' : 'bg-emerald-600'
+                    }`}
+                  >
+                    3
+                  </span>
+                  <span className="truncate">{hasUnsavedChanges ? 'Klik Simpan Nilai' : 'Nilai Tersimpan'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('print')}
+                  className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 border text-xs text-left cursor-pointer ${
+                    activeTab === 'leger' || activeTab === 'print'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-950 font-bold'
+                      : 'border-slate-200/80 bg-slate-50/70 text-slate-700 font-medium hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-slate-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">4</span>
+                  <span className="truncate">Rekap / Cetak Rapor</span>
+                </button>
               </div>
             </section>
 
@@ -2393,9 +2460,9 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                 <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shadow-xs">
                   <AlertCircle className="w-6 h-6" />
                 </div>
-                <h3 className="mt-4 text-base sm:text-lg font-bold text-slate-900 tracking-tight font-heading">Ada Perubahan yang Belum Disinkronkan</h3>
+                <h3 className="mt-4 text-base sm:text-lg font-bold text-slate-900 tracking-tight font-heading">Ada Nilai yang Belum Disimpan</h3>
                 <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-                  Perubahan Kelas <span className="text-amber-800 font-bold">{selectedClass}</span> sudah tersimpan lokal di peramban, tetapi belum dikirim ke Cloud Database.
+                  Perubahan di Kelas <span className="text-amber-800 font-bold">{selectedClass}</span> belum disimpan ke server sekolah. Simpan dulu sebelum berpindah?
                 </p>
                 <div className="grid sm:grid-cols-2 gap-2.5 mt-6">
                   <button
@@ -2403,14 +2470,14 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                     onClick={handleConfirmSaveAndExit}
                     className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition-colors cursor-pointer active:scale-95 shadow-xs"
                   >
-                    Simpan & Lanjut
+                    Simpan & Lanjutkan
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmExitWithoutSave}
                     className="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition-colors cursor-pointer active:scale-95"
                   >
-                    Lanjut Tanpa Sinkron
+                    Keluar Tanpa Simpan
                   </button>
                 </div>
                 <button
@@ -2443,6 +2510,60 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
           />
         )}
 
+        {/* Sticky Bottom Save Reminder Bar */}
+        {isAuthorized && hasUnsavedChanges && activeTab !== 'print' && (
+          <div className="fixed bottom-3 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-xl z-40 print:hidden">
+            <div className="bg-slate-900 text-white border border-amber-400/40 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                <p className="text-xs font-semibold truncate">
+                  Ada nilai atau catatan Kelas {selectedClass} yang belum disimpan
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSaveToCloud()}
+                disabled={isSavingCloud || !classData}
+                className="h-9 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSavingCloud ? 'Menyimpan...' : 'Simpan Sekarang'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Quick Help Modal (Cara Pakai 1-Klik) */}
+        <QuickHelpModal
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+          title="Cara Pakai Pengisian Rapor STS"
+          subtitle="Panduan singkat 4 langkah untuk Bapak/Ibu Guru"
+          steps={[
+            {
+              title: 'Pilih Kelas yang Diampu',
+              description:
+                'Klik tombol "Buka Kelas" pada daftar kelas Anda. Jika mengajar beberapa kelas, gunakan tombol "Kelas Saya" di atas untuk berpindah.',
+            },
+            {
+              title: 'Isi Nilai atau Tarik dari Analisis Soal',
+              description:
+                'Ketik nilai langsung pada daftar siswa, atau klik tombol "Tarik Nilai Analisis" jika Anda sudah mengerjakan analisis nilai STS sebelumnya.',
+            },
+            {
+              title: 'Wajib Klik Tombol Simpan',
+              description:
+                'Setiap selesai mengisi nilai, catatan wali kelas, atau absensi, klik tombol "Simpan" (warna kuning/hijau) agar nilai masuk ke server sekolah.',
+            },
+            {
+              title: 'Lihat Rekap & Cetak Rapor',
+              description:
+                'Wali Kelas dapat membuka tab "Rekap Nilai Semua Mapel" untuk mengecek nilai seluruh mata pelajaran atau tab "Cetak Rapor" untuk mencetak.',
+            },
+          ]}
+          tipText="Jangan khawatir salah pencet saat berpindah kelas atau keluar: jika masih ada nilai yang belum disimpan, aplikasi akan mengingatkan Anda terlebih dahulu."
+        />
+
         {/* Global Sync Success Notification Pop-up */}
         {syncSuccessToast && (
           <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-full max-w-lg px-4 pointer-events-auto">
@@ -2452,7 +2573,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
               </div>
               <div className="flex-1 text-xs space-y-1">
                 <div className="flex items-center gap-2">
-                  <h5 className="font-black text-sm text-slate-900">Sinkronisasi Nilai Berhasil!</h5>
+                  <h5 className="font-black text-sm text-slate-900">Nilai Berhasil Masuk ke Rapor!</h5>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
                     Otomatis Tersimpan
                   </span>

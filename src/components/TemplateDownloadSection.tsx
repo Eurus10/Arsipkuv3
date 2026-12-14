@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FileSpreadsheet,
   LayoutTemplate,
@@ -30,6 +31,7 @@ import {
   CheckSquare,
   BookOpen,
   Globe,
+  FolderArchive,
 } from 'lucide-react';
 
 import {
@@ -62,6 +64,11 @@ const AnalisisSoalGeneratorModal = React.lazy(() =>
     default: m.AnalisisSoalGeneratorModal,
   }))
 );
+const DaftarNilaiGeneratorModal = React.lazy(() =>
+  import('./administrasi/DaftarNilaiGeneratorModal').then((m) => ({
+    default: m.DaftarNilaiGeneratorModal,
+  }))
+);
 const ActiveExamScheduleModal = React.lazy(() =>
   import('./ActiveExamScheduleModal').then((m) => ({
     default: m.ActiveExamScheduleModal,
@@ -85,6 +92,16 @@ const DriveFolderTransitionModal = React.lazy(() =>
 const EditCustomWebLinkModal = React.lazy(() =>
   import('./EditCustomWebLinkModal').then((m) => ({
     default: m.EditCustomWebLinkModal,
+  }))
+);
+const RaporTypeSelectionModal = React.lazy(() =>
+  import('./RaporTypeSelectionModal').then((m) => ({
+    default: m.RaporTypeSelectionModal,
+  }))
+);
+const CompletedAnalysisDownloadBoxModal = React.lazy(() =>
+  import('./analysis/CompletedAnalysisDownloadBoxModal').then((m) => ({
+    default: m.CompletedAnalysisDownloadBoxModal,
   }))
 );
 
@@ -117,6 +134,8 @@ interface TemplateDownloadSectionProps {
   onOpenEvaluation?: () => void;
 
   onOpenRaporSts?: () => void;
+
+  onOpenRaporAgama?: () => void;
 }
 
 type TemplateMenuConfig = {
@@ -138,19 +157,19 @@ const TEMPLATE_MENU_CONFIG: Record<
   TemplateMenuConfig
 > = {
   analisis_soal: {
-    title: 'Generator Analisis Soal',
+    title: 'Olah Nilai & Analisis Soal',
     description:
-      'Olah nilai butir soal, cek KKTP, & ekspor laporan Excel.',
+      'Olah nilai ulangan/ujian, cek ketuntasan (KKTP), & unduh file Excel.',
     fileFormat: 'Excel (.xlsx)',
     buttonLabel: 'Buat Analisis',
   },
 
   rapor: {
-    title: 'Template Rapor STS',
+    title: 'Rapor STS & Penilaian',
     description:
-      'Pengolahan nilai akademik STS, catatan wali kelas, dan leger rapor.',
+      'Pengisian nilai rapor tengah semester, catatan wali kelas, dan rekap nilai.',
     fileFormat: 'Excel (.xlsx)',
-    buttonLabel: 'Buka E-Rapor STS',
+    buttonLabel: 'Buka Rapor STS',
   },
 
   folder_soal: {
@@ -162,11 +181,11 @@ const TEMPLATE_MENU_CONFIG: Record<
   },
 
   tracking_soal: {
-    title: 'Tracking Pengumpulan Soal',
+    title: 'Pantau Pengumpulan Soal',
     description:
-      'Pantau status pengumpulan dan pencetakan naskah soal untuk seluruh kelas.',
-    fileFormat: 'Menu Tracking',
-    buttonLabel: 'Buka Tracking',
+      'Lihat status pengumpulan dan pencetakan naskah soal seluruh kelas.',
+    fileFormat: 'Menu Pantau Soal',
+    buttonLabel: 'Buka Pantau Soal',
   },
 };
 
@@ -327,8 +346,11 @@ export const TemplateDownloadSection: React.FC<
   onNavigateToTracking,
   onOpenEvaluation,
   onOpenRaporSts,
+  onOpenRaporAgama,
 }) => {
   const [showEditCustomWebLinkModal, setShowEditCustomWebLinkModal] = useState(false);
+  const [showRaporTypeModal, setShowRaporTypeModal] = useState(false);
+  const [quickLinkNotice, setQuickLinkNotice] = useState<string | null>(null);
 
   const [
     editingTemplate,
@@ -408,9 +430,30 @@ export const TemplateDownloadSection: React.FC<
     useState(false);
 
   const [
+    showOlahNilaiChoiceModal,
+    setShowOlahNilaiChoiceModal,
+  ] = useState(false);
+
+  const [
     isAnalisisGeneratorOpen,
     setIsAnalisisGeneratorOpen,
   ] = useState(false);
+
+  const [
+    isDaftarNilaiOpen,
+    setIsDaftarNilaiOpen,
+  ] = useState(false);
+
+  const [isCompletedDownloadBoxOpen, setIsCompletedDownloadBoxOpen] = useState(false);
+
+  useEffect(() => {
+    if (!showOlahNilaiChoiceModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowOlahNilaiChoiceModal(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showOlahNilaiChoiceModal]);
 
   const [
     isTokenModalOpen,
@@ -499,7 +542,33 @@ export const TemplateDownloadSection: React.FC<
       }
     }
 
-    setIsAnalisisGeneratorOpen(true);
+    setShowOlahNilaiChoiceModal(true);
+  };
+
+  const handleOpenCompletedAnalysisBox = async () => {
+    if (!isAdmin) {
+      const activeTeacher = getActiveTeacherSession();
+      if (!activeTeacher) {
+        if (onRequestTeacherAuth) {
+          onRequestTeacherAuth('Kotak Unduhan Berkas Analisis Lengkap', () => {
+            setIsCompletedDownloadBoxOpen(true);
+          });
+        }
+        return;
+      }
+
+      const verification = await verifyActiveTeacherSessionRealtime();
+      if (!verification.isValid) {
+        if (onRequestTeacherAuth) {
+          onRequestTeacherAuth('Kotak Unduhan Berkas Analisis Lengkap', () => {
+            setIsCompletedDownloadBoxOpen(true);
+          });
+        }
+        return;
+      }
+    }
+
+    setIsCompletedDownloadBoxOpen(true);
   };
 
   const handleOpenEvaluationFeature = async () => {
@@ -524,6 +593,33 @@ export const TemplateDownloadSection: React.FC<
     if (onOpenEvaluation) {
       onOpenEvaluation();
     }
+  };
+
+  const handleOpenQuickCustomWebLink = () => {
+    const rawUrl = (examConfig?.customWebLinkUrl || '').trim();
+    if (rawUrl) {
+      let finalUrl = rawUrl;
+      if (!/^https?:\/\//i.test(finalUrl)) {
+        finalUrl = 'https://' + finalUrl;
+      }
+      window.open(finalUrl, '_blank', 'noopener,noreferrer');
+      setQuickLinkNotice(null);
+      return;
+    }
+
+    if (isAdmin) {
+      setShowEditCustomWebLinkModal(true);
+      return;
+    }
+
+    setQuickLinkNotice(
+      'Link e-Rapor belum diatur oleh Admin sekolah. Silakan hubungi Admin.'
+    );
+    setTimeout(() => {
+      setQuickLinkNotice((prev) =>
+        prev?.includes('Link e-Rapor') ? null : prev
+      );
+    }, 4500);
   };
 
   const effectiveBreakdowns = (
@@ -1062,12 +1158,12 @@ export const TemplateDownloadSection: React.FC<
                 Akses Cepat Ujian &amp; Template
               </h2>
               <p className="truncate text-[11px] leading-tight text-slate-500">
-                Shortcut template, tracking soal, jadwal &amp; nilai
+                Jalan pintas format ujian, pantau soal, jadwal &amp; berkas nilai lengkap
               </p>
             </div>
           </div>
 
-          {/* 5 Shortcut ringkas & proporsional */}
+          {/* Shortcut ringkas & proporsional */}
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-2">
             {/* 1. INFO BUTIR SOAL */}
             <button
@@ -1099,18 +1195,18 @@ export const TemplateDownloadSection: React.FC<
               </span>
             </button>
 
-            {/* 3. TRACKING SOAL */}
+            {/* 3. PANTAU SETORAN SOAL */}
             <button
               type="button"
               onClick={() => onNavigateToTracking?.()}
               className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-purple-300 hover:bg-purple-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
-              title="Tracking Pengumpulan Soal"
+              title="Pantau Pengumpulan Naskah Soal"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-purple-100 bg-white text-purple-700 transition-colors duration-150 group-hover:border-purple-200 group-hover:bg-purple-100">
                 <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
               <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-purple-800 whitespace-nowrap">
-                Tracking Soal
+                Pantau Soal
               </span>
             </button>
 
@@ -1119,7 +1215,7 @@ export const TemplateDownloadSection: React.FC<
               type="button"
               onClick={() => setShowScoreCalculator(true)}
               className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-50/50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
-              title="Kalkulator Skor Nilai Ujian & Rekap Nilai"
+              title="Kalkulator Skor Nilai Ujian"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-100 bg-white text-amber-700 transition-colors duration-150 group-hover:border-amber-200 group-hover:bg-amber-100">
                 <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1129,50 +1225,53 @@ export const TemplateDownloadSection: React.FC<
               </span>
             </button>
 
-            {/* 5. TAUTAN WEB FLEKSIBEL (Connected Split Control untuk Admin) */}
-            {(examConfig?.customWebLinkEnabled ?? true) && (
-              <div className="group col-span-2 inline-flex min-h-[40px] min-w-0 items-stretch overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/50 hover:shadow-2xs sm:col-span-1">
+            {/* 5. KOTAK UNDUHAN BERKAS ANALISIS LENGKAP */}
+            <button
+              type="button"
+              onClick={handleOpenCompletedAnalysisBox}
+              className="group inline-flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl border border-teal-200/90 bg-teal-50/70 px-2.5 py-1.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-teal-400 hover:bg-teal-50 hover:shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-1 active:translate-y-0 cursor-pointer"
+              title="Unduh langsung berkas analisis STS/SAS yang sudah 100% selesai tanpa pilih sesi"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-white text-teal-700 transition-colors duration-150 group-hover:border-teal-200 group-hover:bg-teal-100">
+                <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <span className="truncate text-xs font-semibold text-teal-900 transition-colors group-hover:text-teal-950 whitespace-nowrap">
+                Berkas Analisis
+              </span>
+            </button>
+
+            {/* 5. LINK E-RAPOR (TAUTAN WEB EKSTERNAL) */}
+            {examConfig?.customWebLinkEnabled !== false && (
+              <div className="inline-flex min-h-[40px] min-w-0 items-stretch rounded-xl border border-sky-200/90 bg-sky-50/70 transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300 hover:bg-sky-50 hover:shadow-2xs">
                 <button
                   type="button"
-                  onClick={() => {
-                    const targetUrl = (examConfig?.customWebLinkUrl || '').trim();
-                    if (targetUrl) {
-                      let finalUrl = targetUrl;
-                      if (!/^https?:\/\//i.test(finalUrl)) {
-                        finalUrl = 'https://' + finalUrl;
-                      }
-                      window.open(finalUrl, '_blank', 'noopener,noreferrer');
-                    } else {
-                      if (isAdmin) {
-                        setShowEditCustomWebLinkModal(true);
-                      } else {
-                        alert('Tautan web belum diatur oleh Admin. Silakan hubungi admin untuk mendaftarkan URL tujuan.');
-                      }
-                    }
-                  }}
-                  className="inline-flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 cursor-pointer"
-                  title={`${examConfig?.customWebLinkTitle || 'Tautan Web'} — ${examConfig?.customWebLinkSubtitle || 'Akses web eksternal'}`}
+                  onClick={handleOpenQuickCustomWebLink}
+                  className="group inline-flex flex-1 min-w-0 items-center gap-2 rounded-l-xl px-2.5 py-1.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1 cursor-pointer"
+                  title={
+                    (examConfig?.customWebLinkSubtitle || '').trim() ||
+                    'Buka tautan portal e-Rapor sekolah'
+                  }
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-white text-blue-700 transition-colors duration-150 group-hover:border-blue-200 group-hover:bg-blue-100">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sky-100 bg-white text-sky-700 transition-colors duration-150 group-hover:border-sky-200 group-hover:bg-sky-100">
                     <Globe className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-blue-800 whitespace-nowrap">
-                    {examConfig?.customWebLinkTitle || 'Tautan Web'}
+                  <span className="truncate text-xs font-semibold text-slate-700 transition-colors group-hover:text-sky-900 whitespace-nowrap">
+                    {(examConfig?.customWebLinkTitle || '').trim() || 'Link e-Rapor'}
                   </span>
+                  <ExternalLink
+                    className="h-3 w-3 shrink-0 text-sky-600/80 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </button>
-
                 {isAdmin && (
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowEditCustomWebLinkModal(true);
-                    }}
-                    className="inline-flex shrink-0 items-center justify-center border-l border-slate-200/80 px-2 text-slate-400 transition-colors hover:bg-blue-100/70 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 cursor-pointer"
-                    title="Atur Nama & Link Web (Khusus Admin)"
-                    aria-label="Atur Tautan Web"
+                    onClick={() => setShowEditCustomWebLinkModal(true)}
+                    className="inline-flex items-center justify-center rounded-r-xl border-l border-sky-200/80 px-2 text-sky-700 hover:bg-sky-100 hover:text-sky-900 transition-colors cursor-pointer"
+                    title="Atur Link e-Rapor (Khusus Admin)"
+                    aria-label="Atur Link e-Rapor"
                   >
-                    <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Settings2 className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
@@ -1201,6 +1300,23 @@ export const TemplateDownloadSection: React.FC<
             )}
           </div>
         </div>
+
+        {quickLinkNotice && (
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+            <span className="flex items-center gap-2">
+              <Info className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+              <span>{quickLinkNotice}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuickLinkNotice(null)}
+              className="rounded-md p-1 text-amber-700 hover:bg-amber-100 cursor-pointer"
+              aria-label="Tutup pemberitahuan"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ======================================================
@@ -1344,10 +1460,10 @@ export const TemplateDownloadSection: React.FC<
             {/* Aligned Title & Description */}
             <div className="mt-auto pt-1">
               <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-900 font-heading tracking-tight leading-snug truncate transition-colors group-hover:text-cyan-700">
-                Generator Analisis Soal
+                Olah Nilai &amp; Analisis Soal
               </h3>
               <p className="text-[10.5px] sm:text-[11.5px] text-slate-500 mt-1 leading-relaxed line-clamp-2 font-normal">
-                Olah nilai butir soal, cek KKTP, &amp; ekspor laporan Excel.
+                Olah nilai butir soal, cek KKTP, &amp; unduh file Excel.
               </p>
             </div>
           </div>
@@ -1363,28 +1479,17 @@ export const TemplateDownloadSection: React.FC<
         </div>
 
         {/* ====================================================
-            CARD 3 — E-RAPOR STS (RAPOR TENGAH SEMESTER)
+            CARD 3 — MENU RAPOR TERPADU (STS, LINK AKHIR, AGAMA)
             ==================================================== */}
         <div
           id="card-template-rapor"
           role="button"
           tabIndex={0}
-          onClick={() => {
-            if (onOpenRaporSts) {
-              onOpenRaporSts();
-            } else {
-              const tplRapor = getTemplateItem('rapor');
-              handleOpenDriveTemplate(tplRapor);
-            }
-          }}
+          onClick={() => setShowRaporTypeModal(true)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
-              if (onOpenRaporSts) {
-                onOpenRaporSts();
-              } else {
-                const tplRapor = getTemplateItem('rapor');
-                handleOpenDriveTemplate(tplRapor);
-              }
+              e.preventDefault();
+              setShowRaporTypeModal(true);
             }
           }}
           className="group relative flex flex-col justify-between p-3 sm:p-4 rounded-2xl border border-amber-200/90 hover:border-amber-400 bg-amber-50/25 hover:bg-amber-50/55 transition-all duration-200 hover:-translate-y-0.5 shadow-xs hover:shadow-md cursor-pointer overflow-hidden min-h-[185px] sm:min-h-[255px] select-none text-left"
@@ -1394,23 +1499,22 @@ export const TemplateDownloadSection: React.FC<
             <div className="flex items-center justify-between w-full gap-2 min-h-[24px]">
               <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-amber-800 truncate">
                 <BookOpen className="w-3 h-3 text-amber-600 shrink-0" aria-hidden="true" />
-                <span className="truncate">TENGAH SEMESTER</span>
+                <span className="truncate">RAPOR SISWA</span>
               </span>
 
-              {isAdmin && onUpdateTemplate && (
+              {isAdmin && (
                 <button
                   type="button"
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    const tplRapor = getTemplateItem('rapor');
-                    setEditingTemplate(tplRapor);
+                    setShowEditCustomWebLinkModal(true);
                   }}
                   className="p-1 rounded-md bg-white hover:bg-amber-100 text-slate-500 hover:text-slate-800 border border-slate-200 transition-colors cursor-pointer shrink-0"
-                  title="Edit tautan cadangan"
-                  aria-label="Edit tautan cadangan E-Rapor STS"
+                  title="Atur Link Rapor Semester Akhir"
+                  aria-label="Atur Link Rapor Semester Akhir"
                 >
-                  <Edit2 className="w-3 h-3" />
+                  <Settings2 className="w-3 h-3" />
                 </button>
               )}
             </div>
@@ -1420,7 +1524,7 @@ export const TemplateDownloadSection: React.FC<
               <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-amber-100/70 border border-amber-200 flex items-center justify-center p-1.5 sm:p-2">
                 <img
                   src="/assets/Asetlogo/icon-template-rapor.webp"
-                  alt="E-Rapor STS"
+                  alt="Rapor Siswa"
                   className="w-full h-full object-contain transition-transform duration-200 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
@@ -1430,10 +1534,10 @@ export const TemplateDownloadSection: React.FC<
             {/* Aligned Title & Description */}
             <div className="mt-auto pt-1">
               <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-900 font-heading tracking-tight leading-snug truncate transition-colors group-hover:text-amber-800">
-                E-Rapor STS
+                Rapor &amp; Penilaian
               </h3>
               <p className="text-[10.5px] sm:text-[11.5px] text-slate-600 mt-1 leading-relaxed line-clamp-2 font-normal">
-                Input nilai akademik, catatan, karakter, &amp; cetak rapor STS.
+                Rapor Tengah Semester, Link Rapor Akhir, &amp; Rapor Agama.
               </p>
             </div>
           </div>
@@ -1441,8 +1545,8 @@ export const TemplateDownloadSection: React.FC<
           {/* Action Button */}
           <div className="pt-2.5 sm:pt-3 relative z-10 w-full">
             <span className="w-full py-2 px-2.5 sm:py-2 sm:px-3 rounded-xl text-[10.5px] sm:text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5 transition-all bg-amber-100/80 group-hover:bg-amber-600 text-amber-900 group-hover:text-white border border-amber-300/80 group-hover:border-amber-600 shadow-2xs whitespace-nowrap">
-              <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">Buka E-Rapor STS</span>
+              <GraduationCap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Pilih Jenis Rapor</span>
               <ArrowRight className="w-3.5 h-3.5 opacity-85 group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
             </span>
           </div>
@@ -2283,11 +2387,120 @@ export const TemplateDownloadSection: React.FC<
         </React.Suspense>
       )}
 
+      {showOlahNilaiChoiceModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[92] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-none sm:backdrop-blur-xs animate-[fadeIn_150ms_ease-out]"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setShowOlahNilaiChoiceModal(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="olah-nilai-choice-title"
+              className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden text-slate-800"
+            >
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div>
+                  <h3
+                    id="olah-nilai-choice-title"
+                    className="text-base sm:text-lg font-bold text-slate-900"
+                  >
+                    Pilih Menu Olah Nilai
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Silakan pilih pekerjaan yang ingin Anda buka sekarang.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowOlahNilaiChoiceModal(false)}
+                  aria-label="Tutup pilihan olah nilai"
+                  className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-3 bg-slate-50/60">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOlahNilaiChoiceModal(false);
+                    setIsAnalisisGeneratorOpen(true);
+                  }}
+                  className="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 bg-white hover:bg-emerald-50/40 transition-all flex items-start justify-between gap-3 group cursor-pointer shadow-2xs"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <BarChart2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-800">
+                        Mau Analisis Nilai
+                      </p>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Analisis butir soal STS / SAS, ketuntasan KKM, dan unduh file Excel analisis. Akan muncul pengingat unduh berkas terlebih dahulu.
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-emerald-600 shrink-0 mt-1 transition-transform group-hover:translate-x-0.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOlahNilaiChoiceModal(false);
+                    setIsDaftarNilaiOpen(true);
+                  }}
+                  className="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-sky-500 bg-white hover:bg-sky-50/40 transition-all flex items-start justify-between gap-3 group cursor-pointer shadow-2xs"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                      <Calculator className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-sky-900">
+                        Olah Nilai Akhir
+                      </p>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Isi nilai Harian &amp; Bab, tarik nilai STS/SAS dari hasil Analisis secara otomatis, lalu susun Leger / Daftar Nilai Akhir.
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-sky-600 shrink-0 mt-1 transition-transform group-hover:translate-x-0.5" />
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
       {isAnalisisGeneratorOpen && (
-        <React.Suspense fallback={<LazyModalLoader title="Generator Analisis Butir Soal" />}>
+        <React.Suspense fallback={<LazyModalLoader title="Analisis Nilai & Butir Soal" />}>
           <AnalisisSoalGeneratorModal
             isOpen={true}
             onClose={() => setIsAnalisisGeneratorOpen(false)}
+          />
+        </React.Suspense>
+      )}
+
+      {isDaftarNilaiOpen && (
+        <React.Suspense fallback={<LazyModalLoader title="Olah Nilai Akhir" />}>
+          <DaftarNilaiGeneratorModal
+            isOpen={true}
+            onClose={() => setIsDaftarNilaiOpen(false)}
+            studentsList={[]}
+          />
+        </React.Suspense>
+      )}
+
+      {isCompletedDownloadBoxOpen && (
+        <React.Suspense fallback={<LazyModalLoader title="Kotak Unduhan Berkas Analisis" />}>
+          <CompletedAnalysisDownloadBoxModal
+            isOpen={true}
+            onClose={() => setIsCompletedDownloadBoxOpen(false)}
           />
         </React.Suspense>
       )}
@@ -2298,8 +2511,8 @@ export const TemplateDownloadSection: React.FC<
             isOpen={true}
             featureName={
               pendingFeatureType === 'evaluation'
-                ? 'Modul Evaluasi Pembelajaran (AI Assistant)'
-                : 'Generator Analisis Butir Soal'
+                ? 'Modul Kisi-Kisi & Naskah Soal'
+                : 'Olah Nilai & Analisis Soal'
             }
             onClose={() => {
               setIsTokenModalOpen(false);
@@ -2312,7 +2525,7 @@ export const TemplateDownloadSection: React.FC<
                 if (onOpenEvaluation) onOpenEvaluation();
               } else {
                 setPendingFeatureType(null);
-                setIsAnalisisGeneratorOpen(true);
+                setShowOlahNilaiChoiceModal(true);
               }
             }}
           />
@@ -2352,6 +2565,31 @@ export const TemplateDownloadSection: React.FC<
                 await onUpdateExamConfig(updates);
               }
             }}
+          />
+        </React.Suspense>
+      )}
+
+      {showRaporTypeModal && (
+        <React.Suspense fallback={<LazyModalLoader title="Pilih Jenis Rapor" />}>
+          <RaporTypeSelectionModal
+            isOpen={true}
+            onClose={() => setShowRaporTypeModal(false)}
+            isAdmin={isAdmin}
+            examConfig={examConfig}
+            onSelectRaporSts={() => {
+              if (onOpenRaporSts) {
+                onOpenRaporSts();
+              } else {
+                const tplRapor = getTemplateItem('rapor');
+                handleOpenDriveTemplate(tplRapor);
+              }
+            }}
+            onSelectRaporAgama={() => {
+              if (onOpenRaporAgama) {
+                onOpenRaporAgama();
+              }
+            }}
+            onOpenEditLinkModal={() => setShowEditCustomWebLinkModal(true)}
           />
         </React.Suspense>
       )}

@@ -1177,7 +1177,7 @@ export const parseDaftarNilaiExcelFile = async (
     }
 
     // Skip accidental repeated header or total rows
-    if (/^(NAMA|NAMA PESERTA DIDIK|JUMLAH|RATA-RATA)$/i.test(nameVal)) continue;
+    if (/^(NAMA|NAMA PESERTA DIDIK|JUMLAH|RATA-RATA|NILAI RAPOR)$/i.test(nameVal)) continue;
 
     consecutiveEmpty = 0;
     const excelNo = noColIndex !== -1 ? String(row[noColIndex] ?? '').trim() : String(extractedRows.length + 1);

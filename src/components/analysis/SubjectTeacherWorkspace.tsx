@@ -28,6 +28,7 @@ import {
   User,
   Users,
   FolderOpen,
+  FileSpreadsheet,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {
@@ -48,7 +49,6 @@ import {
   normalizeSchoolYearKey,
   saveSubjectConfigToMultipleClasses,
   deleteSubjectSessionFromClasses,
-  clearActiveSession,
 } from '../../services/analysis/analysisSessionService';
 import { exportSingleSubjectToExcel, exportMultiClassSubjectToExcel, } from '../../services/analysis/analysisExcelService';
 import { calculateMaxScore, calculateSubjectSummaryStats } from '../../services/analysis/analysisCalculationService';
@@ -87,6 +87,13 @@ interface SubjectTeacherWorkspaceProps {
   onOpenImport: (context?: AnalysisImportContext) => void;
 
   refreshKey?: number;
+  externalSelection?: {
+    subjectName: string;
+    examType: ExamType;
+    schoolYear: string;
+    classId: string;
+    seq: number;
+  } | null;
 }
 
 export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = ({
@@ -96,6 +103,7 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
   onOpenSubjectStats,
   onOpenImport,
   refreshKey,
+  externalSelection,
 }) => {
   // State sekolah
   const [schoolsList, setSchoolsList] = useState<string[]>(() => getStoredSchools());
@@ -221,6 +229,60 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     reloadSessions();
   }, [refreshKey]);
 
+  useEffect(() => {
+    if (!externalSelection) return;
+    const allExam = getAllExamSessionsMap(true);
+    setAllExamSessionsMap({ ...allExam });
+    const targetExamKey = normalizeExamTypeKey(externalSelection.examType);
+    const targetYearKey = normalizeSchoolYearKey(externalSelection.schoolYear);
+
+    const matchingSessions = Object.values(allExam).filter(
+      (sess) =>
+        sess &&
+        normalizeExamTypeKey(sess.examType) === targetExamKey &&
+        normalizeSchoolYearKey(sess.schoolYear) === targetYearKey &&
+        sess.subjects?.some((s) =>
+          isSameCanonicalSubject(s.subjectName, externalSelection.subjectName)
+        )
+    );
+
+    if (matchingSessions.length > 0) {
+      const preferredSess =
+        matchingSessions.find(
+          (s) => s.classId.toLowerCase() === externalSelection.classId.toLowerCase()
+        ) || matchingSessions[0];
+      const matchedSubj = findBestSubjectInSession(preferredSess, externalSelection.subjectName) || preferredSess.subjects[0];
+      if (matchedSubj) {
+        const matchedCatalog = eraporCatalog.subjects.find(
+          (cat) => cat.name === matchedSubj.subjectName || isSameCanonicalSubject(cat.name, matchedSubj.subjectName)
+        );
+        const isPreset = Boolean(matchedCatalog) || presetSubjects.includes(matchedSubj.subjectName);
+        setSubjectName(matchedCatalog ? matchedCatalog.name : matchedSubj.subjectName);
+        setIsCustomSubject(!isPreset);
+        if (!isPreset) setCustomSubjectText(matchedSubj.subjectName);
+        setTeacherName(matchedSubj.teacherName || preferredSess.teacherName || '');
+        setExamType(preferredSess.examType);
+        setSchoolYear(preferredSess.schoolYear);
+        setKktp(preferredSess.kktp);
+        setPgCount(matchedSubj.config.pgCount);
+        setPgWeight(matchedSubj.config.pgWeight);
+        setIsianCount(matchedSubj.config.isianCount);
+        setIsianWeight(matchedSubj.config.isianWeight);
+        setCType(matchedSubj.config.cType as any);
+        setCCount(matchedSubj.config.cCount);
+        setCWeight(matchedSubj.config.cWeight);
+        const clsList = matchingSessions.map((s) => s.classId).sort();
+        setSelectedClassIds(clsList);
+        setActiveClassId(
+          clsList.find((id) => id.toLowerCase() === externalSelection.classId.toLowerCase()) ||
+            clsList[0] ||
+            externalSelection.classId
+        );
+        setIsConfigured(true);
+      }
+    }
+  }, [externalSelection]);
+
   // Sesi kelas aktif yang disaring sesuai Jenis Ujian & Tahun Pelajaran yang sedang dibuka
   const classSessionsMap = useMemo(() => {
     const targetExam = normalizeExamTypeKey(examType);
@@ -270,68 +332,82 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     return () => unsubscribe();
   }, []);
 
-  // Cek apakah ada sesi yang sudah tersimpan saat awal dibuka
+  // Cek apakah ada sesi khusus Guru Bidang yang sudah tersimpan saat awal dibuka
   useEffect(() => {
     const allExam = getAllExamSessionsMap(true);
     setAllExamSessionsMap({ ...allExam });
-    const sessionsList = Object.values(allExam).sort((a, b) => {
+    const rawList = Object.values(allExam).sort((a, b) => {
       const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
       const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
       return timeB - timeA;
     });
 
-    if (sessionsList.length > 0) {
-      let foundSubject: AnalysisSubject | null = null;
-      let foundExamType: ExamType = 'STS1';
-      let foundYear = '2026/2027';
-      let foundKktp = 70;
-      let foundTeacher = '';
-      const matchingClasses: string[] = [];
+    // Pisahkan strictly agar sesi Wali Kelas tidak otomatis membuka Mode Guru Bidang
+    const explicitTeacherCandidates: Array<{ session: AnalysisSession; subj: AnalysisSubject }> = [];
+    const legacyUntaggedCandidates: Array<{ session: AnalysisSession; subj: AnalysisSubject }> = [];
 
-      sessionsList.forEach((session) => {
-        if (session && session.subjects && session.subjects.length > 0) {
-          session.subjects.forEach((subj) => {
-            if (!foundSubject) {
-              foundSubject = subj;
-              foundExamType = session.examType;
-              foundYear = session.schoolYear;
-              foundKktp = session.kktp;
-              foundTeacher = subj.teacherName || session.teacherName;
-            }
-            if (
-              foundSubject &&
-              isSameCanonicalSubject(subj.subjectName, foundSubject.subjectName) &&
-              normalizeExamTypeKey(session.examType) === normalizeExamTypeKey(foundExamType) &&
-              normalizeSchoolYearKey(session.schoolYear) === normalizeSchoolYearKey(foundYear)
-            ) {
-              if (!matchingClasses.includes(session.classId)) {
-                matchingClasses.push(session.classId);
-              }
-            }
-          });
+    rawList.forEach((session) => {
+      if (!session || !session.subjects || session.subjects.length === 0) return;
+      session.subjects.forEach((subj) => {
+        if (subj.createdInMode === 'WALI_KELAS') return;
+        if (session.createdInMode === 'WALI_KELAS' && !subj.createdInMode) return;
+        if (subj.createdInMode === 'GURU_BIDANG' || session.createdInMode === 'GURU_BIDANG') {
+          explicitTeacherCandidates.push({ session, subj });
+        } else {
+          legacyUntaggedCandidates.push({ session, subj });
         }
       });
+    });
 
-      if (foundSubject && matchingClasses.length > 0) {
-        const s = foundSubject as AnalysisSubject;
+    const chosenSeed = explicitTeacherCandidates[0] || legacyUntaggedCandidates[0] || null;
+    const isExplicitTeacher = explicitTeacherCandidates.length > 0;
+    const sessionsList = rawList.filter((s) => s && s.createdInMode !== 'WALI_KELAS');
+
+    if (chosenSeed) {
+      const foundSubject: AnalysisSubject = chosenSeed.subj;
+      const foundExamType: ExamType = chosenSeed.session.examType;
+      const foundYear = chosenSeed.session.schoolYear;
+      const foundKktp = chosenSeed.session.kktp;
+      const foundTeacher = foundSubject.teacherName || chosenSeed.session.teacherName;
+      const matchingClasses: string[] = [];
+
+      rawList.forEach((session) => {
+        if (!session || !session.subjects) return;
+        session.subjects.forEach((subj) => {
+          if (subj.createdInMode === 'WALI_KELAS') return;
+          if (session.createdInMode === 'WALI_KELAS' && !subj.createdInMode) return;
+          if (
+            isSameCanonicalSubject(subj.subjectName, foundSubject.subjectName) &&
+            normalizeExamTypeKey(session.examType) === normalizeExamTypeKey(foundExamType) &&
+            normalizeSchoolYearKey(session.schoolYear) === normalizeSchoolYearKey(foundYear)
+          ) {
+            if (!matchingClasses.includes(session.classId)) {
+              matchingClasses.push(session.classId);
+            }
+          }
+        });
+      });
+
+      // Untuk data lama tanpa tag mode, hanya auto-buka jika memang lintas kelas (>= 2 rombel)
+      if (matchingClasses.length > 0 && (isExplicitTeacher || matchingClasses.length >= 2)) {
         const matchedCatalog = eraporCatalog.subjects.find(
-          (cat) => cat.name === s.subjectName || isSameCanonicalSubject(cat.name, s.subjectName)
+          (cat) => cat.name === foundSubject.subjectName || isSameCanonicalSubject(cat.name, foundSubject.subjectName)
         );
-        const isPreset = Boolean(matchedCatalog) || presetSubjects.includes(s.subjectName);
-        setSubjectName(matchedCatalog ? matchedCatalog.name : s.subjectName);
+        const isPreset = Boolean(matchedCatalog) || presetSubjects.includes(foundSubject.subjectName);
+        setSubjectName(matchedCatalog ? matchedCatalog.name : foundSubject.subjectName);
         setIsCustomSubject(!isPreset);
-        if (!isPreset) setCustomSubjectText(s.subjectName);
+        if (!isPreset) setCustomSubjectText(foundSubject.subjectName);
         setTeacherName(foundTeacher);
         setExamType(foundExamType);
         setSchoolYear(foundYear);
         setKktp(foundKktp);
-        setPgCount(s.config.pgCount);
-        setPgWeight(s.config.pgWeight);
-        setIsianCount(s.config.isianCount);
-        setIsianWeight(s.config.isianWeight);
-        setCType(s.config.cType as any);
-        setCCount(s.config.cCount);
-        setCWeight(s.config.cWeight);
+        setPgCount(foundSubject.config.pgCount);
+        setPgWeight(foundSubject.config.pgWeight);
+        setIsianCount(foundSubject.config.isianCount);
+        setIsianWeight(foundSubject.config.isianWeight);
+        setCType(foundSubject.config.cType as any);
+        setCCount(foundSubject.config.cCount);
+        setCWeight(foundSubject.config.cWeight);
         setSelectedClassIds(matchingClasses.sort());
         setActiveClassId(matchingClasses[0]);
         setIsConfigured(true);
@@ -363,7 +439,7 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
 
       if (scope?.hasAssignments && scope.assignedSubjects.length > 0) {
         setTeacherAssignedSubjects(scope.assignedSubjects);
-        const hasSavedSession = sessionsList.length > 0;
+        const hasSavedSession = Boolean(chosenSeed);
         if (!hasSavedSession) {
           const firstAssigned = scope.assignedSubjects[0];
           setShowAllEraporSubjects(false);
@@ -423,6 +499,8 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
     (Object.values(allExamSessionsMap) as AnalysisSession[]).forEach((sess) => {
       if (!sess || !sess.subjects) return;
       sess.subjects.forEach((subj) => {
+        if (subj.createdInMode === 'WALI_KELAS') return;
+        if (sess.createdInMode === 'WALI_KELAS' && !subj.createdInMode) return;
         const canonicalKey = getCanonicalSubjectKey(subj.subjectName);
         const examKey = normalizeExamTypeKey(sess.examType);
         const yearKey = normalizeSchoolYearKey(sess.schoolYear);
@@ -904,7 +982,6 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       schoolYear
     );
 
-    clearActiveSession();
     const updatedExamMap = getAllExamSessionsMap(true);
     setAllExamSessionsMap({ ...updatedExamMap });
 
@@ -942,10 +1019,11 @@ export const SubjectTeacherWorkspace: React.FC<SubjectTeacherWorkspaceProps> = (
       normalizeSchoolYearKey(target.schoolYear) === normalizeSchoolYearKey(schoolYear);
 
     if (isSameActive) {
-      clearActiveSession();
       const remainingEntries: Array<{ sess: AnalysisSession; subj: AnalysisSubject }> = [];
       Object.values(updatedExamMap).forEach((sess) => {
         sess?.subjects?.forEach((s) => {
+          if (s.createdInMode === 'WALI_KELAS') return;
+          if (sess.createdInMode === 'WALI_KELAS' && !s.createdInMode) return;
           remainingEntries.push({ sess, subj: s });
         });
       });
@@ -1101,20 +1179,20 @@ const handleExportAllClasses = () => {
 
     return (
       <div className="space-y-3.5 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
-        {/* Lanjutkan Sesi Mapel Tersimpan */}
+        {/* Lanjut Garap yang Kemarin */}
         {availableSubjectsList.length > 0 && (
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-2.5 shadow-2xs">
+          <div className="p-3.5 rounded-2xl bg-white border border-sky-200/80 space-y-2.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
                   <FolderOpen className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-bold text-slate-900 truncate">
-                  Lanjutkan Sesi Mapel Tersimpan
+                  Lanjut Garap yang Kemarin
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums shrink-0">
-                {availableSubjectsList.length} Sesi
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 tabular-nums shrink-0">
+                {availableSubjectsList.length} Mapel
               </span>
             </div>
 
@@ -1124,20 +1202,20 @@ const handleExportAllClasses = () => {
                   key={item.sessionGroupKey}
                   type="button"
                   onClick={() => handleSelectExistingSubject(item)}
-                  className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 text-left transition-all shrink-0 cursor-pointer flex items-center gap-2.5 group"
+                  className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50/80 border border-slate-200 hover:border-sky-300 text-left transition-all shrink-0 cursor-pointer flex items-center gap-2.5 group"
                 >
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-sky-700 flex items-center gap-1.5">
                       <span className="max-w-[140px] truncate">{item.subjectName}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100/80 text-emerald-800 font-semibold">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100/80 text-sky-800 font-semibold">
                         {item.examType}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-500 tabular-nums">
-                      {item.classIds.length} Rombel · {item.completedStudents}/{item.totalStudents} Siswa
+                      {item.classIds.length} Kelas · {item.completedStudents}/{item.totalStudents} Siswa
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 </button>
               ))}
             </div>
@@ -1145,14 +1223,21 @@ const handleExportAllClasses = () => {
         )}
 
         {/* Single Clean Setup Card */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
-          <div className="pb-2.5 border-b border-slate-100">
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
-              Setup Mode Guru Bidang
-            </h3>
-            <p className="text-xs text-slate-500">
-              Pilih mata pelajaran, jenis ujian, dan kelas yang Anda ampu.
-            </p>
+        <div className="bg-white border border-sky-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+          <div className="pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                  Mulai Analisis Guru Bidang
+                </h3>
+                <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-bold text-sky-700">
+                  Mode Guru Bidang
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Pilih mapel, jenis ujian, dan kelas-kelas yang Anda ajar.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -1167,14 +1252,14 @@ const handleExportAllClasses = () => {
                     <button
                       type="button"
                       onClick={() => setShowAllEraporSubjects((prev) => !prev)}
-                      className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 cursor-pointer"
+                      className="text-[11px] font-semibold text-sky-700 hover:text-sky-800 underline underline-offset-2 cursor-pointer"
                     >
                       {showAllEraporSubjects
                         ? `Hanya Mapel Saya (${teacherAssignedSubjects.length})`
                         : `Semua Mapel e-Rapor (${eraporCatalog.subjects.length})`}
                     </button>
                   ) : (
-                    <span className="text-[11px] font-semibold text-emerald-700">
+                    <span className="text-[11px] font-semibold text-sky-700">
                       {eraporCatalog.isFromErapor ? 'e-Rapor' : 'Default e-Rapor'}
                     </span>
                   )}
@@ -1197,14 +1282,14 @@ const handleExportAllClasses = () => {
                       }
                     }
                   }}
-                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-semibold outline-none focus:border-emerald-500 focus:bg-white cursor-pointer transition-all"
+                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-semibold outline-none focus:border-sky-500 focus:bg-white cursor-pointer transition-all"
                 >
                   {setupSubjectOptions.map((subj) => (
                     <option key={`${subj.id}-${subj.name}`} value={subj.name}>
                       {subj.name}
                     </option>
                   ))}
-                  <option value="__CUSTOM__">+ Input Mapel Lainnya...</option>
+                  <option value="__CUSTOM__">+ Ketik Mapel Lainnya...</option>
                 </select>
                 {!isCustomSubject && (() => {
                   const activeOpt =
@@ -1219,8 +1304,8 @@ const handleExportAllClasses = () => {
                       <span>
                         Kode: <strong className="font-semibold text-slate-700">{activeOpt.code}</strong>
                         {assignedMatch
-                          ? ` · Penugasan e-Rapor (${assignedMatch.classIds.length} rombel)`
-                          : ' · Daftar resmi e-Rapor'}
+                          ? ` · Penugasan e-Rapor (${assignedMatch.classIds.length} kelas)`
+                          : ' · Daftar e-Rapor'}
                       </span>
                     </p>
                   );
@@ -1228,10 +1313,10 @@ const handleExportAllClasses = () => {
                 {isCustomSubject && (
                   <input
                     type="text"
-                    placeholder="Ketik nama mata pelajaran..."
+                    placeholder="Ketik nama mapel..."
                     value={customSubjectText}
                     onChange={(e) => setCustomSubjectText(e.target.value)}
-                    className="w-full mt-2 min-h-[40px] bg-white border border-emerald-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-semibold outline-none"
+                    className="w-full mt-2 min-h-[40px] bg-white border border-sky-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-semibold outline-none"
                     autoFocus
                   />
                 )}
@@ -1239,14 +1324,14 @@ const handleExportAllClasses = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Nama Guru Pengampu
+                  Nama Guru
                 </label>
                 <input
                   type="text"
                   placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd.I"
                   value={teacherName}
                   onChange={(e) => setTeacherName(e.target.value)}
-                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-bold outline-none transition-all placeholder:text-slate-400"
+                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-bold outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
             </div>
@@ -1257,7 +1342,7 @@ const handleExportAllClasses = () => {
                 <label className="block text-xs font-bold text-slate-700">
                   Jenis Ujian
                 </label>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
                   Periode {smartDefaults.periodLabel} · Default {smartDefaults.examType}
                 </span>
               </div>
@@ -1276,8 +1361,8 @@ const handleExportAllClasses = () => {
                       }}
                       className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-emerald-50/60 hover:border-emerald-300'
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50/60 hover:border-sky-300'
                       }`}
                     >
                       {exam.label}
@@ -1292,7 +1377,7 @@ const handleExportAllClasses = () => {
                   }}
                   className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                     examType === '__CUSTOM__'
-                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                      ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
                       : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -1305,16 +1390,16 @@ const handleExportAllClasses = () => {
                   placeholder="Ketik nama ujian (mis. PH 1)..."
                   value={customExamText}
                   onChange={(e) => setCustomExamText(e.target.value)}
-                  className="w-full mt-2 min-h-[40px] bg-white border border-emerald-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none"
+                  className="w-full mt-2 min-h-[40px] bg-white border border-sky-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none"
                 />
               )}
             </div>
 
-            {/* 3. Pilih Kelas yang Diampu */}
+            {/* 3. Kelas yang Diajar */}
             <div className="space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label className="text-xs font-bold text-slate-700">
-                  Kelas yang Diampu ({selectedClassIds.length} Terpilih)
+                  Kelas yang Diajar ({selectedClassIds.length} Dipilih)
                 </label>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
@@ -1368,13 +1453,13 @@ const handleExportAllClasses = () => {
                       onClick={() => handleToggleClass(cls.id)}
                       className={`py-2 px-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-emerald-50 border-emerald-400 text-emerald-950 shadow-2xs ring-1 ring-emerald-500/20'
+                          ? 'bg-sky-50 border-sky-400 text-sky-950 shadow-2xs ring-1 ring-sky-500/20'
                           : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       <div className="flex items-center gap-1">
                         <span className="font-bold text-xs">Kelas {cls.name}</span>
-                        {isSelected && <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />}
+                        {isSelected && <Check className="w-3 h-3 text-sky-600 stroke-[3]" />}
                       </div>
                       <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
                         {count} Siswa
@@ -1522,9 +1607,9 @@ const handleExportAllClasses = () => {
             type="button"
             onClick={handleApplyConfig}
             disabled={selectedClassIds.length === 0}
-            className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-between shadow-sm cursor-pointer transition-all"
+            className="w-full py-3.5 px-5 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-between shadow-sm cursor-pointer transition-all"
           >
-            <span>Buka Workspace Mapel ({selectedClassIds.length} Kelas)</span>
+            <span>Lanjut Isi Nilai ({selectedClassIds.length} Kelas)</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
@@ -1542,40 +1627,45 @@ const handleExportAllClasses = () => {
   return (
     <div className="space-y-3 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
       {/* 1. IDENTITY CARD */}
-      <div className="relative bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs overflow-hidden">
-        {/* Subtle top-right green accent */}
-        <div className="pointer-events-none absolute -top-6 -right-6 w-32 h-24 rounded-full bg-emerald-100/50 blur-2xl" />
+      <div className="relative bg-white border border-sky-200/80 rounded-2xl sm:rounded-3xl p-4 shadow-xs overflow-hidden">
+        {/* Subtle top-right sky accent */}
+        <div className="pointer-events-none absolute -top-6 -right-6 w-32 h-24 rounded-full bg-sky-100/60 blur-2xl" />
 
         {/* Top Row: Guru & Badge Ujian */}
         <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+            <div className="w-11 h-11 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-700 shrink-0">
               <User className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <span className="block text-[11px] font-semibold text-slate-500">
-                Guru Pengampu
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Guru Mapel
+                </span>
+                <span className="px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 text-[9.5px] font-bold">
+                  Guru Bidang
+                </span>
+              </div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                 {teacherName || 'Guru Mata Pelajaran'}
               </h3>
             </div>
           </div>
 
-          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
+          <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-semibold text-sky-800 tabular-nums shrink-0">
             {examType} · {schoolYear}
           </span>
         </div>
 
-        {/* Bottom 2-Col Split: Mata Pelajaran & Rombel Diampu */}
+        {/* Bottom 2-Col Split: Mata Pelajaran & Kelas Diajar */}
         <div className="relative pt-3 grid grid-cols-2 divide-x divide-slate-200/80 items-center">
           <div className="flex items-center gap-2.5 pr-2 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+            <div className="w-9 h-9 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-700 shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <span className="block text-[11px] font-medium text-slate-500 truncate">
-                Mata Pelajaran
+                Mapel
               </span>
               <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate">
                 {activeSubjectName}
@@ -1589,10 +1679,10 @@ const handleExportAllClasses = () => {
             </div>
             <div className="min-w-0">
               <span className="block text-[11px] font-medium text-slate-500 truncate">
-                Rombel Diampu
+                Kelas Diajar
               </span>
               <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate tabular-nums">
-                {selectedClassIds.length} Rombel ({totalStudentsAllClasses} Siswa)
+                {selectedClassIds.length} Kelas ({totalStudentsAllClasses} Siswa)
               </span>
             </div>
           </div>
@@ -1609,10 +1699,10 @@ const handleExportAllClasses = () => {
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-amber-900">
-                      Catatan Revisi Pak Zaki ({activeSubjectSubmission.className})
+                      Ada Catatan Revisi dari Pak Zaki ({activeSubjectSubmission.className})
                     </p>
                     <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
-                      "{activeSubjectSubmission.adminNote || 'Mohon periksa kembali kelengkapan skor siswa.'}"
+                      "{activeSubjectSubmission.adminNote || 'Cek lagi nilai siswa yang masih kosong ya.'}"
                     </p>
                   </div>
                 </div>
@@ -1624,7 +1714,7 @@ const handleExportAllClasses = () => {
                   className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100/60 border border-amber-300 text-amber-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Diskusi {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
+                  <span>Chat {activeSubjectSubmission.messages?.length ? `(${activeSubjectSubmission.messages.length})` : ''}</span>
                 </button>
                 <button
                   type="button"
@@ -1632,7 +1722,7 @@ const handleExportAllClasses = () => {
                     setSendTargetMode('single');
                     setIsSendToPakZakiOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Kirim Ulang</span>
@@ -1646,7 +1736,7 @@ const handleExportAllClasses = () => {
               <div className="flex items-center gap-2 min-w-0">
                 <Printer className="w-4 h-4 text-cyan-700 shrink-0" />
                 <span className="text-xs font-bold text-cyan-900 truncate">
-                  Telah di-Print oleh Pak Zaki
+                  Sudah Diprint Pak Zaki
                 </span>
               </div>
               <button
@@ -1655,7 +1745,7 @@ const handleExportAllClasses = () => {
                 className="px-2.5 py-1 rounded-lg bg-white border border-cyan-200 text-cyan-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <MessageSquare className="w-3 h-3" />
-                <span>Diskusi</span>
+                <span>Chat</span>
               </button>
             </div>
           )}
@@ -1665,7 +1755,7 @@ const handleExportAllClasses = () => {
               <div className="flex items-center gap-2 min-w-0">
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                 <span className="text-xs font-bold text-emerald-900 truncate">
-                  Telah Disetujui oleh Pak Zaki
+                  Sudah Disetujui Pak Zaki
                 </span>
               </div>
               <button
@@ -1674,7 +1764,7 @@ const handleExportAllClasses = () => {
                 className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <MessageSquare className="w-3 h-3" />
-                <span>Diskusi</span>
+                <span>Chat</span>
               </button>
             </div>
           )}
@@ -1684,7 +1774,7 @@ const handleExportAllClasses = () => {
               <div className="flex items-center gap-2 min-w-0">
                 <Clock3 className="w-4 h-4 text-sky-700 shrink-0" />
                 <span className="text-xs font-bold text-sky-900 truncate">
-                  Menunggu Verifikasi Pak Zaki
+                  Lagi Dicek Pak Zaki
                 </span>
               </div>
               <button
@@ -1693,42 +1783,54 @@ const handleExportAllClasses = () => {
                 className="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <MessageSquare className="w-3 h-3" />
-                <span>Diskusi</span>
+                <span>Chat</span>
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* 2. PRIMARY EMERALD CTA: TAMBAH KELAS BARU */}
-      <button
-        type="button"
-        onClick={handleOpenAddClassModal}
-        className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0B8A53] to-[#057343] hover:from-[#097A49] hover:to-[#04643A] active:scale-[0.99] text-white font-semibold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Plus className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-          <span className="truncate">
-            Tambah Kelas Baru
-          </span>
-        </div>
-        <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-      </button>
+      {/* 2. PRIMARY ACTIONS: TAMBAH KELAS & UNDUH EXCEL MENCOLOK */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={handleOpenAddClassModal}
+          className="w-full py-3.5 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Plus className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+            <span className="truncate">
+              Tambah Kelas
+            </span>
+          </div>
+          <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+        </button>
 
-      {/* 3. 4-COLUMN QUICK ACTION ROW */}
-      <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={() => setDownloadChoiceOpen(true)}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
-          title="Download hasil analisis Excel"
+          className="w-full py-3 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white flex items-center justify-between gap-3 shadow-md shadow-amber-500/25 ring-2 ring-amber-300/70 cursor-pointer transition-all"
+          title="Unduh file Excel hasil analisis agar arsip aman di perangkat Anda"
         >
-          <Download className="w-4 h-4 text-emerald-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            Download
-          </span>
+          <div className="flex items-center gap-3 min-w-0 text-left">
+            <div className="w-9 h-9 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5 text-white" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-sm sm:text-[15px] font-extrabold tracking-tight leading-tight truncate">
+                Unduh File Excel (.xlsx)
+              </span>
+              <span className="block text-[10.5px] font-semibold text-amber-100 leading-tight truncate mt-0.5">
+                Wajib unduh &amp; simpan ke HP/Laptop
+              </span>
+            </div>
+          </div>
+          <Download className="w-5 h-5 shrink-0" />
         </button>
+      </div>
 
+      {/* 3. 3-COLUMN QUICK ACTION ROW */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
         <button
           type="button"
           onClick={() => {
@@ -1743,24 +1845,24 @@ const handleExportAllClasses = () => {
               targetClassSession: activeClassSession,
             });
           }}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
-          title="Impor file Excel nilai untuk kelas aktif"
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          title="Buka file Excel nilai untuk kelas ini"
         >
-          <FolderUp className="w-4 h-4 text-emerald-700" />
+          <FolderUp className="w-4 h-4 text-sky-700" />
           <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            Impor
+            Buka Excel
           </span>
         </button>
 
         <button
           type="button"
           onClick={() => setSendChoiceOpen(true)}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
           title="Kirim hasil analisis ke Pak Zaki"
         >
-          <Send className="w-4 h-4 text-emerald-700" />
+          <Send className="w-4 h-4 text-sky-700" />
           <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            Kirim
+            Kirim ke Pak Zaki
           </span>
         </button>
 
@@ -1768,18 +1870,18 @@ const handleExportAllClasses = () => {
           type="button"
           onClick={handleGenerateTransferCodeForActiveClass}
           disabled={isGeneratingCode}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
-          title="Buat kode 6-digit untuk pindah perangkat"
+          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
+          title="Buat kode 6-digit untuk pindah HP/laptop"
         >
-          <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
+          <ArrowRightLeft className="w-4 h-4 text-sky-700" />
           <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            {isGeneratingCode ? 'Proses...' : 'Pindah Device'}
+            {isGeneratingCode ? 'Bentar...' : 'Pindah HP/Laptop'}
           </span>
         </button>
       </div>
 
       {batchDownloadStatus && (
-        <div className="text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+        <div className="text-xs font-semibold text-sky-900 bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-xl">
           {batchDownloadStatus}
         </div>
       )}
@@ -1796,7 +1898,7 @@ const handleExportAllClasses = () => {
           className="py-3 px-3 rounded-2xl bg-[#FFF9EC] hover:bg-[#FFF2D6] border border-[#FBE3B3] active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
         >
           <BarChart3 className="w-4 h-4 text-amber-600 shrink-0" />
-          <span className="truncate">Rekap &amp; Analisis</span>
+          <span className="truncate">Rekap Mapel</span>
         </button>
 
         <button
@@ -1805,18 +1907,18 @@ const handleExportAllClasses = () => {
           className="py-3 px-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
         >
           <Settings2 className="w-4 h-4 text-slate-600 shrink-0" />
-          <span className="truncate">Pengaturan Sesi</span>
+          <span className="truncate">Atur Mapel &amp; Soal</span>
         </button>
       </div>
 
-      {/* 5. BOTTOM EXPANDABLE LIST CARD: DAFTAR ANALISIS KELAS DIAMPU */}
+      {/* 5. BOTTOM EXPANDABLE LIST CARD: DAFTAR KELAS YANG ANDA AJAR */}
       <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm sm:text-base font-bold text-slate-900">
-            Daftar Analisis Kelas Diampu
+            Daftar Kelas yang Anda Ajar
           </h3>
-          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold tabular-nums shrink-0">
-            {selectedClassIds.length} Rombel
+          <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold tabular-nums shrink-0">
+            {selectedClassIds.length} Kelas
           </span>
         </div>
 
@@ -1847,8 +1949,8 @@ const handleExportAllClasses = () => {
                   isCompleted
                     ? 'bg-[#F1FBF6] border-[#BBEAD2] hover:border-emerald-400'
                     : isActive
-                    ? 'bg-emerald-50/40 border-emerald-400 ring-1 ring-emerald-500/20'
-                    : 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-slate-50/70'
+                    ? 'bg-sky-50/60 border-sky-400 ring-1 ring-sky-500/20'
+                    : 'bg-white border-slate-200 hover:border-sky-300 hover:bg-slate-50/70'
                 }`}
               >
                 <div className="min-w-0">
@@ -1857,8 +1959,8 @@ const handleExportAllClasses = () => {
                       Kelas {cId}
                     </span>
                     {isActive && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-semibold shrink-0">
-                        Dipilih
+                      <span className="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-semibold shrink-0">
+                        Aktif
                       </span>
                     )}
                   </div>
@@ -1881,7 +1983,7 @@ const handleExportAllClasses = () => {
                       </span>
                       <div className="w-20 sm:w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-emerald-600 rounded-full transition-all"
+                          className="h-full bg-sky-600 rounded-full transition-all"
                           style={{ width: `${percent}%` }}
                         />
                       </div>
@@ -1913,23 +2015,15 @@ const handleExportAllClasses = () => {
           </button>
         )}
 
-        {/* Footer Aksi Bawah: Tambah Mapel / Kelas tanpa perlu scroll ke atas */}
-        <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        {/* Footer Aksi Bawah: Pindah / Tambah Mapel Lain (tanpa duplikasi Tambah Kelas) */}
+        <div className="pt-1">
           <button
             type="button"
             onClick={handleOpenAddSubjectModal}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
+            className="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span>Tambah Mapel Baru</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenAddClassModal}
-            className="py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-700 hover:text-emerald-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span>Tambah Kelas</span>
           </button>
         </div>
       </div>
@@ -2081,7 +2175,7 @@ const handleExportAllClasses = () => {
                   <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
                     <div className="min-w-0">
                       <h3 className="text-base font-bold text-slate-900">
-                        Pengaturan Sesi
+                        Atur Mapel &amp; Soal
                       </h3>
                       <p className="text-xs text-slate-500 truncate">
                         {activeSubjectName} · {examType} · KKTP {kktp}
@@ -2103,13 +2197,13 @@ const handleExportAllClasses = () => {
                         setShowWorkspaceSettingsModal(false);
                         setIsEditModalOpen(true);
                       }}
-                      className="w-full p-3.5 rounded-2xl bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                      className="w-full p-3.5 rounded-2xl bg-sky-50/70 hover:bg-sky-50 border border-sky-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <Settings2 className="w-4 h-4 text-indigo-700 shrink-0" />
+                        <Settings2 className="w-4 h-4 text-sky-700 shrink-0" />
                         <div className="min-w-0">
                           <span className="block text-sm font-semibold text-slate-900">
-                            Atur Jumlah &amp; Bobot Soal
+                            Ubah Soal, Bobot &amp; KKTP
                           </span>
                           <span className="block text-xs text-slate-600 truncate tabular-nums">
                             {pgCount} PG (×{pgWeight}) · {isianCount} Isian (×{isianWeight}) · {cCount} {cType} (×{cWeight}) · KKTP {kktp}
@@ -2125,16 +2219,16 @@ const handleExportAllClasses = () => {
                         setShowWorkspaceSettingsModal(false);
                         handleOpenAddSubjectModal();
                       }}
-                      className="w-full p-3.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
+                      className="w-full p-3.5 rounded-2xl bg-indigo-50/70 hover:bg-indigo-50 border border-indigo-200 text-left flex items-center justify-between gap-3 cursor-pointer transition-all"
                     >
                       <div className="flex items-center gap-3">
-                        <Plus className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <Plus className="w-4 h-4 text-indigo-700 shrink-0" />
                         <div>
                           <span className="block text-sm font-semibold text-slate-900">
-                            Tambah Mapel / Ujian Baru
+                            Tambah Mapel / Ujian Lain
                           </span>
                           <span className="block text-xs text-slate-500">
-                            Buat sesi baru tanpa menghapus sesi ini
+                            Buat analisis baru tanpa menimpa yang ini
                           </span>
                         </div>
                       </div>
@@ -2153,10 +2247,10 @@ const handleExportAllClasses = () => {
                         <RotateCcw className="w-4 h-4 text-slate-600 shrink-0" />
                         <div>
                           <span className="block text-sm font-semibold text-slate-900">
-                            Ganti Mapel / Sesi Ujian
+                            Pindah ke Mapel Lain
                           </span>
                           <span className="block text-xs text-slate-500">
-                            Beralih ke sesi mapel atau ujian tersimpan lain
+                            Buka mapel atau ujian lain yang sudah disimpan
                           </span>
                         </div>
                       </div>
@@ -2175,10 +2269,10 @@ const handleExportAllClasses = () => {
                         <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />
                         <div>
                           <span className="block text-sm font-bold text-rose-800">
-                            Hapus Sesi Ini
+                            Hapus Mapel Ini
                           </span>
                           <span className="block text-xs text-rose-600/80">
-                            Hapus {activeSubjectName} ({examType}) dari perangkat
+                            Hapus {activeSubjectName} ({examType}) dari HP/laptop ini
                           </span>
                         </div>
                       </div>
@@ -2591,10 +2685,10 @@ const handleExportAllClasses = () => {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-base font-bold text-slate-900 truncate">
-                    Pilih &amp; Kelola Sesi Analisis
+                    Pindah Mapel / Ujian
                   </h3>
                   <p className="text-xs text-slate-500 truncate">
-                    Beralih antar mapel / jenis ujian atau buat sesi ujian baru
+                    Pilih mapel yang mau dilanjutkan atau buat baru
                   </p>
                 </div>
               </div>
@@ -2613,7 +2707,7 @@ const handleExportAllClasses = () => {
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 shadow-2xs">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <p className="text-[11.5px] text-emerald-800 leading-relaxed font-medium">
-                  Data nilai dan progres seluruh sesi <strong>tersimpan terpisah per jenis ujian</strong> secara otomatis. Membuat sesi ujian baru (misal SAS 1 / STS 2) tidak akan menimpa arsip ujian sebelumnya.
+                  Tenang, nilai setiap ujian <strong>disimpan terpisah</strong>. Membuat analisis SAS 1 atau STS 2 tidak menimpa nilai ujian sebelumnya.
                 </p>
               </div>
 
@@ -3296,15 +3390,15 @@ const handleExportAllClasses = () => {
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
               <p className="font-bold text-slate-800 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Cara Membuka di Laptop / PC:</span>
+                <span>Cara Buka di HP / Laptop Lain:</span>
               </p>
               <ol className="list-decimal list-inside space-y-1 text-slate-600 text-[11px] font-medium leading-relaxed">
-                <li>Buka web Evaluasi Pembelajaran di laptop Anda.</li>
+                <li>Buka menu Analisis Soal di perangkat satunya.</li>
                 <li>
-                  Klik tombol <strong className="text-slate-800">"Buka / Pulihkan Analisis"</strong> di menu atas.
+                  Klik kartu <strong className="text-slate-800">"Buka / Pindah HP"</strong> di bagian atas.
                 </li>
                 <li>
-                  Pilih tab <strong className="text-sky-700">"Tarik Analisis"</strong> dan masukkan kode 6-digit di atas.
+                  Pilih tab <strong className="text-sky-700">"Tarik Kode"</strong> lalu ketik kode 6-digit di atas.
                 </li>
               </ol>
             </div>

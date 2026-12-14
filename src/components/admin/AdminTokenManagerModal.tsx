@@ -46,6 +46,54 @@ type PendingTokenConfirm =
   | { type: 'kick_user'; tokenCode: string; deviceId: string; userLabel: string }
   | null;
 
+interface SafeNumericInputProps {
+  value: number;
+  min: number;
+  max: number;
+  required?: boolean;
+  onChange: (val: number) => void;
+  className?: string;
+}
+
+const SafeNumericInput: React.FC<SafeNumericInputProps> = ({
+  value,
+  min,
+  max,
+  required,
+  onChange,
+  className,
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      required={required}
+      value={draft !== null ? draft : String(value)}
+      onFocus={() => setDraft(String(value))}
+      onChange={(e) => {
+        const cleaned = e.target.value.replace(/[^0-9]/g, '');
+        setDraft(cleaned);
+        if (cleaned !== '') {
+          const parsed = parseInt(cleaned, 10);
+          if (!Number.isNaN(parsed)) {
+            onChange(Math.min(max, parsed));
+          }
+        }
+      }}
+      onBlur={() => {
+        const parsed = parseInt(draft ?? String(value), 10);
+        const finalVal = Number.isNaN(parsed) ? min : Math.max(min, Math.min(max, parsed));
+        onChange(finalVal);
+        setDraft(null);
+      }}
+      className={className}
+    />
+  );
+};
+
 export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
   isOpen,
   onClose,
@@ -499,9 +547,14 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                           type="text"
                           required
                           value={customCode}
-                          onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
+                          onChange={(e) => setCustomCode(e.target.value)}
+                          onBlur={() => setCustomCode((prev) => prev.trim().toUpperCase())}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
                           placeholder="AF-XXXX-XXXX"
-                          className="w-full rounded-xl border border-slate-300 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 font-mono font-bold outline-none focus:border-amber-500 uppercase"
+                          className="w-full rounded-xl border border-slate-300 bg-amber-50/40 px-3 py-2 text-base sm:text-xs text-amber-800 font-mono font-bold outline-none focus:border-amber-500 uppercase"
                         />
                         <button
                           type="button"
@@ -518,13 +571,12 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                         Batas Maksimal Pengguna
                       </label>
                       <div className="flex items-center gap-2">
-                        <input
-                          type="number"
+                        <SafeNumericInput
                           min={1}
                           max={50}
                           value={maxDevices}
-                          onChange={(e) => setMaxDevices(parseInt(e.target.value, 10) || 1)}
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
+                          onChange={setMaxDevices}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
                         />
                         <span className="text-[11px] text-slate-500 whitespace-nowrap">Slot Akun</span>
                       </div>
@@ -570,13 +622,12 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           Masukkan Jumlah Hari
                         </label>
-                        <input
-                          type="number"
+                        <SafeNumericInput
                           min={1}
                           max={3650}
                           value={customDays}
-                          onChange={(e) => setCustomDays(parseInt(e.target.value, 10) || 1)}
-                          className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
+                          onChange={setCustomDays}
+                          className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
                         />
                       </div>
                     )}
@@ -635,14 +686,13 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Jumlah Token Dibuat
                       </label>
-                      <input
-                        type="number"
+                      <SafeNumericInput
                         min={1}
                         max={50}
                         required
                         value={bulkCount}
-                        onChange={(e) => setBulkCount(parseInt(e.target.value, 10) || 1)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
+                        onChange={setBulkCount}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
                       />
                     </div>
 
@@ -654,9 +704,14 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                         type="text"
                         required
                         value={bulkPrefix}
-                        onChange={(e) => setBulkPrefix(e.target.value.toUpperCase())}
+                        onChange={(e) => setBulkPrefix(e.target.value)}
+                        onBlur={() => setBulkPrefix((prev) => prev.trim().toUpperCase())}
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
                         placeholder="AF atau SDIT"
-                        className="w-full rounded-xl border border-slate-300 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 font-mono font-bold outline-none focus:border-amber-500 uppercase"
+                        className="w-full rounded-xl border border-slate-300 bg-amber-50/40 px-3 py-2 text-base sm:text-xs text-amber-800 font-mono font-bold outline-none focus:border-amber-500 uppercase"
                       />
                     </div>
 
@@ -664,14 +719,13 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Maksimal Pengguna Tiap Token
                       </label>
-                      <input
-                        type="number"
+                      <SafeNumericInput
                         min={1}
                         max={20}
                         required
                         value={bulkMaxDevices}
-                        onChange={(e) => setBulkMaxDevices(parseInt(e.target.value, 10) || 1)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
+                        onChange={setBulkMaxDevices}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
                       />
                     </div>
 
@@ -1131,13 +1185,12 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Kuota Maksimal Pengguna (Slot Akun)
                 </label>
-                <input
-                  type="number"
+                <SafeNumericInput
                   min={1}
                   max={50}
                   value={newMaxDevicesInput}
-                  onChange={(e) => setNewMaxDevicesInput(parseInt(e.target.value, 10) || 1)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
+                  onChange={setNewMaxDevicesInput}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none focus:border-amber-500"
                 />
               </div>
             </div>

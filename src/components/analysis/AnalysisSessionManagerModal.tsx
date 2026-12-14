@@ -61,11 +61,13 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
   };
 
   const savedSessionsList = useMemo(() => {
-    return Object.values(sessionsMap).sort((a, b) => {
-      const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      return timeB - timeA;
-    });
+    return Object.values(sessionsMap)
+      .filter((s) => s && s.createdInMode !== 'GURU_BIDANG')
+      .sort((a, b) => {
+        const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+        const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+        return timeB - timeA;
+      });
   }, [sessionsMap]);
 
   if (!isOpen) return null;
@@ -86,10 +88,10 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
             </div>
             <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                Pilih &amp; Beralih Sesi Analisis
+                Pindah Kelas / Ujian
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Beralih antar kelas yang pernah dibuat tanpa risiko kehilangan data
+                Pilih analisis kelas lain tanpa khawatir data hilang
               </p>
             </div>
           </div>
@@ -97,7 +99,7 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0"
-            title="Tutup dialog"
+            title="Tutup"
           >
             <X className="w-4 h-4" />
           </button>
@@ -109,7 +111,7 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
           <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <p className="text-xs text-emerald-900 leading-relaxed">
-              <strong className="text-emerald-950 font-semibold">Data Progres Tersimpan Aman:</strong> Seluruh nilai, mata pelajaran, dan konfigurasi butir soal yang telah Anda isi tersimpan otomatis di perangkat dan tidak akan hilang saat beralih sesi.
+              <strong className="text-emerald-950 font-semibold">Tenang, Nilai Aman:</strong> Semua nilai, mapel, dan pengaturan soal yang sudah diisi otomatis tersimpan di perangkat ini dan tidak akan hilang saat pindah kelas.
             </p>
           </div>
 
@@ -117,19 +119,19 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
           <div>
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Sesi Kelas Tersimpan ({savedSessionsList.length})
+                Kelas yang Tersimpan ({savedSessionsList.length})
               </span>
               <span className="text-[11px] text-slate-500 hidden sm:inline">
-                Klik &quot;Buka Sesi Ini&quot; untuk beralih
+                Klik &quot;Buka Kelas Ini&quot; untuk pindah
               </span>
             </div>
 
             {savedSessionsList.length === 0 ? (
               <div className="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
                 <FolderOpen className="w-8 h-8 text-slate-400 mx-auto" />
-                <p className="text-xs font-bold text-slate-700">Belum Ada Sesi Tersimpan</p>
+                <p className="text-xs font-bold text-slate-700">Belum Ada Kelas Tersimpan</p>
                 <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                  Silakan buat sesi analisis pertama Anda dengan menekan tombol buat sesi baru di bawah.
+                  Silakan buat analisis kelas pertama Anda lewat tombol di bawah.
                 </p>
               </div>
             ) : (
@@ -215,12 +217,12 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
                             }}
                             className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                           >
-                            <span>Buka Sesi Ini</span>
+                            <span>Buka Kelas Ini</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         ) : (
                           <span className="px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-100 rounded-lg">
-                            Sesi Terpilih
+                            Sedang Dibuka
                           </span>
                         )}
                       </div>
@@ -234,9 +236,9 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
           {/* Opsi Buat Sesi Baru */}
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Ingin Menganalisis Kelas Baru?</h4>
+              <h4 className="text-xs font-bold text-slate-900">Mau Buat Analisis Kelas Baru?</h4>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Sesi kelas aktif saat ini tetap tersimpan aman di riwayat dan dapat dibuka kembali.
+                Kelas yang sedang dibuka tetap tersimpan aman dan bisa dibuka lagi nanti.
               </p>
             </div>
             <button
@@ -248,7 +250,7 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
               className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white hover:bg-slate-100 active:scale-95 border border-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0 shadow-xs"
             >
               <Plus className="w-3.5 h-3.5 text-sky-600" />
-              <span>+ Konfigurasi Sesi Baru</span>
+              <span>Buat Analisis Kelas Baru</span>
             </button>
           </div>
         </div>
@@ -260,7 +262,7 @@ export const AnalysisSessionManagerModal: React.FC<AnalysisSessionManagerModalPr
             onClick={onClose}
             className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-all shadow-xs"
           >
-            Tutup (Tetap di Sesi Saat Ini)
+            Tutup
           </button>
         </div>
       </div>

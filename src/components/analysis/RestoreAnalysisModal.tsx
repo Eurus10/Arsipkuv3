@@ -129,10 +129,10 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                Buka / Pulihkan Analisis
+                Buka File / Pindah HP
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Pilih metode pembukaan file atau pemindahan sesi antar perangkat
+                Lanjutkan kerjaan dari file Excel atau HP/laptop lain
               </p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shadow-2xs shrink-0"
-            title="Tutup dialog"
+            title="Tutup"
           >
             <X className="w-4 h-4" />
           </button>
@@ -161,7 +161,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">Import Excel</span>
+            <span className="truncate">Buka Excel</span>
           </button>
 
           <button
@@ -177,7 +177,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
             }`}
           >
             <ArrowRightLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">Tarik Analisis</span>
+            <span className="truncate">Tarik Kode</span>
           </button>
 
           <button
@@ -193,7 +193,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
             }`}
           >
             <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">Template Kosong</span>
+            <span className="truncate">Excel Kosong</span>
           </button>
         </div>
 
@@ -210,7 +210,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
-                    Pulihkan Proyek Analisis dari File Excel (.xlsx)
+                    Lanjut Garap dari File Excel (.xlsx)
                   </h4>
                   </div>
               </div>
@@ -219,10 +219,10 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                 <FileSpreadsheet className="w-10 h-10 text-emerald-600 mx-auto" />
                 <div>
                   <p className="text-sm font-bold text-slate-900">
-                    Buka File Excel Proyek Analisis
+                    Pilih File Excel Analisis
                   </p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Mendukung file unduhan dari Mode Wali Kelas maupun Mode Guru Bidang
+                    Bisa file unduhan dari Wali Kelas maupun Guru Mapel
                   </p>
                 </div>
 
@@ -235,7 +235,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                     }}
                     className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs active:scale-95 transition-all cursor-pointer inline-flex items-center gap-2"
                   >
-                    <span>Pilih Berkas Excel & Buka</span>
+                    <span>Pilih File Excel &amp; Buka</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -244,7 +244,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
           )}
 
           {/* ====================================================
-              MENU 2: TARIK ANALISIS (PINDAH HP ↔ LAPTOP VIA KODE)
+              MENU 2: TARIK KODE (PINDAH HP ↔ LAPTOP)
               ==================================================== */}
           {activeTab === 'TARIK' && (
             <div className="space-y-4 animate-[fadeIn_150ms_ease-out]">
@@ -255,7 +255,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <h4 className="text-xs font-bold text-sky-950 uppercase tracking-wider">
-                      Tarik Sesi Analisis Antar-Perangkat Secara Instan
+                      Pindah Kerjaan dari HP / Laptop Lain
                     </h4>
                   </div>
                 </div>
@@ -265,13 +265,17 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
               <form onSubmit={handlePullSession} className="space-y-4">
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Masukkan 6-Digit Kode Tarik dari HP / Perangkat Lain
+                    Ketik 6-Digit Kode Tarik dari Perangkat Lain
                   </label>
 
                   <div className="relative max-w-sm mx-auto">
                     <input
                       type="text"
                       inputMode="numeric"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="done"
                       maxLength={6}
                       value={transferCode}
                       onChange={(e) => {
@@ -285,7 +289,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                   </div>
 
                   <p className="text-[11px] text-slate-500 text-center font-medium">
-                    Kode ini didapatkan dengan menekan tombol <strong>"Kode Tarik"</strong> pada sesi analisis di HP atau perangkat lain Anda.
+                    Kode 6 digit ini didapat dari tombol <strong>&quot;Pindah HP/Laptop&quot;</strong> di perangkat Anda sebelumnya.
                   </p>
                 </div>
 
@@ -320,7 +324,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                     ) : (
                       <>
                         <ArrowRightLeft className="w-4 h-4" />
-                        <span>Tarik & Pulihkan Sesi ke Perangkat Ini</span>
+                        <span>Buka Data di Perangkat Ini</span>
                       </>
                     )}
                   </button>
@@ -329,13 +333,13 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
 
               {/* Info Kuota Hemat */}
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
-                <span className="font-bold text-slate-800">Masa aktif: 24 Jam</span>
+                <span className="font-bold text-slate-800">Kode berlaku selama 24 Jam</span>
               </div>
             </div>
           )}
 
           {/* ====================================================
-              MENU 3: UNDUH TEMPLATE KOSONG (LEGACY BLANK)
+              MENU 3: UNDUH TEMPLATE KOSONG
               ==================================================== */}
           {activeTab === 'BLANK' && (
             <form onSubmit={handleBlankDownloadSubmit} className="space-y-4 animate-[fadeIn_150ms_ease-out]">
@@ -345,68 +349,80 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-indigo-950 uppercase tracking-wider">
-                    Unduh Format Blanko Excel Kosong (Tanpa Mengisi Nilai di Web)
+                    Unduh Format Excel Kosong (Isi Manual di Excel)
                   </h4>
                 </div>
               </div>
 
-              {/* 1. Pilih Kelas */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Pilih Rombel Kelas
-                </label>
-                <select
-                  value={blankClassId}
-                  onChange={(e) => setBlankClassId(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
-                >
-                  {masterClasses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      Kelas {c.name || c.id} {c.waliKelas ? `— ${c.waliKelas}` : ''}
-                    </option>
-                  ))}
-                </select>
+              {/* 1. Pilih Kelas & Bagian C */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Pilih Kelas
+                  </label>
+                  <select
+                    value={blankClassId}
+                    onChange={(e) => setBlankClassId(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white"
+                  >
+                    {masterClasses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Kelas {c.name || c.id} {c.waliKelas ? `— ${c.waliKelas}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Jenis Bagian C
+                  </label>
+                  <select
+                    value={blankTypeC}
+                    onChange={(e) => setBlankTypeC(e.target.value as 'Essay/Uraian' | 'Menjodohkan')}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white cursor-pointer"
+                  >
+                    <option value="Essay/Uraian">Essay / Uraian</option>
+                    <option value="Menjodohkan">Menjodohkan</option>
+                  </select>
+                </div>
               </div>
 
-              {/* 2. Konfigurasi Butir Soal */}
+              {/* 2. Konfigurasi Butir Soal (pakai PillStepper agar angka di HP tidak loncat) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
                   <label className="text-[11px] font-bold text-slate-700 block">Pilihan Ganda (PG)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
+                  <PillStepper
                     value={blankPgCount}
-                    onChange={(e) => setBlankPgCount(Number(e.target.value) || 0)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800"
-                  />
-                  <p className="text-[10px] text-slate-400">Default resmi: 25</p>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700 block">Isian Singkat</label>
-                  <input
-                    type="number"
+                    onChange={setBlankPgCount}
                     min={0}
                     max={100}
-                    value={blankIsianCount}
-                    onChange={(e) => setBlankIsianCount(Number(e.target.value) || 0)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                    className="w-full"
                   />
-                  <p className="text-[10px] text-slate-400">Default resmi: 10</p>
+                  <p className="text-[10px] text-slate-400">Default: 25 soal</p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700 block">Uraian / Menjodohkan</label>
-                  <input
-                    type="number"
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <label className="text-[11px] font-bold text-slate-700 block">Isian Singkat</label>
+                  <PillStepper
+                    value={blankIsianCount}
+                    onChange={setBlankIsianCount}
+                    min={0}
+                    max={100}
+                    className="w-full"
+                  />
+                  <p className="text-[10px] text-slate-400">Default: 10 soal</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <label className="text-[11px] font-bold text-slate-700 block">{blankTypeC}</label>
+                  <PillStepper
+                    value={blankCCount}
+                    onChange={setBlankCCount}
                     min={0}
                     max={50}
-                    value={blankCCount}
-                    onChange={(e) => setBlankCCount(Number(e.target.value) || 0)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                    className="w-full"
                   />
-                  <p className="text-[10px] text-slate-400">Default resmi: 5</p>
+                  <p className="text-[10px] text-slate-400">Default: 5 soal</p>
                 </div>
               </div>
 
@@ -416,7 +432,7 @@ export const RestoreAnalysisModal: React.FC<RestoreAnalysisModalProps> = ({
                   className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs active:scale-98 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Berkas Template Excel Kosong</span>
+                  <span>Unduh File Excel Kosong (.xlsx)</span>
                 </button>
               </div>
             </form>

@@ -142,6 +142,28 @@ function formatDateTime(isoString?: string): string {
   }
 }
 
+function extractClassTokens(doc: UnifiedDocumentItem): string[] {
+  const payloadSelected = doc.rawAnalysis?.payload?.selectedClassIds;
+  const rawList: string[] = Array.isArray(payloadSelected) && payloadSelected.length > 0
+    ? payloadSelected.map((c: unknown) => String(c ?? ''))
+    : (doc.className || doc.classId || '').split(',');
+
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+
+  for (const item of rawList) {
+    const cleaned = item.replace(/^kelas\s+/i, '').trim();
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      tokens.push(cleaned);
+    }
+  }
+
+  return tokens.length > 0 ? tokens : [doc.className || doc.classId || '-'];
+}
+
 export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsModalProps> = ({
   isOpen,
   onClose,
@@ -156,7 +178,8 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
   const [typeFilter, setTypeFilter] = useState<'all' | 'analisis' | 'absensi' | 'nilai'>('all');
   const [schoolYearFilter, setSchoolYearFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [expandedSubId, setExpandedSubId] = useState<string | null>(null);
+  const [checklistModalDocId, setChecklistModalDocId] = useState<string | null>(null);
+  const [classListModalDoc, setClassListModalDoc] = useState<UnifiedDocumentItem | null>(null);
   const [isUpdatingSubject, setIsUpdatingSubject] = useState<string | null>(null);
   const [revisingSubject, setRevisingSubject] = useState<{
     submissionId: string;
@@ -354,7 +377,9 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
         // Search query
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
-          const matchClass = (doc.className || '').toLowerCase().includes(q);
+          const matchClass =
+            (doc.className || '').toLowerCase().includes(q) ||
+            extractClassTokens(doc).join(' ').toLowerCase().includes(q);
           const matchTeacher = (doc.teacherName || '').toLowerCase().includes(q);
           const matchTitle = (doc.title || '').toLowerCase().includes(q);
           const matchSubtitle = (doc.subtitle || '').toLowerCase().includes(q);
@@ -392,6 +417,54 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredAndSortedDocuments.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredAndSortedDocuments, currentPage]);
+
+  const activeChecklistDoc = useMemo(() => {
+    if (!checklistModalDocId) return null;
+    return allUnifiedDocuments.find((d) => d.id === checklistModalDocId) || null;
+  }, [allUnifiedDocuments, checklistModalDocId]);
+
+  // Escape key hierarchy for child modals
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showSupabaseSettingsModal && !isTestingSupabase) {
+        setShowSupabaseSettingsModal(false);
+        return;
+      }
+      if (showAnnouncementModal) {
+        setShowAnnouncementModal(false);
+        return;
+      }
+      if (checklistModalDocId) {
+        setChecklistModalDocId(null);
+        setRevisingSubject(null);
+        setSubjectRevisionNote('');
+        return;
+      }
+      if (classListModalDoc) {
+        setClassListModalDoc(null);
+        return;
+      }
+      if (showChatModal) {
+        setShowChatModal(false);
+        setChatSubmission(null);
+        return;
+      }
+      onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    isOpen,
+    showSupabaseSettingsModal,
+    isTestingSupabase,
+    showAnnouncementModal,
+    checklistModalDocId,
+    classListModalDoc,
+    showChatModal,
+    onClose,
+  ]);
 
   // Handlers for Marking Printed
   const handleMarkAsPrinted = async (doc: UnifiedDocumentItem) => {
@@ -902,6 +975,14 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       } else if (doc.sourceType === 'nilai') {
         await deleteGradeSubmission(doc.id);
       }
+      if (checklistModalDocId === doc.id) {
+        setChecklistModalDocId(null);
+        setRevisingSubject(null);
+        setSubjectRevisionNote('');
+      }
+      if (classListModalDoc?.id === doc.id) {
+        setClassListModalDoc(null);
+      }
       setActionSuccessMsg('Dokumen berhasil dihapus dari antrean.');
       setTimeout(() => setActionSuccessMsg(null), 2500);
     } catch (err) {
@@ -1011,86 +1092,92 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/80 backdrop-blur-md animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-1.5 sm:p-4 md:p-5 bg-slate-950/80 backdrop-blur-md animate-[fadeIn_150ms_ease-out]"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (
+          e.target === e.currentTarget &&
+          !checklistModalDocId &&
+          !classListModalDoc &&
+          !showAnnouncementModal &&
+          !showSupabaseSettingsModal &&
+          !showChatModal
+        ) {
+          onClose();
+        }
       }}
     >
       {/* Outer Card Styled in Arsipku Light Aesthetics */}
-      <div className="w-full max-w-6xl bg-[#F6FAF8] border border-slate-200/90 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 text-slate-800 max-h-[96vh] flex flex-col overflow-hidden">
+      <div className="w-full max-w-6xl bg-[#F6FAF8] border border-slate-200/90 rounded-2xl sm:rounded-3xl p-3 sm:p-4 md:p-5 shadow-2xl space-y-2.5 sm:space-y-3 text-slate-800 max-h-[96vh] flex flex-col overflow-hidden">
         
-        {/* ======================================================== */}
-        {/* TOP HEADER: Arsipku Brand & Utility Bar                 */}
-        {/* ======================================================== */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 pb-1">
-          {/* Left Brand Identity matching the attachment */}
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#00875A] text-white flex items-center justify-center shadow-md shadow-[#00875A]/25 shrink-0">
-              <Printer className="w-6 h-6 stroke-[2.2]" />
+        {/* TOP HEADER */}
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#00875A] text-white flex items-center justify-center shadow-sm shadow-[#00875A]/20 shrink-0">
+              <Printer className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
             </div>
-            <div className="flex items-center gap-3">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight">Arsipku</h2>
-              <div className="h-6 w-px bg-slate-300 hidden sm:block" />
-              <div>
-                <h3 className="text-sm font-bold text-slate-800 leading-tight">Pusat Cetak Dokumen</h3>
-                <p className="text-xs text-slate-500 font-medium">Arsip Digital SDIT AL FIKRI</p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+                  Pusat Cetak Dokumen
+                </h2>
+                <span className="hidden md:inline-block text-xs text-slate-400 font-semibold">
+                  · SDIT AL FIKRI
+                </span>
               </div>
+              <p className="text-[11px] text-slate-500 font-medium truncate md:hidden">
+                Arsipku · SDIT AL FIKRI
+              </p>
             </div>
           </div>
 
-          {/* Right Utility Buttons */}
-          <div className="flex items-center gap-2 flex-wrap sm:justify-end">
-            {/* Supabase Status Pill */}
+          <div className="flex items-center gap-1.5 shrink-0">
             {isConfiguredSupabase ? (
               <button
                 type="button"
                 onClick={handleOpenSupabaseSettings}
-                className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all shadow-xs"
+                className="h-9 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 title="Supabase Terhubung. Klik untuk melihat konfigurasi."
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Supabase</span>
-                <Settings className="w-3 h-3 text-emerald-600 opacity-80" />
+                <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                <span className="hidden sm:inline">Supabase</span>
+                <Settings className="w-3.5 h-3.5 text-emerald-700" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleOpenSupabaseSettings}
-                className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all shadow-xs animate-pulse"
+                className="h-9 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 title="Supabase belum terhubung! Klik untuk konfigurasi."
               >
-                <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-                <span>Hubungkan Supabase</span>
+                <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                <span className="hidden sm:inline">Hubungkan DB</span>
               </button>
             )}
 
-            {/* Refresh Button */}
             <button
               type="button"
               disabled={isRefreshingSupabase}
               onClick={handleRefreshSupabase}
-              className="p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+              className="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
               title="Segarkan antrean setoran dari Supabase"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshingSupabase ? 'animate-spin text-emerald-600' : ''}`} />
             </button>
 
-            {/* Broadcast Announcement Button */}
             <button
               type="button"
               onClick={() => setShowAnnouncementModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+              className="h-9 px-2.5 sm:px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Kirim pengumuman ke seluruh guru"
             >
-              <Megaphone className="w-3.5 h-3.5 text-amber-600" />
-              <span className="hidden md:inline">Kirim Info</span>
+              <Megaphone className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span className="hidden sm:inline">Kirim Info</span>
             </button>
 
-            {/* Close Modal Button */}
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer transition-all shadow-xs ml-auto sm:ml-0"
+              className="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 inline-flex items-center justify-center cursor-pointer transition-colors"
               title="Tutup Jendela"
             >
               <X className="w-4 h-4" />
@@ -1100,15 +1187,15 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
 
         {/* Action Success Toast */}
         {actionSuccessMsg && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between gap-2 shrink-0 animate-fadeIn">
-            <div className="flex items-center gap-2">
+          <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
               <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span className="font-semibold">{actionSuccessMsg}</span>
+              <span className="font-semibold truncate">{actionSuccessMsg}</span>
             </div>
             <button
               type="button"
               onClick={() => setActionSuccessMsg(null)}
-              className="text-emerald-600 hover:text-emerald-900 p-1"
+              className="text-emerald-700 hover:text-emerald-950 p-1 shrink-0 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1117,151 +1204,133 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
 
         {/* Action Warning Toast */}
         {actionWarningMsg && (
-          <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl flex items-center justify-between gap-2 shrink-0 animate-fadeIn">
-            <div className="flex items-center gap-2">
+          <div className="px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span className="font-semibold">{actionWarningMsg}</span>
+              <span className="font-semibold truncate">{actionWarningMsg}</span>
             </div>
             <button
               type="button"
               onClick={() => setActionWarningMsg(null)}
-              className="text-amber-600 hover:text-amber-900 p-1"
+              className="text-amber-700 hover:text-amber-950 p-1 shrink-0 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
-        {/* ======================================================== */}
-        {/* 3 TOP KPI SUMMARY CARDS                                 */}
-        {/* ======================================================== */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 shrink-0">
-          {/* Card 1: Total Dokumen */}
-          <div className="bg-[#EAF7EE] border border-[#D0F0DB] rounded-2xl p-4 flex items-center gap-4 shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-white border border-[#D0F0DB] text-[#00875A] flex items-center justify-center shadow-xs shrink-0">
-              <FileSpreadsheet className="w-6 h-6 stroke-[2]" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-600">Total Dokumen</p>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none mt-0.5">
+        {/* COMPACT 3-COLUMN INTERACTIVE SUMMARY BAR (Status Filter + Counter) */}
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setStatusFilter('all')}
+            aria-pressed={statusFilter === 'all'}
+            className={`rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 border text-left transition-all cursor-pointer flex items-center justify-between gap-2 min-h-[44px] ${
+              statusFilter === 'all'
+                ? 'bg-[#EAF7EE] border-[#00875A] ring-2 ring-[#00875A]/15 shadow-xs'
+                : 'bg-white hover:bg-slate-50 border-slate-200'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-600 truncate">
+                Total Dokumen
+              </p>
+              <p className="text-base sm:text-xl font-black text-slate-900 tabular-nums leading-tight mt-0.5">
                 {totalCount}
               </p>
             </div>
-          </div>
-
-          {/* Card 2: Belum Dicetak */}
-          <div className="bg-[#FFF9EE] border border-[#FDE8C7] rounded-2xl p-4 flex items-center gap-4 shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-white border border-[#FDE8C7] text-amber-600 flex items-center justify-center shadow-xs shrink-0">
-              <Printer className="w-6 h-6 stroke-[2]" />
+            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-white border border-[#D0F0DB] text-[#00875A] items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
             </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-600">Belum Dicetak</p>
-              <p className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight leading-none mt-0.5">
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter('unprinted')}
+            aria-pressed={statusFilter === 'unprinted'}
+            className={`rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 border text-left transition-all cursor-pointer flex items-center justify-between gap-2 min-h-[44px] ${
+              statusFilter === 'unprinted'
+                ? 'bg-[#FFF9EE] border-amber-500 ring-2 ring-amber-500/15 shadow-xs'
+                : 'bg-white hover:bg-slate-50 border-slate-200'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-600 truncate">
+                Belum Dicetak
+              </p>
+              <p className="text-base sm:text-xl font-black text-amber-600 tabular-nums leading-tight mt-0.5">
                 {unprintedCount}
               </p>
             </div>
-          </div>
-
-          {/* Card 3: Sudah Dicetak */}
-          <div className="bg-[#EEFBF4] border border-[#C8F2DA] rounded-2xl p-4 flex items-center gap-4 shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-white border border-[#C8F2DA] text-emerald-600 flex items-center justify-center shadow-xs shrink-0">
-              <CheckCircle2 className="w-6 h-6 stroke-[2]" />
+            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-white border border-[#FDE8C7] text-amber-600 items-center justify-center shrink-0">
+              <Printer className="w-4 h-4 stroke-[2]" />
             </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-600">Sudah Dicetak</p>
-              <p className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight leading-none mt-0.5">
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setStatusFilter('printed')}
+            aria-pressed={statusFilter === 'printed'}
+            className={`rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 border text-left transition-all cursor-pointer flex items-center justify-between gap-2 min-h-[44px] ${
+              statusFilter === 'printed'
+                ? 'bg-[#EEFBF4] border-emerald-600 ring-2 ring-emerald-600/15 shadow-xs'
+                : 'bg-white hover:bg-slate-50 border-slate-200'
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs font-semibold text-slate-600 truncate">
+                Sudah Dicetak
+              </p>
+              <p className="text-base sm:text-xl font-black text-emerald-700 tabular-nums leading-tight mt-0.5">
                 {printedCount}
               </p>
             </div>
-          </div>
+            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-white border border-[#C8F2DA] text-emerald-600 items-center justify-center shrink-0">
+              <CheckCircle2 className="w-4 h-4 stroke-[2]" />
+            </div>
+          </button>
         </div>
 
-        {/* ======================================================== */}
-        {/* FILTER BAR & SEARCH CONTROLS                             */}
-        {/* ======================================================== */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
-          {/* Status Tabs Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('all')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 shadow-xs ${
-                statusFilter === 'all'
-                  ? 'bg-[#00875A] text-white shadow-sm'
-                  : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'
-              }`}
-            >
-              Semua ({totalCount})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setStatusFilter('unprinted')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs ${
-                statusFilter === 'unprinted'
-                  ? 'bg-[#00875A] text-white shadow-sm'
-                  : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'
-              }`}
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Belum Dicetak ({unprintedCount})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setStatusFilter('printed')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs ${
-                statusFilter === 'printed'
-                  ? 'bg-[#00875A] text-white shadow-sm'
-                  : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Sudah Dicetak ({printedCount})</span>
-            </button>
-
-            {/* Document Type Filter Pill Selector */}
-            <div className="h-5 w-px bg-slate-300 mx-1 hidden sm:block" />
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as any)}
-              className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#00875A] cursor-pointer shadow-xs"
-            >
-              <option value="all">Semua Jenis Dokumen</option>
-              <option value="analisis">Analisis Nilai Saja</option>
-              <option value="absensi">Rekap Absensi Saja</option>
-              <option value="nilai">Daftar Nilai Saja</option>
-            </select>
+        {/* COMPACT SEARCH & FILTER STRIP */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari kelas (cth: 4A), nama guru, atau dokumen..."
+              className="w-full h-9 sm:h-10 pl-9 pr-8 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00875A] focus:ring-1 focus:ring-[#00875A]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                aria-label="Hapus pencarian"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* Search Input & TP Dropdown */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari kelas, jenis dokumen, atau nama guru..."
-                className="w-full pl-9 pr-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00875A] focus:ring-1 focus:ring-[#00875A] shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as 'all' | 'analisis' | 'absensi' | 'nilai')}
+              className="h-9 sm:h-10 bg-white border border-slate-200 rounded-xl px-2.5 sm:px-3 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#00875A] cursor-pointer"
+            >
+              <option value="all">Semua Jenis</option>
+              <option value="analisis">Analisis Nilai</option>
+              <option value="absensi">Rekap Absensi</option>
+              <option value="nilai">Daftar Nilai</option>
+            </select>
 
-            {/* Tahun Pelajaran Dropdown */}
-            <div className="relative shrink-0">
+            <div className="relative">
               <select
                 value={schoolYearFilter}
                 onChange={(e) => setSchoolYearFilter(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#00875A] cursor-pointer shadow-xs appearance-none"
+                className="w-full h-9 sm:h-10 bg-white border border-slate-200 rounded-xl pl-8 pr-7 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#00875A] cursor-pointer appearance-none"
               >
                 <option value="all">Semua TP</option>
                 {distinctSchoolYears.map((tp) => (
@@ -1271,26 +1340,25 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                 ))}
               </select>
               <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </div>
 
-        {/* ======================================================== */}
-        {/* UNIFIED DOCUMENT LIST TABLE                             */}
-        {/* ======================================================== */}
+        {/* UNIFIED DOCUMENT LIST (Desktop Table + Mobile Cards) */}
         <div className="flex-1 bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden flex flex-col min-h-0">
-          <div className="overflow-x-auto overflow-y-auto flex-1 custom-scrollbar">
+          {/* Desktop / Tablet Table View */}
+          <div className="hidden md:block overflow-x-auto overflow-y-auto flex-1 custom-scrollbar">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F8FAF9] border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky top-0 z-10">
-                  <th className="py-3.5 px-3 text-center w-12">No</th>
-                  <th className="py-3.5 px-4 min-w-[200px]">Dokumen</th>
-                  <th className="py-3.5 px-3 text-center w-20">Kelas</th>
-                  <th className="py-3.5 px-4 min-w-[150px]">Disetor Oleh</th>
-                  <th className="py-3.5 px-4 min-w-[160px]">Tanggal Setor</th>
-                  <th className="py-3.5 px-4 min-w-[160px] text-center">Status Cetak</th>
-                  <th className="py-3.5 px-4 text-center min-w-[190px]">Aksi</th>
+                  <th className="py-3 px-3 text-center w-12">No</th>
+                  <th className="py-3 px-4 min-w-[220px]">Dokumen</th>
+                  <th className="py-3 px-3 text-center w-32">Kelas</th>
+                  <th className="py-3 px-4 min-w-[150px]">Disetor Oleh</th>
+                  <th className="py-3 px-4 min-w-[150px]">Tanggal Setor</th>
+                  <th className="py-3 px-4 min-w-[140px] text-center">Status Cetak</th>
+                  <th className="py-3 px-4 text-center min-w-[200px]">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1299,7 +1367,9 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                     <td colSpan={7} className="py-14 text-center text-slate-400">
                       <div className="flex flex-col items-center justify-center gap-2">
                         <Inbox className="w-8 h-8 text-slate-300" />
-                        <p className="text-xs font-semibold text-slate-500">Tidak ada dokumen yang sesuai dengan filter.</p>
+                        <p className="text-xs font-semibold text-slate-500">
+                          Tidak ada dokumen yang sesuai dengan filter.
+                        </p>
                       </div>
                     </td>
                   </tr>
@@ -1309,440 +1379,201 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                     const isAttendance = doc.sourceType === 'absensi';
                     const isGradeBook = doc.sourceType === 'nilai';
 
+                    const classTokens = extractClassTokens(doc);
+                    const isMultiClassCollapsed = classTokens.length > 3;
+
                     const subjectStatuses = doc.rawAnalysis?.subjectStatuses;
                     const subjectEntries = subjectStatuses ? Object.entries(subjectStatuses) : [];
-                    const isChecklistExpanded =
-                      expandedSubId === doc.id && subjectEntries.length > 0;
                     const finishedSubjectsCount = subjectEntries.filter(
                       ([, st]) => st.status === 'telah_diprint' || st.status === 'disetujui'
                     ).length;
 
                     return (
-                      <React.Fragment key={doc.id}>
-                        <tr
-                          className={`hover:bg-slate-50/80 transition-colors group ${
-                            !doc.isPrinted ? 'bg-amber-50/10' : ''
-                          }`}
-                        >
-                          {/* No */}
-                          <td className="py-3.5 px-3 text-center text-xs font-semibold text-slate-400 tabular-nums">
-                            {rowNumber}
-                          </td>
+                      <tr
+                        key={doc.id}
+                        className={`hover:bg-slate-50/80 transition-colors group ${
+                          !doc.isPrinted ? 'bg-amber-50/10' : ''
+                        }`}
+                      >
+                        <td className="py-3 px-3 text-center text-xs font-semibold text-slate-400 tabular-nums">
+                          {rowNumber}
+                        </td>
 
-                          {/* Dokumen: Icon + Title + Subtitle */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 shadow-xs ${
-                                  isAttendance
-                                    ? 'bg-rose-50 border-rose-200 text-rose-500'
-                                    : isGradeBook
-                                    ? 'bg-sky-50 border-sky-200 text-sky-600'
-                                    : 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                                }`}
-                              >
-                                {isAttendance ? (
-                                  <FileText className="w-4 h-4 stroke-[2]" />
-                                ) : isGradeBook ? (
-                                  <BookOpen className="w-4 h-4 stroke-[2]" />
-                                ) : (
-                                  <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#00875A] transition-colors truncate">
-                                  {doc.title}
-                                </p>
-                                <p className="text-[11px] text-slate-500 font-medium truncate">
-                                  {doc.subtitle}
-                                </p>
-                                {isGradeBook && doc.rawGrade?.teacherNote && (
-                                  <p className="text-[10px] text-sky-700 font-medium truncate mt-0.5">
-                                    Catatan: {doc.rawGrade.teacherNote}
-                                  </p>
-                                )}
-                                {subjectEntries.length > 0 && (
-                                  <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200 tabular-nums">
-                                      {finishedSubjectsCount}/{subjectEntries.length} Mapel Selesai
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const subId = doc.id;
-                                        setExpandedSubId((prev) => (prev === subId ? null : subId));
-                                      }}
-                                      className="text-[11px] font-bold text-[#00875A] hover:underline cursor-pointer flex items-center gap-1"
-                                    >
-                                      <span>
-                                        {isChecklistExpanded ? 'Tutup Checklist' : 'Detail & Checklist Mapel'}
-                                      </span>
-                                      <ChevronDown
-                                        className={`w-3 h-3 transition-transform ${
-                                          isChecklistExpanded ? 'rotate-180' : ''
-                                        }`}
-                                      />
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Kelas: Rounded green badge */}
-                          <td className="py-3.5 px-3 text-center">
-                            <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-xs inline-block shadow-2xs">
-                              {doc.className}
-                            </span>
-                          </td>
-
-                          {/* Disetor Oleh */}
-                          <td className="py-3.5 px-4">
-                            <p className="text-xs font-semibold text-slate-800 truncate">
-                              {doc.teacherName}
-                            </p>
-                            <p className="text-[10px] text-slate-400 font-medium">
-                              TP {doc.schoolYear}
-                            </p>
-                          </td>
-
-                          {/* Tanggal Setor */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium whitespace-nowrap">
-                              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>{formatDateTime(doc.submittedAt)}</span>
-                            </div>
-                          </td>
-
-                          {/* Status Cetak */}
-                          <td className="py-3.5 px-4 text-center">
-                            {doc.isPrinted ? (
-                              <div className="inline-flex flex-col items-center">
-                                <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                  <span>Sudah Dicetak</span>
-                                </span>
-                                {doc.printedAt && (
-                                  <span className="text-[10px] text-slate-400 font-medium mt-1">
-                                    {formatDateTime(doc.printedAt)}
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <div className="inline-flex flex-col items-center">
-                                <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs animate-pulse">
-                                  <Printer className="w-3.5 h-3.5 text-amber-600" />
-                                  <span>Belum Dicetak</span>
-                                </span>
-                              </div>
-                            )}
-                          </td>
-
-                          {/* Aksi: Unduh & Tandai Cetak */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center justify-center gap-2">
-                              {/* Tombol Unduh */}
-                              <button
-                                type="button"
-                                onClick={() => handleDownloadDoc(doc)}
-                                className="px-3 py-1.5 rounded-xl bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] font-bold text-xs inline-flex items-center gap-1.5 border border-[#C2E7CC] transition-all cursor-pointer shadow-xs active:scale-95"
-                                title="Unduh format Excel resmi"
-                              >
-                                <Download className="w-3.5 h-3.5 stroke-[2.2]" />
-                                <span>Unduh</span>
-                              </button>
-
-                              {/* Tombol Tandai Cetak / Batal Cetak */}
-                              {!doc.isPrinted ? (
-                                <button
-                                  type="button"
-                                  disabled={updatingDocId === doc.id}
-                                  onClick={() => handleMarkAsPrinted(doc)}
-                                  className="px-3.5 py-1.5 rounded-xl bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-wait"
-                                  title="Tandai dokumen selesai dicetak (otomatis pindah ke bawah antrean)"
-                                >
-                                  {updatingDocId === doc.id ? (
-                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                  ) : (
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                  )}
-                                  <span>{updatingDocId === doc.id ? 'Menyimpan...' : 'Tandai Cetak'}</span>
-                                </button>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                                isAttendance
+                                  ? 'bg-rose-50 border-rose-200 text-rose-500'
+                                  : isGradeBook
+                                  ? 'bg-sky-50 border-sky-200 text-sky-600'
+                                  : 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                              }`}
+                            >
+                              {isAttendance ? (
+                                <FileText className="w-4 h-4 stroke-[2]" />
+                              ) : isGradeBook ? (
+                                <BookOpen className="w-4 h-4 stroke-[2]" />
                               ) : (
-                                <button
-                                  type="button"
-                                  disabled={updatingDocId === doc.id}
-                                  onClick={() => handleRevertToUnprinted(doc)}
-                                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-all cursor-pointer shadow-2xs disabled:opacity-60"
-                                  title="Kembalikan status ke Belum Dicetak"
-                                >
-                                  <RotateCcw className={`w-3.5 h-3.5 ${updatingDocId === doc.id ? 'animate-spin' : ''}`} />
-                                </button>
+                                <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
                               )}
-
-                              {/* Chat Diskusi Guru (Khusus Analisis) */}
-                              {doc.rawAnalysis && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setChatSubmission(doc.rawAnalysis!);
-                                    setShowChatModal(true);
-                                  }}
-                                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-indigo-600 transition-all cursor-pointer shadow-2xs"
-                                  title="Buka ruang diskusi dengan guru"
-                                >
-                                  <MessageSquare className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-
-                              {/* Tombol Hapus Setoran */}
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteDoc(doc)}
-                                className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-all cursor-pointer shadow-2xs"
-                                title="Hapus dokumen dari antrean cetak"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
                             </div>
-                          </td>
-                        </tr>
-
-                        {/* Expandable Detail & Checklist Mapel Row */}
-                        {isChecklistExpanded && doc.rawAnalysis && (
-                          <tr className="bg-[#F6FAF8] border-b border-emerald-100">
-                            <td colSpan={7} className="px-4 py-3.5 sm:px-6">
-                              <div className="rounded-2xl bg-white border border-emerald-200/80 p-3.5 sm:p-4 shadow-2xs space-y-3">
-                                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <BookOpen className="w-4 h-4 text-[#00875A] shrink-0" />
-                                    <h5 className="text-xs sm:text-sm font-bold text-slate-900">
-                                      Checklist Mapel · Kelas {doc.className}
-                                    </h5>
-                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold tabular-nums">
-                                      {finishedSubjectsCount}/{subjectEntries.length} Mapel Selesai
-                                    </span>
-                                  </div>
+                            <div className="min-w-0">
+                              <p className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#00875A] transition-colors truncate">
+                                {doc.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500 font-medium truncate">
+                                {doc.subtitle}
+                              </p>
+                              {isGradeBook && doc.rawGrade?.teacherNote && (
+                                <p className="text-[10px] text-sky-700 font-medium truncate mt-0.5">
+                                  Catatan: {doc.rawGrade.teacherNote}
+                                </p>
+                              )}
+                              {subjectEntries.length > 0 && (
+                                <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      setExpandedSubId(null);
+                                      setChecklistModalDocId(doc.id);
                                       setRevisingSubject(null);
                                       setSubjectRevisionNote('');
                                     }}
-                                    className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer flex items-center gap-1"
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#00875A] border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors tabular-nums"
                                   >
-                                    <X className="w-3.5 h-3.5" />
-                                    <span>Tutup</span>
+                                    <BookOpen className="w-3 h-3 shrink-0" />
+                                    <span>
+                                      Checklist Mapel ({finishedSubjectsCount}/{subjectEntries.length})
+                                    </span>
+                                    <ChevronRight className="w-3 h-3 shrink-0" />
                                   </button>
                                 </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
 
-                                <div className="space-y-2">
-                                  {subjectEntries.map(([subjName, stat]) => {
-                                    const subAnalysis = doc.rawAnalysis!;
-                                    const busyKey = `${subAnalysis.id}::${subjName}`;
-                                    const isRowBusy = isUpdatingSubject === busyKey;
-                                    const isDownloadingThis = downloadingChecklistKey === busyKey;
-                                    const isRevisingThis =
-                                      revisingSubject?.submissionId === subAnalysis.id &&
-                                      revisingSubject?.subjectName === subjName;
-                                    const isPrinted = stat.status === 'telah_diprint';
-                                    const isApproved = stat.status === 'disetujui';
-                                    const isRevisi = stat.status === 'revisi';
+                        {/* Kelas: single-line concise chip or multi-class popup trigger */}
+                        <td className="py-3 px-3 text-center">
+                          {isMultiClassCollapsed ? (
+                            <button
+                              type="button"
+                              onClick={() => setClassListModalDoc(doc)}
+                              className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] border border-[#C2E7CC] font-bold text-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors tabular-nums"
+                              title={`Lihat daftar ${classTokens.length} kelas yang diampu`}
+                            >
+                              <span>{classTokens.length} Kelas</span>
+                              <span className="opacity-60">·</span>
+                              <span className="underline underline-offset-2">Lihat</span>
+                            </button>
+                          ) : (
+                            <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-xs inline-block whitespace-nowrap">
+                              {classTokens.join(', ')}
+                            </span>
+                          )}
+                        </td>
 
-                                    return (
-                                      <div
-                                        key={subjName}
-                                        className="rounded-xl border border-slate-200/90 bg-slate-50/50 px-3.5 py-2.5 space-y-2"
-                                      >
-                                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-                                          <div className="min-w-0 space-y-1">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                              <span className="text-xs sm:text-sm font-bold text-slate-900">
-                                                {subjName}
-                                              </span>
-                                              {stat.totalStudents !== undefined && (
-                                                <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-                                                  ({stat.completedStudents ?? 0}/{stat.totalStudents} Siswa)
-                                                </span>
-                                              )}
-                                              {isPrinted ? (
-                                                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1">
-                                                  <CheckCircle2 className="w-3 h-3" />
-                                                  <span>Sudah Dicetak</span>
-                                                </span>
-                                              ) : isApproved ? (
-                                                <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold inline-flex items-center gap-1">
-                                                  <Check className="w-3 h-3" />
-                                                  <span>Disetujui</span>
-                                                </span>
-                                              ) : isRevisi ? (
-                                                <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1">
-                                                  <AlertCircle className="w-3 h-3" />
-                                                  <span>Perlu Revisi</span>
-                                                </span>
-                                              ) : (
-                                                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold inline-flex items-center gap-1">
-                                                  <Clock className="w-3 h-3" />
-                                                  <span>Menunggu</span>
-                                                </span>
-                                              )}
-                                            </div>
+                        <td className="py-3 px-4">
+                          <p className="text-xs font-semibold text-slate-800 truncate">
+                            {doc.teacherName}
+                          </p>
+                          <p className="text-[10px] text-slate-400 font-medium tabular-nums">
+                            TP {doc.schoolYear}
+                          </p>
+                        </td>
 
-                                            {(stat.printedAt || stat.approvedAt) && (
-                                              <p className="text-[10px] text-slate-400 font-medium">
-                                                {isPrinted && stat.printedAt
-                                                  ? `Dicetak: ${formatDateTime(stat.printedAt)}`
-                                                  : stat.approvedAt
-                                                  ? `Disetujui: ${formatDateTime(stat.approvedAt)}`
-                                                  : ''}
-                                              </p>
-                                            )}
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium whitespace-nowrap tabular-nums">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{formatDateTime(doc.submittedAt)}</span>
+                          </div>
+                        </td>
 
-                                            {stat.revisionNote && (
-                                              <p className="text-[11px] text-rose-700 bg-rose-50/80 border border-rose-200/70 rounded-lg px-2.5 py-1 font-medium">
-                                                Catatan Revisi: {stat.revisionNote}
-                                              </p>
-                                            )}
-                                          </div>
+                        <td className="py-3 px-4 text-center">
+                          {doc.isPrinted ? (
+                            <div className="inline-flex flex-col items-center">
+                              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Sudah Dicetak</span>
+                              </span>
+                              {doc.printedAt && (
+                                <span className="text-[10px] text-slate-400 font-medium mt-1 tabular-nums">
+                                  {formatDateTime(doc.printedAt)}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                              <Printer className="w-3.5 h-3.5 text-amber-600" />
+                              <span>Belum Dicetak</span>
+                            </span>
+                          )}
+                        </td>
 
-                                          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-                                            <button
-                                              type="button"
-                                              disabled={!!downloadingChecklistKey}
-                                              onClick={() => handleDownloadChecklistSubject(subAnalysis, subjName)}
-                                              className="px-2.5 py-1.5 rounded-lg bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] border border-[#C2E7CC] text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                              title={`Unduh Excel mapel ${subjName}`}
-                                            >
-                                              {isDownloadingThis ? (
-                                                <RefreshCw className="w-3 h-3 animate-spin" />
-                                              ) : (
-                                                <Download className="w-3 h-3" />
-                                              )}
-                                              <span>Unduh</span>
-                                            </button>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadDoc(doc)}
+                              className="h-8 px-2.5 rounded-lg bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] font-bold text-xs inline-flex items-center gap-1.5 border border-[#C2E7CC] transition-colors cursor-pointer"
+                              title="Unduh format Excel resmi"
+                            >
+                              <Download className="w-3.5 h-3.5 stroke-[2.2]" />
+                              <span>Unduh</span>
+                            </button>
 
-                                            <button
-                                              type="button"
-                                              disabled={!!isUpdatingSubject}
-                                              onClick={() =>
-                                                handleUpdateSubjectChecklistStatus(
-                                                  subAnalysis.id,
-                                                  subjName,
-                                                  isPrinted ? 'menunggu' : 'telah_diprint'
-                                                )
-                                              }
-                                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
-                                                isPrinted
-                                                  ? 'bg-slate-200/80 hover:bg-slate-300 text-slate-700'
-                                                  : 'bg-[#00875A] hover:bg-[#00724C] text-white'
-                                              }`}
-                                              title={
-                                                isPrinted
-                                                  ? 'Kembalikan status cetak mapel ke Menunggu'
-                                                  : 'Tandai mapel ini Sudah Dicetak'
-                                              }
-                                            >
-                                              {isRowBusy ? (
-                                                <RefreshCw className="w-3 h-3 animate-spin" />
-                                              ) : isPrinted ? (
-                                                <RotateCcw className="w-3 h-3" />
-                                              ) : (
-                                                <Printer className="w-3 h-3" />
-                                              )}
-                                              <span>{isPrinted ? 'Batal Cetak' : 'Tandai Cetak'}</span>
-                                            </button>
+                            {!doc.isPrinted ? (
+                              <button
+                                type="button"
+                                disabled={updatingDocId === doc.id}
+                                onClick={() => handleMarkAsPrinted(doc)}
+                                className="h-8 px-3 rounded-lg bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap"
+                                title="Tandai dokumen selesai dicetak (otomatis pindah ke bawah antrean)"
+                              >
+                                {updatingDocId === doc.id ? (
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                )}
+                                <span>{updatingDocId === doc.id ? 'Menyimpan...' : 'Tandai Cetak'}</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={updatingDocId === doc.id}
+                                onClick={() => handleRevertToUnprinted(doc)}
+                                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-800 inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
+                                title="Kembalikan status ke Belum Dicetak"
+                              >
+                                <RotateCcw className={`w-3.5 h-3.5 ${updatingDocId === doc.id ? 'animate-spin' : ''}`} />
+                              </button>
+                            )}
 
-                                            {!isPrinted && !isApproved && (
-                                              <button
-                                                type="button"
-                                                disabled={!!isUpdatingSubject}
-                                                onClick={() =>
-                                                  handleUpdateSubjectChecklistStatus(
-                                                    subAnalysis.id,
-                                                    subjName,
-                                                    'disetujui'
-                                                  )
-                                                }
-                                                className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                                title="Setujui analisis mapel ini"
-                                              >
-                                                <CheckCircle2 className="w-3 h-3" />
-                                                <span>Setujui</span>
-                                              </button>
-                                            )}
+                            {doc.rawAnalysis && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChatSubmission(doc.rawAnalysis!);
+                                  setShowChatModal(true);
+                                }}
+                                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-indigo-600 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                title="Buka ruang diskusi dengan guru"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                              </button>
+                            )}
 
-                                            <button
-                                              type="button"
-                                              disabled={!!isUpdatingSubject}
-                                              onClick={() => {
-                                                if (isRevisingThis) {
-                                                  setRevisingSubject(null);
-                                                  setSubjectRevisionNote('');
-                                                } else {
-                                                  setRevisingSubject({
-                                                    submissionId: subAnalysis.id,
-                                                    subjectName: subjName,
-                                                  });
-                                                  setSubjectRevisionNote(stat.revisionNote || '');
-                                                }
-                                              }}
-                                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                              title="Minta revisi ke guru untuk mapel ini"
-                                            >
-                                              <AlertTriangle className="w-3 h-3" />
-                                              <span>Revisi</span>
-                                            </button>
-                                          </div>
-                                        </div>
-
-                                        {isRevisingThis && (
-                                          <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                                            <input
-                                              type="text"
-                                              value={subjectRevisionNote}
-                                              onChange={(e) => setSubjectRevisionNote(e.target.value)}
-                                              placeholder={`Tulis catatan revisi untuk ${subjName}...`}
-                                              className="flex-1 px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-rose-400"
-                                            />
-                                            <div className="flex items-center gap-1.5 justify-end shrink-0">
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  setRevisingSubject(null);
-                                                  setSubjectRevisionNote('');
-                                                }}
-                                                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer"
-                                              >
-                                                Batal
-                                              </button>
-                                              <button
-                                                type="button"
-                                                disabled={!subjectRevisionNote.trim() || !!isUpdatingSubject}
-                                                onClick={() =>
-                                                  handleUpdateSubjectChecklistStatus(
-                                                    subAnalysis.id,
-                                                    subjName,
-                                                    'revisi',
-                                                    subjectRevisionNote.trim()
-                                                  )
-                                                }
-                                                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
-                                              >
-                                                Kirim Revisi
-                                              </button>
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDoc(doc)}
+                              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 inline-flex items-center justify-center transition-colors cursor-pointer"
+                              title="Hapus dokumen dari antrean cetak"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
                     );
                   })
                 )}
@@ -1750,11 +1581,189 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
             </table>
           </div>
 
-          {/* ======================================================== */}
-          {/* BOTTOM PAGINATION BAR                                   */}
-          {/* ======================================================== */}
-          <div className="p-3.5 bg-[#F8FAF9] border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-            <p className="text-xs text-slate-500 font-medium">
+          {/* Mobile Card List View (Wide Scroll Area, No Horizontal Squishing) */}
+          <div className="md:hidden overflow-y-auto flex-1 divide-y divide-slate-100 custom-scrollbar">
+            {paginatedDocuments.length === 0 ? (
+              <div className="py-12 px-4 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
+                <Inbox className="w-8 h-8 text-slate-300" />
+                <p className="text-xs font-semibold text-slate-500">
+                  Tidak ada dokumen yang sesuai dengan filter.
+                </p>
+              </div>
+            ) : (
+              paginatedDocuments.map((doc) => {
+                const isAttendance = doc.sourceType === 'absensi';
+                const isGradeBook = doc.sourceType === 'nilai';
+                const classTokens = extractClassTokens(doc);
+                const isMultiClassCollapsed = classTokens.length > 3;
+
+                const subjectStatuses = doc.rawAnalysis?.subjectStatuses;
+                const subjectEntries = subjectStatuses ? Object.entries(subjectStatuses) : [];
+                const finishedSubjectsCount = subjectEntries.filter(
+                  ([, st]) => st.status === 'telah_diprint' || st.status === 'disetujui'
+                ).length;
+
+                return (
+                  <div
+                    key={doc.id}
+                    className={`p-3 space-y-2.5 ${!doc.isPrinted ? 'bg-amber-50/15' : 'bg-white'}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${
+                            isAttendance
+                              ? 'bg-rose-50 border-rose-200 text-rose-500'
+                              : isGradeBook
+                              ? 'bg-sky-50 border-sky-200 text-sky-600'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                          }`}
+                        >
+                          {isAttendance ? (
+                            <FileText className="w-4 h-4 stroke-[2]" />
+                          ) : isGradeBook ? (
+                            <BookOpen className="w-4 h-4 stroke-[2]" />
+                          ) : (
+                            <FileSpreadsheet className="w-4 h-4 stroke-[2]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 leading-snug truncate">
+                            {doc.title}
+                          </p>
+                          <p className="text-xs text-slate-600 font-medium truncate">
+                            {doc.subtitle}
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                            {doc.teacherName} · <span className="tabular-nums">{formatDateTime(doc.submittedAt)}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      {isMultiClassCollapsed ? (
+                        <button
+                          type="button"
+                          onClick={() => setClassListModalDoc(doc)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#E6F4EA] text-[#00875A] border border-[#C2E7CC] font-bold text-[11px] whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+                        >
+                          {classTokens.length} Kelas · Lihat
+                        </button>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-[11px] whitespace-nowrap shrink-0">
+                          {classTokens.join(', ')}
+                        </span>
+                      )}
+                    </div>
+
+                    {isGradeBook && doc.rawGrade?.teacherNote && (
+                      <p className="text-[11px] text-sky-700 bg-sky-50 border border-sky-100 rounded-lg px-2.5 py-1 font-medium">
+                        Catatan: {doc.rawGrade.teacherNote}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {doc.isPrinted ? (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            <span>Sudah Dicetak</span>
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1">
+                            <Printer className="w-3 h-3 text-amber-600" />
+                            <span>Belum Dicetak</span>
+                          </span>
+                        )}
+
+                        {subjectEntries.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChecklistModalDocId(doc.id);
+                              setRevisingSubject(null);
+                              setSubjectRevisionNote('');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#00875A] border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer tabular-nums"
+                          >
+                            <BookOpen className="w-3 h-3" />
+                            <span>Checklist ({finishedSubjectsCount}/{subjectEntries.length})</span>
+                          </button>
+                        )}
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-semibold tabular-nums">
+                        TP {doc.schoolYear}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadDoc(doc)}
+                        className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-[#C2E7CC] cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Unduh</span>
+                      </button>
+
+                      {!doc.isPrinted ? (
+                        <button
+                          type="button"
+                          disabled={updatingDocId === doc.id}
+                          onClick={() => handleMarkAsPrinted(doc)}
+                          className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#00875A] hover:bg-[#00724C] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          {updatingDocId === doc.id ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>{updatingDocId === doc.id ? 'Menyimpan...' : 'Tandai Cetak'}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={updatingDocId === doc.id}
+                          onClick={() => handleRevertToUnprinted(doc)}
+                          className="min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                          title="Kembalikan status ke Belum Dicetak"
+                        >
+                          <RotateCcw className={`w-3.5 h-3.5 ${updatingDocId === doc.id ? 'animate-spin' : ''}`} />
+                          <span>Batal</span>
+                        </button>
+                      )}
+
+                      {doc.rawAnalysis && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setChatSubmission(doc.rawAnalysis!);
+                            setShowChatModal(true);
+                          }}
+                          className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 inline-flex items-center justify-center cursor-pointer shrink-0"
+                          title="Diskusi dengan guru"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDoc(doc)}
+                        className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 inline-flex items-center justify-center cursor-pointer shrink-0"
+                        title="Hapus dokumen"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* BOTTOM PAGINATION BAR */}
+          <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-[#F8FAF9] border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+            <p className="text-[11px] sm:text-xs text-slate-500 font-medium tabular-nums">
               Menampilkan{' '}
               <span className="font-bold text-slate-800">
                 {filteredAndSortedDocuments.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1}
@@ -1772,7 +1781,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -1796,9 +1805,9 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                       <button
                         type="button"
                         onClick={() => setCurrentPage(p)}
-                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center ${
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center tabular-nums ${
                           currentPage === p
-                            ? 'bg-[#00875A] text-white shadow-xs'
+                            ? 'bg-[#00875A] text-white'
                             : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
                         }`}
                       >
@@ -1812,13 +1821,353 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                 type="button"
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         </div>
+
+        {/* POP-UP MODAL: DAFTAR KELAS GURU BIDANG MULTI-KELAS */}
+        {classListModalDoc && (() => {
+          const modalClasses = extractClassTokens(classListModalDoc);
+          return (
+            <div
+              className="fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setClassListModalDoc(null);
+              }}
+            >
+              <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl space-y-4 text-slate-800 max-h-[85vh] flex flex-col">
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-[#E6F4EA] text-[#00875A] text-[11px] font-bold tabular-nums">
+                        {modalClasses.length} Kelas
+                      </span>
+                      <h4 className="text-sm sm:text-base font-black text-slate-900 truncate">
+                        Daftar Kelas Diampu
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 truncate">
+                      {classListModalDoc.teacherName} · {classListModalDoc.subtitle}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setClassListModalDoc(null)}
+                    className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="Tutup daftar kelas"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2 py-1 custom-scrollbar">
+                  {modalClasses.map((cls) => (
+                    <div
+                      key={cls}
+                      className="px-3 py-2 rounded-xl bg-[#F6FAF8] border border-emerald-200/80 text-center text-xs font-extrabold text-[#00875A]"
+                    >
+                      Kelas {cls}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-end pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setClassListModalDoc(null)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* POP-UP MODAL: DETAIL & CHECKLIST MAPEL */}
+        {activeChecklistDoc && activeChecklistDoc.rawAnalysis && (() => {
+          const subAnalysis = activeChecklistDoc.rawAnalysis!;
+          const subjectEntries = Object.entries(subAnalysis.subjectStatuses || {});
+          const finishedCount = subjectEntries.filter(
+            ([, st]) => st.status === 'telah_diprint' || st.status === 'disetujui'
+          ).length;
+          const modalClasses = extractClassTokens(activeChecklistDoc);
+          const classDisplayLabel =
+            modalClasses.length > 3
+              ? `${modalClasses.length} Kelas`
+              : `Kelas ${modalClasses.join(', ')}`;
+
+          return (
+            <div
+              className="fixed inset-0 z-[85] flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) {
+                  setChecklistModalDocId(null);
+                  setRevisingSubject(null);
+                  setSubjectRevisionNote('');
+                }
+              }}
+            >
+              <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl text-slate-800 max-h-[90vh] flex flex-col overflow-hidden">
+                <div className="px-4 py-3.5 sm:px-5 sm:py-4 bg-[#F8FAF9] border-b border-slate-200/80 flex items-start justify-between gap-3 shrink-0">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <BookOpen className="w-4 h-4 text-[#00875A] shrink-0" />
+                      <h4 className="text-sm sm:text-base font-black text-slate-900">
+                        Checklist Mapel · {classDisplayLabel}
+                      </h4>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold tabular-nums">
+                        {finishedCount}/{subjectEntries.length} Selesai
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 font-medium truncate">
+                      {activeChecklistDoc.teacherName} · {activeChecklistDoc.subtitle}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChecklistModalDocId(null);
+                      setRevisingSubject(null);
+                      setSubjectRevisionNote('');
+                    }}
+                    className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer shrink-0"
+                    aria-label="Tutup checklist mapel"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-2.5 custom-scrollbar">
+                  {subjectEntries.length === 0 ? (
+                    <div className="py-10 text-center text-slate-400 text-xs font-medium">
+                      Belum ada daftar mata pelajaran pada setoran ini.
+                    </div>
+                  ) : (
+                    subjectEntries.map(([subjName, stat]) => {
+                      const busyKey = `${subAnalysis.id}::${subjName}`;
+                      const isRowBusy = isUpdatingSubject === busyKey;
+                      const isDownloadingThis = downloadingChecklistKey === busyKey;
+                      const isRevisingThis =
+                        revisingSubject?.submissionId === subAnalysis.id &&
+                        revisingSubject?.subjectName === subjName;
+                      const isPrinted = stat.status === 'telah_diprint';
+                      const isApproved = stat.status === 'disetujui';
+                      const isRevisi = stat.status === 'revisi';
+
+                      return (
+                        <div
+                          key={subjName}
+                          className="rounded-xl border border-slate-200/90 bg-slate-50/60 px-3.5 py-3 space-y-2"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs sm:text-sm font-bold text-slate-900">
+                                  {subjName}
+                                </span>
+                                {stat.totalStudents !== undefined && (
+                                  <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                                    ({stat.completedStudents ?? 0}/{stat.totalStudents} Siswa)
+                                  </span>
+                                )}
+                                {isPrinted ? (
+                                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Sudah Dicetak</span>
+                                  </span>
+                                ) : isApproved ? (
+                                  <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                    <Check className="w-3 h-3" />
+                                    <span>Disetujui</span>
+                                  </span>
+                                ) : isRevisi ? (
+                                  <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                    <AlertCircle className="w-3 h-3" />
+                                    <span>Perlu Revisi</span>
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold inline-flex items-center gap-1">
+                                    <Clock className="w-3 h-3" />
+                                    <span>Menunggu</span>
+                                  </span>
+                                )}
+                              </div>
+
+                              {(stat.printedAt || stat.approvedAt) && (
+                                <p className="text-[10px] text-slate-400 font-medium tabular-nums">
+                                  {isPrinted && stat.printedAt
+                                    ? `Dicetak: ${formatDateTime(stat.printedAt)}`
+                                    : stat.approvedAt
+                                    ? `Disetujui: ${formatDateTime(stat.approvedAt)}`
+                                    : ''}
+                                </p>
+                              )}
+
+                              {stat.revisionNote && (
+                                <p className="text-[11px] text-rose-700 bg-rose-50/80 border border-rose-200/70 rounded-lg px-2.5 py-1 font-medium">
+                                  Catatan Revisi: {stat.revisionNote}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                              <button
+                                type="button"
+                                disabled={!!downloadingChecklistKey}
+                                onClick={() => handleDownloadChecklistSubject(subAnalysis, subjName)}
+                                className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-[#E6F4EA] hover:bg-[#D4EEDC] text-[#00875A] border border-[#C2E7CC] text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                                title={`Unduh Excel mapel ${subjName}`}
+                              >
+                                {isDownloadingThis ? (
+                                  <RefreshCw className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Download className="w-3 h-3" />
+                                )}
+                                <span>Unduh</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={!!isUpdatingSubject}
+                                onClick={() =>
+                                  handleUpdateSubjectChecklistStatus(
+                                    subAnalysis.id,
+                                    subjName,
+                                    isPrinted ? 'menunggu' : 'telah_diprint'
+                                  )
+                                }
+                                className={`min-h-[34px] px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 ${
+                                  isPrinted
+                                    ? 'bg-slate-200/80 hover:bg-slate-300 text-slate-700'
+                                    : 'bg-[#00875A] hover:bg-[#00724C] text-white'
+                                }`}
+                                title={
+                                  isPrinted
+                                    ? 'Kembalikan status cetak mapel ke Menunggu'
+                                    : 'Tandai mapel ini Sudah Dicetak'
+                                }
+                              >
+                                {isRowBusy ? (
+                                  <RefreshCw className="w-3 h-3 animate-spin" />
+                                ) : isPrinted ? (
+                                  <RotateCcw className="w-3 h-3" />
+                                ) : (
+                                  <Printer className="w-3 h-3" />
+                                )}
+                                <span>{isPrinted ? 'Batal Cetak' : 'Tandai Cetak'}</span>
+                              </button>
+
+                              {!isPrinted && !isApproved && (
+                                <button
+                                  type="button"
+                                  disabled={!!isUpdatingSubject}
+                                  onClick={() =>
+                                    handleUpdateSubjectChecklistStatus(
+                                      subAnalysis.id,
+                                      subjName,
+                                      'disetujui'
+                                    )
+                                  }
+                                  className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                                  title="Setujui analisis mapel ini"
+                                >
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>Setujui</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={!!isUpdatingSubject}
+                                onClick={() => {
+                                  if (isRevisingThis) {
+                                    setRevisingSubject(null);
+                                    setSubjectRevisionNote('');
+                                  } else {
+                                    setRevisingSubject({
+                                      submissionId: subAnalysis.id,
+                                      subjectName: subjName,
+                                    });
+                                    setSubjectRevisionNote(stat.revisionNote || '');
+                                  }
+                                }}
+                                className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                                title="Minta revisi ke guru untuk mapel ini"
+                              >
+                                <AlertTriangle className="w-3 h-3" />
+                                <span>Revisi</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {isRevisingThis && (
+                            <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                              <input
+                                type="text"
+                                value={subjectRevisionNote}
+                                onChange={(e) => setSubjectRevisionNote(e.target.value)}
+                                placeholder={`Tulis catatan revisi untuk ${subjName}...`}
+                                className="flex-1 px-3 py-2 rounded-lg bg-white border border-rose-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-rose-400"
+                              />
+                              <div className="flex items-center gap-1.5 justify-end shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRevisingSubject(null);
+                                    setSubjectRevisionNote('');
+                                  }}
+                                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer"
+                                >
+                                  Batal
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={!subjectRevisionNote.trim() || !!isUpdatingSubject}
+                                  onClick={() =>
+                                    handleUpdateSubjectChecklistStatus(
+                                      subAnalysis.id,
+                                      subjName,
+                                      'revisi',
+                                      subjectRevisionNote.trim()
+                                    )
+                                  }
+                                  className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Kirim Revisi
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="px-4 py-3 bg-[#F8FAF9] border-t border-slate-200/80 flex items-center justify-end shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChecklistModalDocId(null);
+                      setRevisingSubject(null);
+                      setSubjectRevisionNote('');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ======================================================== */}
         {/* MODAL PENGATURAN SUPABASE                                */}

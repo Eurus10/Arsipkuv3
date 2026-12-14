@@ -283,7 +283,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 }`}
               >
                 <Zap className="w-4 h-4" />
-                <span>⚡ Setoran Cloud ({availableSubmissions.length} Mapel)</span>
+                <span>Data dari Server ({availableSubmissions.length} Mapel)</span>
               </button>
 
               <button
@@ -312,7 +312,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <h4 className="text-base font-bold text-white">
-                  Sinkronisasi Nilai Berhasil!
+                  Nilai Berhasil Masuk ke Rapor!
                 </h4>
                 <p className="text-xs text-slate-300 max-w-md mx-auto">
                   Berhasil memperbarui nilai untuk{' '}
@@ -398,7 +398,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                       setAvailableSubmissions(subs);
                       setIsRefreshing(false);
                     }}
-                    title="Segarkan data dari server Supabase"
+                    title="Segarkan data dari server sekolah"
                     className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />

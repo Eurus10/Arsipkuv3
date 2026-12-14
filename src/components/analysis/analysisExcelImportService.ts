@@ -658,7 +658,8 @@ export function applyImportedSessionToWorkspace(
   importedSession: AnalysisSession,
   currentStudents: Student[],
   conflictResolution: 'OVERWRITE' | 'KEEP_EXISTING' = 'OVERWRITE',
-  updateGlobalActiveSessionKey: boolean = true
+  updateGlobalActiveSessionKey: boolean = true,
+  targetMode?: 'WALI_KELAS' | 'GURU_BIDANG'
 ): AnalysisSession {
   const mergedSubjects: AnalysisSubject[] = [...activeSession.subjects];
 
@@ -698,6 +699,7 @@ export function applyImportedSessionToWorkspace(
       studentResults: normalizedResults,
       completedStudentsCount: Object.keys(normalizedResults).length,
       status: 'imported',
+      createdInMode: targetMode || importedSubj.createdInMode,
       updatedAt: new Date().toISOString(),
     };
 
@@ -728,8 +730,9 @@ export function applyImportedSessionToWorkspace(
 
   if (updateGlobalActiveSessionKey) {
     saveActiveSession(updatedSession);
-  } else {
     saveSessionForClass(updatedSession);
+  } else {
+    saveSessionForClass(updatedSession, { skipActiveSessionSync: true });
   }
   return updatedSession;
 }

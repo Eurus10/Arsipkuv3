@@ -37,6 +37,7 @@ export interface AnalysisSubject {
   studentResults: Record<string, StudentSubjectResult>; // Keyed by studentId
   maxScore: number;
   completedStudentsCount: number;
+  createdInMode?: 'WALI_KELAS' | 'GURU_BIDANG';
   updatedAt: string;
 }
 
@@ -45,6 +46,7 @@ export interface AnalysisSession {
   formatVersion: number;
   sessionId: string;
   filePurpose: 'SESSION' | 'SUBJECT_IMPORT';
+  createdInMode?: 'WALI_KELAS' | 'GURU_BIDANG';
   schoolName?: string;
   classId: string;
   className: string;

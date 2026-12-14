@@ -225,9 +225,15 @@ export const TokenAccessModal: React.FC<TokenAccessModalProps> = ({
                     <input
                       type="text"
                       value={tokenInput}
-                      onChange={(e) => setTokenInput(e.target.value.toUpperCase())}
+                      onChange={(e) => setTokenInput(e.target.value)}
+                      onBlur={() => setTokenInput((prev) => prev.trim().toUpperCase())}
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      enterKeyHint="done"
                       placeholder="Contoh: AF-PRO-2026 atau AF-X9K2-7M3Q"
-                      className="w-full rounded-xl border border-[#2E3954] bg-[#0E121B] px-4 py-3 text-xs sm:text-sm font-mono font-bold tracking-wider text-amber-300 placeholder-slate-600 outline-none focus:border-amber-400 uppercase transition-all"
+                      className="w-full rounded-xl border border-[#2E3954] bg-[#0E121B] px-4 py-3 text-base sm:text-sm font-mono font-bold tracking-wider text-amber-300 placeholder-slate-600 outline-none focus:border-amber-400 uppercase transition-all"
                     />
                     <Key className="w-4 h-4 text-slate-500 absolute right-3.5 top-3.5 pointer-events-none" />
                   </div>

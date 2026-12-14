@@ -1,6 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import {
-  Sparkles,
   GraduationCap,
   ArrowRight,
   UserCheck,
@@ -11,12 +10,13 @@ import {
   Shuffle,
   FileSpreadsheet,
   BookOpen,
-  Layers,
   Award,
+  HelpCircle,
 } from 'lucide-react';
 import { DocumentItem } from '../types';
 import { subscribeToStudents, type Student } from '../services/studentStorage';
 import { LazyViewLoader, LazyModalLoader } from './common/LazyViewLoader';
+import { QuickHelpModal } from './common/QuickHelpModal';
 
 // Lazy Loaded Generator Modals & Workspaces
 const EvaluationLearningView = lazy(() =>
@@ -108,26 +108,34 @@ interface GeneratorCardItem {
     | 'simulasi_transkrip_k6';
   category: 'ai_kbm' | 'administrasi' | 'dokumen';
   title: string;
-  badge: string;
-  tag: string;
   description: string;
-  actionText: string;
   icon: React.ReactNode;
-  theme: {
-    border: string;
-    hoverBorder: string;
-    bgGradient: string;
-    iconBg: string;
-    iconBorder: string;
-    iconColor: string;
-    tagBg: string;
-    tagText: string;
-    tagBorder: string;
-    actionColor: string;
-    topBadgeBg: string;
-    topBadgeText: string;
-  };
 }
+
+const CATEGORY_STYLES: Record<
+  GeneratorCardItem['category'],
+  {
+    iconWrap: string;
+    hoverBorder: string;
+    arrowHover: string;
+  }
+> = {
+  ai_kbm: {
+    iconWrap: 'bg-emerald-50 border-emerald-200/80 text-emerald-700',
+    hoverBorder: 'hover:border-emerald-300',
+    arrowHover: 'group-hover:text-emerald-600',
+  },
+  administrasi: {
+    iconWrap: 'bg-sky-50 border-sky-200/80 text-sky-700',
+    hoverBorder: 'hover:border-sky-300',
+    arrowHover: 'group-hover:text-sky-600',
+  },
+  dokumen: {
+    iconWrap: 'bg-indigo-50 border-indigo-200/80 text-indigo-700',
+    hoverBorder: 'hover:border-indigo-300',
+    arrowHover: 'group-hover:text-indigo-600',
+  },
+};
 
 export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
   const [showEvaluationModule, setShowEvaluationModule] = useState(false);
@@ -152,6 +160,7 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
   >('none');
 
   const [studentsList, setStudentsList] = useState<Student[]>([]);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToStudents((res) => {
@@ -164,290 +173,86 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
     {
       id: 'modul_ajar',
       category: 'ai_kbm',
-      title: 'Modul Ajar (RPP Plus)',
-      badge: 'AI Engine',
-      tag: 'Kurikulum Merdeka',
-      description: 'Capaian & Tujuan Pembelajaran, diferensiasi, asesmen diagnostik & formatif.',
-      actionText: 'Susun Modul Ajar',
+      title: 'Modul Ajar',
+      description: 'Rencana mengajar lengkap siap pakai',
       icon: <BookOpen className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-emerald-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-emerald-50/25',
-        iconBg: 'bg-emerald-50',
-        iconBorder: 'border-emerald-200',
-        iconColor: 'text-emerald-700',
-        tagBg: 'bg-emerald-50',
-        tagText: 'text-emerald-800',
-        tagBorder: 'border-emerald-200',
-        actionColor: 'text-emerald-700',
-        topBadgeBg: 'bg-emerald-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'lkpd',
       category: 'ai_kbm',
-      title: 'LKPD Siswa Interaktif',
-      badge: 'AI Engine',
-      tag: 'Lembar Kerja Siswa',
-      description: 'Stimulus kontekstual Islami, tabel observasi, studi kasus & rubrik guru.',
-      actionText: 'Buat LKPD Siswa',
+      title: 'LKPD Siswa',
+      description: 'Lembar kerja dan aktivitas siswa',
       icon: <FileSpreadsheet className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-teal-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-teal-50/25',
-        iconBg: 'bg-teal-50',
-        iconBorder: 'border-teal-200',
-        iconColor: 'text-teal-700',
-        tagBg: 'bg-teal-50',
-        tagText: 'text-teal-800',
-        tagBorder: 'border-teal-200',
-        actionColor: 'text-teal-700',
-        topBadgeBg: 'bg-teal-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'prota',
       category: 'ai_kbm',
       title: 'Program Tahunan (PROTA)',
-      badge: 'AI Kurikulum',
-      tag: 'ATP & RME Merdeka',
-      description: 'Pemetaan Alur Tujuan Pembelajaran, minggu efektif (RME), dan alokasi JP setahun.',
-      actionText: 'Susun PROTA',
+      description: 'Rencana materi dan minggu efektif setahun',
       icon: <Calendar className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-emerald-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-emerald-50/25',
-        iconBg: 'bg-emerald-50',
-        iconBorder: 'border-emerald-200',
-        iconColor: 'text-emerald-700',
-        tagBg: 'bg-emerald-50',
-        tagText: 'text-emerald-800',
-        tagBorder: 'border-emerald-200',
-        actionColor: 'text-emerald-700',
-        topBadgeBg: 'bg-emerald-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'promes',
       category: 'ai_kbm',
       title: 'Program Semester (PROMES)',
-      badge: 'AI Matriks',
-      tag: 'Distribusi Mingguan',
-      description: 'Matriks mingguan 6 bulan, alokasi KBM, STS, SAS/SAT, cadangan & libur semester.',
-      actionText: 'Susun PROMES',
+      description: 'Pembagian jadwal materi per minggu',
       icon: <FileSpreadsheet className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-teal-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-teal-50/25',
-        iconBg: 'bg-teal-50',
-        iconBorder: 'border-teal-200',
-        iconColor: 'text-teal-700',
-        tagBg: 'bg-teal-50',
-        tagText: 'text-teal-800',
-        tagBorder: 'border-teal-200',
-        actionColor: 'text-teal-700',
-        topBadgeBg: 'bg-teal-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'latihan_harian',
       category: 'ai_kbm',
-      title: 'Latihan Harian Per Bab',
-      badge: 'AI Generator',
-      tag: 'Bank Latihan Mandiri',
-      description: 'Generate latihan bab/materi tanpa kop beserta kunci jawaban & pembahasan.',
-      actionText: 'Mulai Buat Soal',
+      title: 'Latihan Harian',
+      description: 'Soal latihan per bab dan kunci jawaban',
       icon: <FileText className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-cyan-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-cyan-50/25',
-        iconBg: 'bg-cyan-50',
-        iconBorder: 'border-cyan-200',
-        iconColor: 'text-cyan-700',
-        tagBg: 'bg-cyan-50',
-        tagText: 'text-cyan-800',
-        tagBorder: 'border-cyan-200',
-        actionColor: 'text-cyan-700',
-        topBadgeBg: 'bg-cyan-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'absensi',
       category: 'administrasi',
-      title: 'Absensi & Grafik Kelas',
-      badge: 'Excel + Visual',
-      tag: 'Sinkron Data Siswa',
-      description: 'Presensi harian, bulanan, semester & dashboard grafik dual-chart siap cetak.',
-      actionText: 'Buka Absensi',
+      title: 'Absensi Kelas',
+      description: 'Daftar hadir dan rekap grafik bulanan',
       icon: <UserCheck className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-rose-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-rose-50/25',
-        iconBg: 'bg-rose-50',
-        iconBorder: 'border-rose-200',
-        iconColor: 'text-rose-700',
-        tagBg: 'bg-rose-50',
-        tagText: 'text-rose-800',
-        tagBorder: 'border-rose-200',
-        actionColor: 'text-rose-700',
-        topBadgeBg: 'bg-rose-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'jadwal',
       category: 'administrasi',
-      title: 'Jadwal Pelajaran Mingguan',
-      badge: 'Excel Template',
-      tag: 'Alokasi JP Guru',
-      description: 'Format presisi jadwal mingguan terpadu dengan jam pelajaran dan guru pengampu.',
-      actionText: 'Buka Jadwal',
+      title: 'Jadwal Pelajaran',
+      description: 'Susun jadwal mengajar mingguan',
       icon: <Calendar className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-amber-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-amber-50/25',
-        iconBg: 'bg-amber-50',
-        iconBorder: 'border-amber-200',
-        iconColor: 'text-amber-700',
-        tagBg: 'bg-amber-50',
-        tagText: 'text-amber-800',
-        tagBorder: 'border-amber-200',
-        actionColor: 'text-amber-700',
-        topBadgeBg: 'bg-amber-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'nilai',
       category: 'administrasi',
-      title: 'Daftar Nilai / Legger',
-      badge: 'Rumus Excel',
-      tag: 'Format Sumatif',
-      description: 'Template penilaian harian, STS, SAS dan rumus rata-rata otomatis Excel.',
-      actionText: 'Buka Legger',
+      title: 'Daftar Nilai & Legger',
+      description: 'Format rekap nilai otomatis Excel',
       icon: <Calculator className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-lime-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-lime-50/25',
-        iconBg: 'bg-lime-50',
-        iconBorder: 'border-lime-200',
-        iconColor: 'text-lime-700',
-        tagBg: 'bg-lime-50',
-        tagText: 'text-lime-800',
-        tagBorder: 'border-lime-200',
-        actionColor: 'text-lime-700',
-        topBadgeBg: 'bg-lime-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'simulasi_transkrip_k6',
       category: 'administrasi',
-      title: 'Simulasi Transkrip Kelas 6',
-      badge: 'Proyeksi Ijazah',
-      tag: '4 Semester Min–Maks',
-      description: 'Simulasi nilai ijazah 4 semester dengan acuan batas terendah, maksimal & target semester akhir.',
-      actionText: 'Buka Simulasi',
+      title: 'Transkrip Kelas 6',
+      description: 'Simulasi nilai ijazah 4 semester',
       icon: <Award className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-emerald-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-emerald-50/25',
-        iconBg: 'bg-emerald-50',
-        iconBorder: 'border-emerald-200',
-        iconColor: 'text-emerald-700',
-        tagBg: 'bg-emerald-50',
-        tagText: 'text-emerald-800',
-        tagBorder: 'border-emerald-200',
-        actionColor: 'text-emerald-700',
-        topBadgeBg: 'bg-emerald-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'usia',
       category: 'administrasi',
-      title: 'Data Usia Siswa (1 Juli)',
-      badge: 'Otomatis',
-      tag: 'Kalkulasi Umur',
-      description: 'Perhitungan otomatis umur tahun dan bulan per 1 Juli tahun ajar aktif.',
-      actionText: 'Buka Data Usia',
+      title: 'Data Usia Siswa',
+      description: 'Hitung otomatis umur siswa per 1 Juli',
       icon: <Users className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-purple-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-purple-50/25',
-        iconBg: 'bg-purple-50',
-        iconBorder: 'border-purple-200',
-        iconColor: 'text-purple-700',
-        tagBg: 'bg-purple-50',
-        tagText: 'text-purple-800',
-        tagBorder: 'border-purple-200',
-        actionColor: 'text-purple-700',
-        topBadgeBg: 'bg-purple-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'surat',
       category: 'dokumen',
-      title: 'Generator Surat Resmi',
-      badge: 'Format Word',
-      tag: 'KOP Resmi SDIT',
-      description: 'Pembuat surat dinas, izin, dan dispensasi lengkap dengan nomor surat & tanda tangan.',
-      actionText: 'Buka Pembuat Surat',
+      title: 'Surat Resmi',
+      description: 'Buat surat dinas dan izin berkop sekolah',
       icon: <FileText className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-blue-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-blue-50/25',
-        iconBg: 'bg-blue-50',
-        iconBorder: 'border-blue-200',
-        iconColor: 'text-blue-700',
-        tagBg: 'bg-blue-50',
-        tagText: 'text-blue-800',
-        tagBorder: 'border-blue-200',
-        actionColor: 'text-blue-700',
-        topBadgeBg: 'bg-blue-700',
-        topBadgeText: 'text-white',
-      },
     },
     {
       id: 'simulasi_kenaikan',
       category: 'dokumen',
-      title: 'Simulasi Kenaikan Kelas',
-      badge: 'Workspace',
-      tag: 'Plotting Rombel',
-      description: 'Workspace kolaborasi multi-guru untuk acak rombel seimbang dan plotting kelas baru.',
-      actionText: 'Buka Workspace',
+      title: 'Kenaikan Kelas',
+      description: 'Atur dan bagi rombel kelas baru',
       icon: <Shuffle className="w-4 h-4" />,
-      theme: {
-        border: 'border-slate-200',
-        hoverBorder: 'hover:border-indigo-300 hover:shadow-md',
-        bgGradient: 'bg-white hover:bg-indigo-50/25',
-        iconBg: 'bg-indigo-50',
-        iconBorder: 'border-indigo-200',
-        iconColor: 'text-indigo-700',
-        tagBg: 'bg-indigo-50',
-        tagText: 'text-indigo-800',
-        tagBorder: 'border-indigo-200',
-        actionColor: 'text-indigo-700',
-        topBadgeBg: 'bg-indigo-700',
-        topBadgeText: 'text-white',
-      },
     },
   ];
 
@@ -503,24 +308,69 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-8 text-slate-900 font-sans space-y-4">
-      {/* Top Banner Ramping: Akses Evaluasi Pembelajaran */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/70 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 md:pb-10 text-slate-900 font-sans space-y-5">
+      {/* 1. Header Utama Bersih + Filter Kategori */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-slate-200/80">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight text-balance">
+            Administrasi &amp; Perangkat Ajar
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Pilih perangkat ajar, format kelas, atau surat yang mau dibuat.
+          </p>
+        </div>
+
+        {/* Filter Kategori Ringkas + Bantuan Cara Pakai */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto scrollbar-none">
+            {[
+              { id: 'all' as const, label: 'Semua' },
+              { id: 'ai_kbm' as const, label: 'Perangkat Ajar' },
+              { id: 'administrasi' as const, label: 'Administrasi Kelas' },
+              { id: 'dokumen' as const, label: 'Surat & Rombel' },
+            ].map((tab) => {
+              const isActive = selectedCategory === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(tab.id)}
+                  className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    isActive
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsHelpOpen(true)}
+            className="h-[44px] px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            title="Panduan singkat cara membuat perangkat ajar & administrasi"
+          >
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Cara Pakai</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 2. Strip Akses Cepat 1 Baris: Evaluasi Pembelajaran (Opsi A) */}
+      <div className="px-4 py-3 rounded-2xl bg-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
-            <GraduationCap className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+            <GraduationCap className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xs sm:text-sm font-black text-slate-900 truncate">
-                Evaluasi Pembelajaran (AI Ujian Formal)
-              </h2>
-              <span className="text-xs font-medium text-emerald-700">
-                · Kisi-Kisi & Naskah Soal KOP
-              </span>
-            </div>
-            <p className="hidden md:block text-xs text-slate-600 truncate mt-0.5">
-              Penyusunan naskah ujian resmi, kartu soal, dan rubrik berstandar Kurikulum Merdeka.
+            <h2 className="text-sm font-semibold text-slate-900 truncate">
+              Ujian &amp; Kisi-Kisi
+            </h2>
+            <p className="text-xs text-slate-500 truncate">
+              Buat kisi-kisi, kartu soal, dan naskah ujian resmi
             </p>
           </div>
         </div>
@@ -528,140 +378,46 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
         <button
           type="button"
           onClick={() => setShowEvaluationModule(true)}
-          className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0 active:scale-[0.98]"
+          className="w-full sm:w-auto min-h-[40px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
         >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Buka Evaluasi Pembelajaran</span>
+          <span>Buka</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Main Container Studio Generator Simetris */}
-      <div className="relative rounded-3xl bg-white border border-slate-200 shadow-xs p-4 sm:p-5 overflow-hidden">
-        {/* Section Header Ringkas & Filter Kategori Sejajar */}
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-100">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">
-                <Sparkles className="w-3 h-3 text-emerald-600" /> Studio Generator KBM & Administrasi
-              </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                12 Alat Aktif
-              </span>
-            </div>
-            <h1 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-              Pusat Generator Cerdas Administrasi & KBM
-            </h1>
-          </div>
-
-          {/* Quick Category Filter Segmented Tabs */}
-          <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 overflow-x-auto pb-1 md:pb-1 scrollbar-none">
+      {/* 3. Grid Kartu Menu Ramping (3 Elemen: Ikon + Judul + 1 Baris Keterangan) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        {filteredCards.map((card) => {
+          const style = CATEGORY_STYLES[card.category];
+          return (
             <button
+              key={card.id}
               type="button"
-              onClick={() => setSelectedCategory('all')}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                selectedCategory === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              onClick={() => handleCardClick(card.id)}
+              className={`group text-left p-4 rounded-2xl bg-white border border-slate-200/90 ${style.hoverBorder} hover:shadow-sm transition-all duration-150 cursor-pointer flex items-start gap-3.5 min-h-[88px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}
             >
-              <Layers className="w-3.5 h-3.5 text-slate-500" />
-              <span>Semua (12)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('ai_kbm')}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                selectedCategory === 'ai_kbm'
-                  ? 'bg-white text-emerald-800 shadow-xs'
-                  : 'text-slate-600 hover:text-emerald-700'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>AI KBM & Kurikulum (5)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('administrasi')}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                selectedCategory === 'administrasi'
-                  ? 'bg-white text-amber-800 shadow-xs'
-                  : 'text-slate-600 hover:text-amber-700'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5 text-amber-600" />
-              <span>Administrasi (5)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('dokumen')}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                selectedCategory === 'dokumen'
-                  ? 'bg-white text-blue-800 shadow-xs'
-                  : 'text-slate-600 hover:text-blue-700'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5 text-blue-600" />
-              <span>Dokumen (2)</span>
-            </button>
-          </div>
-        </div>
-
-        {/* COMPACT RESPONSIVE GRID (Ramping & Presisi) */}
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
-          {filteredCards.map((card) => {
-            const { theme } = card;
-            return (
               <div
-                key={card.id}
-                onClick={() => handleCardClick(card.id)}
-                className={`group relative p-3 sm:p-3.5 rounded-2xl bg-white border ${theme.border} ${theme.hoverBorder} shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between hover:-translate-y-0.5 overflow-hidden min-h-[142px] sm:min-h-[148px]`}
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${style.iconWrap}`}
               >
-                {/* Top Corner Badge */}
-                <div
-                  className={`absolute top-0 right-0 px-2 py-0.5 rounded-bl-xl ${theme.topBadgeBg} ${theme.topBadgeText} text-[8px] font-black uppercase tracking-wider flex items-center gap-0.5 shadow-xs`}
-                >
-                  <Sparkles className="w-2.5 h-2.5" />
-                  <span>{card.badge}</span>
-                </div>
-
-                {/* Card Top / Header */}
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <div
-                      className={`w-8 h-8 rounded-lg ${theme.iconBg} border ${theme.iconBorder} flex items-center justify-center ${theme.iconColor} group-hover:scale-105 transition-transform shadow-xs shrink-0`}
-                    >
-                      {card.icon}
-                    </div>
-                    <div className="min-w-0 pr-10">
-                      <h3 className="text-xs sm:text-[13px] font-black text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-                        {card.title}
-                      </h3>
-                      <span
-                        className={`inline-block text-[8.5px] font-extrabold px-1.5 py-0.2 rounded ${theme.tagBg} ${theme.tagText} border ${theme.tagBorder} truncate max-w-full`}
-                      >
-                        {card.tag}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Card Description Padat & Ramping */}
-                  <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
-                    {card.description}
-                  </p>
-                </div>
-
-                {/* Card Footer / Action Button */}
-                <div
-                  className={`mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold ${theme.actionColor}`}
-                >
-                  <span>{card.actionText}</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                </div>
+                {card.icon}
               </div>
-            );
-          })}
-        </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900 truncate">
+                    {card.title}
+                  </h3>
+                  <ArrowRight
+                    className={`w-3.5 h-3.5 text-slate-300 shrink-0 transition-all duration-150 group-hover:translate-x-0.5 ${style.arrowHover}`}
+                  />
+                </div>
+                <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                  {card.description}
+                </p>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Render Lazy Generator Modals On-Demand (Preserved 100% Functionality) */}
@@ -758,6 +514,36 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
           />
         </Suspense>
       )}
+
+      <QuickHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        title="Cara Pakai Administrasi & Perangkat Ajar"
+        subtitle="Panduan singkat 4 langkah membuat berkas siap cetak"
+        steps={[
+          {
+            title: 'Pilih Kategori atau Langsung Klik Kartu',
+            description:
+              'Pilih kartu dokumen yang ingin dibuat (Modul Ajar, LKPD, Absensi, Jadwal, Daftar Nilai, atau Surat Resmi).',
+          },
+          {
+            title: 'Isi Kelas, Mapel & Keterangan Singkat',
+            description:
+              'Lengkapi kolom yang tersedia sesuai kelas dan kebutuhan mengajar Anda. Data nama siswa kelas sudah otomatis siap dipilih.',
+          },
+          {
+            title: 'Klik Buat / Pratinjau Hasil',
+            description:
+              'Tunggu beberapa detik hingga dokumen selesai disusun dan tampil di layar untuk Anda periksa.',
+          },
+          {
+            title: 'Wajib Unduh File ke HP / Laptop',
+            description:
+              'Klik tombol Unduh Word/Excel/PDF agar file tersimpan aman di perangkat Anda sendiri untuk dicetak.',
+          },
+        ]}
+        tipText="Hasil pembuatan dokumen tidak disimpan otomatis selamanya di Admin. Pastikan selalu mengunduh berkas setelah selesai."
+      />
     </div>
   );
 };

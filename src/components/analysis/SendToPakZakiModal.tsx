@@ -347,7 +347,7 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Setorkan lembar analisis soal langsung ke sistem Pak Zaki
+                Kirim hasil analisis langsung ke sistem Pak Zaki
               </p>
             </div>
           </div>
@@ -369,14 +369,13 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
               <div className="w-16 h-16 rounded-full bg-emerald-100 border-2 border-emerald-400 text-emerald-600 mx-auto flex items-center justify-center shadow-md">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h4 className="text-lg font-bold text-slate-900">Alhamdulillah, Berhasil Terkirim!</h4>
+              <h4 className="text-lg font-bold text-slate-900">Alhamdulillah, Sudah Terkirim!</h4>
               <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
-                Lembar analisis{' '}
+                Hasil analisis{' '}
                 <strong className="text-emerald-700">
                   {sentSubjectLabel || displaySubjectName}
                 </strong>{' '}
-                untuk <strong className="text-slate-900">{className}</strong> telah berhasil
-                disetorkan langsung ke Pak Zaki.
+                untuk <strong className="text-slate-900">{className}</strong> sudah masuk ke sistem Pak Zaki.
               </p>
             </div>
           ) : (
@@ -480,7 +479,7 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-emerald-600" />
-                  Kelengkapan Nilai:
+                  Nilai Terisi:
                 </span>
                 <span className="font-bold text-emerald-700">
                   {displayCompletedStudents} dari {displayTotalStudents} Siswa

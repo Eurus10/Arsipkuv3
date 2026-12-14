@@ -45,6 +45,7 @@ interface NavbarProps {
   };
   globalSearch: string;
   onGlobalSearchChange: (query: string) => void;
+  onOpenRaporSelector?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -63,6 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   documentCounts = { total: 0, administrasi: 0, soal: 0, sertifikat: 0, rapor: 0 },
   globalSearch,
   onGlobalSearchChange,
+  onOpenRaporSelector,
 }) => {
   const [showNotificationPopover, setShowNotificationPopover] = useState(false);
   const [showProfilePopover, setShowProfilePopover] = useState(false);
@@ -86,7 +88,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const isBerandaActive = currentTab === 'dashboard';
   const isAdministrasiActive = ['administrasi'].includes(currentTab);
-  const isRaporActive = currentTab === 'rapor_sts';
+  const isRaporActive = currentTab === 'rapor_sts' || currentTab === 'rapor_agama';
   const isArsipActive = [
     'soal',
     'tracking_soal',
@@ -99,7 +101,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleMobileTabClick = (tabGroup: string) => {
     if (tabGroup === 'dashboard') onSelectTab('dashboard');
     else if (tabGroup === 'administrasi') onSelectTab('administrasi');
-    else if (tabGroup === 'rapor_sts' || tabGroup === 'rapor') onSelectTab('rapor_sts');
+    else if (tabGroup === 'rapor_sts' || tabGroup === 'rapor') {
+      if (onOpenRaporSelector) onOpenRaporSelector();
+      else onSelectTab('rapor_sts');
+    }
     else if (tabGroup === 'akademik') setShowArsipPopover(true);
     else if (tabGroup === 'siswa' && isAdmin) onSelectTab('student_db');
     else if (tabGroup === 'admin' && isAdmin) onSelectTab('admin');
@@ -191,9 +196,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               Administrasi
             </button>
 
-            {/* 3. e-Rapor (Modul e-Rapor STS Dashboard) */}
+            {/* 3. e-Rapor (Pop-up 3 Pilihan Rapor) */}
             <button
-              onClick={() => onSelectTab('rapor_sts')}
+              onClick={() => {
+                if (onOpenRaporSelector) onOpenRaporSelector();
+                else onSelectTab('rapor_sts');
+              }}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
                 isRaporActive
                   ? 'bg-white text-[#176B45] shadow-xs font-bold'

@@ -1,9 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import {
   X,
   Download,
-  Printer,
   Calculator,
   Upload,
   Save,
@@ -24,6 +22,10 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  SlidersHorizontal,
+  ArrowDownToLine,
+  Loader2,
+  Minus,
 } from 'lucide-react';
 import {
   getStoredStudentsLocal,
@@ -79,6 +81,11 @@ import {
   DaftarNilaiImportModal,
   type DaftarNilaiImportPayload,
 } from './DaftarNilaiImportModal';
+import {
+  pullScoresFromAnalysis,
+  type AnalysisPullExamTarget,
+  type AnalysisPullResult,
+} from '../../services/administrasi/daftarNilaiAnalysisBridge';
 
 interface DaftarNilaiGeneratorModalProps {
   isOpen: boolean;
@@ -239,7 +246,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const [viewMode, setViewMode] = useState<ViewMode>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'
   );
-  const [settingsExpandedMobile, setSettingsExpandedMobile] = useState(false);
+  const [isAdvancedSettingsOpen, setIsAdvancedSettingsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [cardFilter, setCardFilter] = useState<CardFilter>('all');
   const [activeColumnKey, setActiveColumnKey] = useState<string>('bab_0'); // 'bab_0'..'bab_7' | 'sts' | 'sas'
@@ -256,6 +263,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const [isSendModalOpen, setIsSendModalOpen] = useState(false);
   const [teacherNote, setTeacherNote] = useState('');
   const [isSendingToAdmin, setIsSendingToAdmin] = useState(false);
+  const [pullingExamTarget, setPullingExamTarget] = useState<AnalysisPullExamTarget | null>(null);
+  const [pullConfirmState, setPullConfirmState] = useState<{
+    examTarget: AnalysisPullExamTarget;
+    result: AnalysisPullResult;
+  } | null>(null);
 
   // Prevent auto-save immediately while hydrating a newly switched context
   const isHydratingRef = useRef(false);
@@ -858,6 +870,132 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     setStatusBanner(`Import selesai: nilai berhasil diterapkan untuk ${importedStudentsCount} siswa.`);
   };
 
+  const handleAddHarianColumn = () => {
+    if (numHarian >= 8) return;
+    setNumHarian((n) => Math.min(8, n + 1));
+  };
+
+  const handleRemoveHarianColumn = () => {
+    if (numHarian <= 0) return;
+    const removedIdx = numHarian - 1;
+    setNumHarian(removedIdx);
+    setScores((prev) => {
+      let changed = false;
+      const next: Record<string, StudentScoreData> = { ...prev };
+      Object.keys(next).forEach((stId) => {
+        const cur = next[stId];
+        if (cur?.harian && removedIdx in cur.harian) {
+          const nextHarian = { ...cur.harian };
+          delete nextHarian[removedIdx];
+          next[stId] = { ...cur, harian: nextHarian };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  };
+
+  const handleAddBabColumn = () => {
+    if (numChapters >= 8) return;
+    setNumChapters((n) => Math.min(8, n + 1));
+  };
+
+  const handleRemoveBabColumn = () => {
+    if (numChapters <= 1) return;
+    const removedIdx = numChapters - 1;
+    setNumChapters(removedIdx);
+    setScores((prev) => {
+      let changed = false;
+      const next: Record<string, StudentScoreData> = { ...prev };
+      Object.keys(next).forEach((stId) => {
+        const cur = next[stId];
+        if (cur?.formatif && removedIdx in cur.formatif) {
+          const nextFormatif = { ...cur.formatif };
+          delete nextFormatif[removedIdx];
+          next[stId] = { ...cur, formatif: nextFormatif };
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  };
+
+  const handlePullAnalysisScores = async (examTarget: AnalysisPullExamTarget) => {
+    if (pullingExamTarget) return;
+    if (selectedClass === 'Semua Kelas') {
+      setErrorBanner('Pilih satu kelas spesifik (mis. Kelas 2C) sebelum menarik nilai dari Analisis.');
+      return;
+    }
+    if (filteredStudents.length === 0) {
+      setErrorBanner(`Belum ada data siswa di Kelas ${selectedClass}.`);
+      return;
+    }
+
+    setPullingExamTarget(examTarget);
+    setErrorBanner(null);
+    setStatusBanner(null);
+
+    try {
+      const result = await pullScoresFromAnalysis({
+        classId: selectedClass,
+        subjectName,
+        examTarget,
+        schoolYear,
+        targetStudents: filteredStudents,
+      });
+
+      if (!result.found || result.matchedCount === 0) {
+        setErrorBanner(
+          `Belum ditemukan nilai ${examTarget} untuk ${subjectName} (Kelas ${selectedClass}) di Analisis Soal. Pastikan analisis ${examTarget} sudah diisi atau disetor.`
+        );
+        return;
+      }
+
+      setPullConfirmState({ examTarget, result });
+    } catch (err) {
+      console.error('Failed pulling analysis scores:', err);
+      setErrorBanner(`Gagal menarik nilai ${examTarget} dari Analisis. Coba periksa koneksi lalu ulangi.`);
+    } finally {
+      setPullingExamTarget(null);
+    }
+  };
+
+  const handleApplyPulledScores = (mode: 'fill_empty' | 'overwrite') => {
+    if (!pullConfirmState) return;
+    const { examTarget, result } = pullConfirmState;
+    const field: 'sts' | 'sas' = examTarget === 'STS' ? 'sts' : 'sas';
+
+    let appliedCount = 0;
+    setScores((prev) => {
+      const next: Record<string, StudentScoreData> = { ...prev };
+      filteredStudents.forEach((st) => {
+        const pulledVal = result.scoresByStudentId[st.id];
+        if (pulledVal === undefined) return;
+        const curRow = next[st.id] || {};
+        const curVal = curRow[field];
+        if (mode === 'overwrite' || curVal === '' || curVal === undefined) {
+          next[st.id] = {
+            ...curRow,
+            [field]: pulledVal,
+          };
+          appliedCount++;
+        }
+      });
+      return next;
+    });
+
+    setPullConfirmState(null);
+    if (appliedCount > 0) {
+      setStatusBanner(
+        `Berhasil mengisi ${appliedCount} nilai ${examTarget} dari ${result.sourceLabel}.`
+      );
+    } else {
+      setStatusBanner(
+        `Semua kolom nilai ${examTarget} siswa yang cocok sudah terisi. Tidak ada nilai yang ditimpa.`
+      );
+    }
+  };
+
   const handleExportExcel = () => {
     const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
     const rows: NilaiStudentRow[] = filteredStudents.map((st, idx) => {
@@ -1065,19 +1203,6 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
     }
   };
 
-  const handlePrint = () => {
-    document.body.classList.add('printing-daftar-nilai');
-    const cleanup = () => {
-      document.body.classList.remove('printing-daftar-nilai');
-      window.removeEventListener('afterprint', cleanup);
-    };
-    window.addEventListener('afterprint', cleanup);
-    window.requestAnimationFrame(() => {
-      window.print();
-      window.setTimeout(cleanup, 1500);
-    });
-  };
-
   if (!isOpen) return null;
 
   const effectiveKktp = Number.isFinite(kktp) && kktp > 0 ? kktp : DEFAULT_KKTP;
@@ -1116,7 +1241,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           : 'bg-sky-50 border-sky-200 text-sky-800'
                       }`}
                     >
-                      {isHomeroom ? `Wali Kelas ${selectedClass}` : 'Guru Mapel Lintas Kelas'}
+                      {isHomeroom ? `Wali Kelas ${selectedClass}` : 'Guru Bidang / Mapel'}
                     </span>
                   )}
                 </div>
@@ -1184,41 +1309,12 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
             </div>
           )}
 
-          {/* Controls Bar: Mobile Collapsible Summary + Compact Controls */}
+          {/* Controls Bar: Ultra-Compact Primary Bar + Collapsible Advanced Settings */}
           <div className="bg-white border-b border-slate-200 shrink-0">
-            {/* Mobile Compact Summary Toggle */}
-            <div className="md:hidden px-3.5 py-2 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate">
-                  Kelas {selectedClass} · {subjectName || 'Pilih Mapel'}
-                </p>
-                <p className="text-[11px] text-slate-500 truncate tabular-nums">
-                  Smt {semester} · TP {schoolYear} · {numHarian > 0 ? `${numHarian} Harian · ` : ''}{numChapters} Bab
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSettingsExpandedMobile((v) => !v)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                <span>Pengaturan</span>
-                {settingsExpandedMobile ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-
-            {/* Compact Settings Grid (Always shown >= md, toggled < md) */}
-            <div
-              className={`${
-                settingsExpandedMobile ? 'block' : 'hidden'
-              } md:block px-3.5 sm:px-5 py-2.5 border-t md:border-t-0 border-slate-100 bg-slate-50/50`}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-12 gap-2">
-                {/* Mata Pelajaran */}
-                <div className="sm:col-span-2 md:col-span-3 lg:col-span-4">
+            <div className="px-3.5 sm:px-5 py-2.5 flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
+              {/* Primary Essentials: Mapel + Kelas */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 flex-1 min-w-0">
+                <div className="sm:col-span-7 lg:col-span-6 min-w-0">
                   <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     Mata Pelajaran
                   </label>
@@ -1236,7 +1332,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           setSubjectName(e.target.value);
                         }
                       }}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                      className="w-full min-h-[38px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                     >
                       {DEFAULT_DAFTAR_NILAI_SUBJECTS.map((subj) => (
                         <option key={subj} value={subj}>
@@ -1252,7 +1348,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         value={subjectName}
                         onChange={(e) => setSubjectName(e.target.value)}
                         placeholder="Ketik nama mapel..."
-                        className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
+                        className="w-full min-h-[38px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
                       />
                       <button
                         type="button"
@@ -1262,7 +1358,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                             setSubjectName(DEFAULT_DAFTAR_NILAI_SUBJECTS[1]);
                           }
                         }}
-                        className="px-2.5 min-h-[36px] rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
+                        className="px-2.5 min-h-[38px] rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
                       >
                         Daftar
                       </button>
@@ -1270,13 +1366,14 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   )}
                 </div>
 
-                {/* Kelas */}
-                <div className="md:col-span-3 lg:col-span-2">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Kelas</label>
+                <div className="sm:col-span-5 lg:col-span-3">
+                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                    Kelas
+                  </label>
                   <select
                     value={selectedClass}
                     onChange={(e) => setSelectedClass(e.target.value)}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full min-h-[38px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {availableClasses.map((cls) => (
@@ -1287,122 +1384,139 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </select>
                 </div>
 
-                {/* Semester */}
-                <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">Semester</label>
-                  <select
-                    value={semester}
-                    onChange={(e) => setSemester(e.target.value)}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                  >
-                    <option value="Ganjil">Semester Ganjil</option>
-                    <option value="Genap">Semester Genap</option>
-                  </select>
-                </div>
-
-                {/* Tahun Pelajaran */}
-                <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    Tahun Pelajaran
-                  </label>
-                  <select
-                    value={SCHOOL_YEAR_OPTIONS.includes(schoolYear) ? schoolYear : '2026-2027'}
-                    onChange={(e) => setSchoolYear(e.target.value)}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                  >
-                    {SCHOOL_YEAR_OPTIONS.map((yr) => (
-                      <option key={yr} value={yr}>
-                        {yr}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* KKTP */}
-                <div className="md:col-span-2 lg:col-span-2">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    KKTP (Kelulusan)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={kktp}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      if (!Number.isFinite(val)) return;
-                      setKktp(Math.min(100, Math.max(1, val)));
-                    }}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
-                  />
-                </div>
-
-                {/* Kolom Nilai Harian (Opsional) */}
-                <div className="md:col-span-3 lg:col-span-2">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    Kolom Nilai Harian
-                  </label>
-                  <select
-                    value={numHarian}
-                    onChange={(e) => setNumHarian(Number(e.target.value))}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                  >
-                    <option value={0}>0 (Tanpa Harian)</option>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                      <option key={n} value={n}>
-                        {n} Kolom Harian
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Kolom Nilai Bab */}
-                <div className="md:col-span-3 lg:col-span-2">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    Kolom Nilai Bab
-                  </label>
-                  <select
-                    value={numChapters}
-                    onChange={(e) => setNumChapters(Number(e.target.value))}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                  >
-                    {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-                      <option key={n} value={n}>
-                        {n} Bab Formatif
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Kepala Sekolah */}
-                <div className="md:col-span-3 lg:col-span-4">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    Kepala Sekolah
-                  </label>
-                  <input
-                    type="text"
-                    value={headmasterName}
-                    onChange={(e) => setHeadmasterName(e.target.value)}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
-                  />
-                </div>
-
-                {/* Wali Kelas / Guru Mata Pelajaran */}
-                <div className="md:col-span-3 lg:col-span-4">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    {isHomeroom ? 'Wali Kelas / Guru Kelas' : 'Guru Mata Pelajaran'}
-                  </label>
-                  <input
-                    type="text"
-                    value={teacherName}
-                    onChange={(e) => setTeacherName(e.target.value)}
-                    className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
-                  />
+                {/* Compact Info Summary */}
+                <div className="sm:col-span-12 lg:col-span-3 flex items-center lg:pb-1.5">
+                  <p className="text-[11px] font-medium text-slate-500 tabular-nums truncate">
+                    Smt {semester} · TP {schoolYear} · KKTP {effectiveKktp} · {numChapters} Bab
+                    {numHarian > 0 ? ` · ${numHarian} Harian` : ''}
+                  </p>
                 </div>
               </div>
+
+              {/* Toggle Advanced Settings */}
+              <button
+                type="button"
+                onClick={() => setIsAdvancedSettingsOpen((v) => !v)}
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                  isAdvancedSettingsOpen
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Atur Kolom &amp; Semester</span>
+                {isAdvancedSettingsOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
             </div>
 
-            {/* Compact Target Mapel Dropdown + Mode Switcher + Quick Actions */}
+            {/* Collapsible Advanced Settings (Tanpa input Kepala Sekolah agar ringkas) */}
+            {isAdvancedSettingsOpen && (
+              <div className="px-3.5 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/70">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2.5">
+                  <div className="lg:col-span-2">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                      Semester
+                    </label>
+                    <select
+                      value={semester}
+                      onChange={(e) => setSemester(e.target.value)}
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    >
+                      <option value="Ganjil">Semester Ganjil</option>
+                      <option value="Genap">Semester Genap</option>
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                      Tahun Pelajaran
+                    </label>
+                    <select
+                      value={SCHOOL_YEAR_OPTIONS.includes(schoolYear) ? schoolYear : '2026-2027'}
+                      onChange={(e) => setSchoolYear(e.target.value)}
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    >
+                      {SCHOOL_YEAR_OPTIONS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                      KKTP (Ketuntasan)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={kktp}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isFinite(val)) return;
+                        setKktp(Math.min(100, Math.max(1, val)));
+                      }}
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                      Kolom Nilai Harian
+                    </label>
+                    <select
+                      value={numHarian}
+                      onChange={(e) => setNumHarian(Number(e.target.value))}
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    >
+                      <option value={0}>0 (Tanpa Harian)</option>
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                        <option key={n} value={n}>
+                          {n} Kolom Harian
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                      Kolom Nilai Bab
+                    </label>
+                    <select
+                      value={numChapters}
+                      onChange={(e) => setNumChapters(Number(e.target.value))}
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                        <option key={n} value={n}>
+                          {n} Bab Formatif
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="col-span-2 sm:col-span-3 lg:col-span-2">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
+                      {isHomeroom ? 'Nama Wali Kelas' : 'Nama Guru Mapel'}
+                    </label>
+                    <input
+                      type="text"
+                      value={teacherName}
+                      onChange={(e) => setTeacherName(e.target.value)}
+                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Compact Mapel Selector + Mode Switcher + Quick Pull Actions */}
             <div className="px-3.5 sm:px-5 py-2 border-t border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <button
@@ -1411,11 +1525,11 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   className="min-h-[34px] px-2.5 py-1 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 tabular-nums"
                 >
                   <ListChecks className="w-3.5 h-3.5" />
-                  <span>Target Mapel ({targetSubjects.length})</span>
+                  <span>Mapel Kelas Ini ({targetSubjects.length})</span>
                 </button>
 
                 <select
-                  aria-label="Pilih target mata pelajaran"
+                  aria-label="Pilih mata pelajaran di kelas ini"
                   value={
                     isCurrentSubjectInTarget
                       ? classRecap.subjectSummaries.find(
@@ -1428,11 +1542,9 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       handleSwitchSubjectDirect(e.target.value);
                     }
                   }}
-                  className="min-h-[34px] max-w-full sm:max-w-[270px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer tabular-nums"
+                  className="min-h-[34px] max-w-full sm:max-w-[260px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer tabular-nums"
                 >
-                  {!isCurrentSubjectInTarget && (
-                    <option value="">Pindah ke Mapel Target...</option>
-                  )}
+                  {!isCurrentSubjectInTarget && <option value="">Ganti Mapel...</option>}
                   {classRecap.subjectSummaries.map((sum) => (
                     <option key={sum.subjectName} value={sum.subjectName}>
                       {sum.isComplete ? '✓ ' : sum.filledCells > 0 ? '• ' : '○ '}
@@ -1442,9 +1554,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 </select>
 
                 <span className="text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
-                  Siap setor:{' '}
                   <b className={classRecap.allTargetsComplete ? 'text-emerald-700' : 'text-amber-700'}>
-                    {classRecap.completedTargetsCount}/{targetSubjects.length} mapel
+                    {classRecap.completedTargetsCount} dari {targetSubjects.length} mapel lengkap
                   </b>
                 </span>
 
@@ -1512,48 +1623,121 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     <span>Rekap Mapel</span>
                   </button>
                 </div>
+              </div>
+            </div>
 
-                {/* Action Buttons */}
-                <div className="flex flex-wrap items-center gap-1.5">
+            {/* Proportional Column & Quick Actions Strip */}
+            <div className="px-3.5 sm:px-5 py-1.5 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Harian Column Stepper */}
+                <div className="inline-flex items-center rounded-lg border border-sky-200 bg-sky-50/70 overflow-hidden">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (numHarian < 8) setNumHarian((n) => Math.min(8, n + 1));
-                    }}
-                    title="Tambah 1 kolom Nilai Harian selain Nilai Bab"
-                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
+                    disabled={numHarian >= 8}
+                    onClick={handleAddHarianColumn}
+                    title="Tambah 1 kolom Nilai Harian"
+                    className="h-8 px-2.5 text-[11px] font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-45 inline-flex items-center gap-1 cursor-pointer tabular-nums whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{numHarian > 0 ? `Harian (${numHarian})` : 'Nilai Harian'}</span>
+                    <span>Nilai Harian{numHarian > 0 ? ` (${numHarian})` : ''}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsImportModalOpen(true)}
-                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Import Excel</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleManualSaveDraft}
-                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Save className="w-3.5 h-3.5 text-slate-500" />
-                    <span className="hidden sm:inline">Simpan</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsResetConfirmOpen(true)}
-                    className="min-h-[34px] px-2.5 py-1 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                    title="Reset nilai kelas ini"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
+                  {numHarian > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveHarianColumn}
+                      title={`Hapus kolom Harian ${numHarian}`}
+                      className="h-8 px-2.5 border-l border-sky-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Minus className="w-3 h-3" />
+                      <span>Hapus Nilai Harian</span>
+                    </button>
+                  )}
                 </div>
+
+                {/* Bab Column Stepper */}
+                <div className="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50/70 overflow-hidden">
+                  <button
+                    type="button"
+                    disabled={numChapters >= 8}
+                    onClick={handleAddBabColumn}
+                    title="Tambah 1 kolom Bab Formatif"
+                    className="h-8 px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-45 inline-flex items-center gap-1 cursor-pointer tabular-nums whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Bab ({numChapters})</span>
+                  </button>
+                  {numChapters > 1 && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveBabColumn}
+                      title={`Hapus kolom Bab ${numChapters}`}
+                      className="h-8 px-2.5 border-l border-amber-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <Minus className="w-3 h-3" />
+                      <span>Hapus Bab</span>
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={pullingExamTarget !== null}
+                  onClick={() => void handlePullAnalysisScores('STS')}
+                  title="Tarik otomatis nilai STS siswa dari menu Analisis Soal"
+                  className="h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {pullingExamTarget === 'STS' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ArrowDownToLine className="w-3.5 h-3.5" />
+                  )}
+                  <span>Tarik STS</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={pullingExamTarget !== null}
+                  onClick={() => void handlePullAnalysisScores('SAS')}
+                  title="Tarik otomatis nilai SAS / SAT siswa dari menu Analisis Soal"
+                  className="h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {pullingExamTarget === 'SAS' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ArrowDownToLine className="w-3.5 h-3.5" />
+                  )}
+                  <span>Tarik SAS</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="h-8 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Import Excel</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleManualSaveDraft}
+                  className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Save className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="hidden sm:inline">Simpan</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsResetConfirmOpen(true)}
+                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 inline-flex items-center justify-center cursor-pointer shrink-0"
+                  title="Reset nilai kelas ini"
+                  aria-label="Reset nilai kelas ini"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           </div>
@@ -1665,7 +1849,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                   )}
                                   <div>
                                     <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                                      Rata-Rata
+                                      Nilai Rapor
                                     </span>
                                     <span
                                       className={`text-base font-extrabold tabular-nums ${
@@ -1759,13 +1943,36 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 {viewMode === 'column' && (
                   <div className="max-w-3xl mx-auto space-y-3.5">
                     <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-900">
                           Pilih Kolom Nilai yang Diisi
                         </span>
-                        <span className="text-xs font-semibold text-emerald-700 tabular-nums">
-                          Terisi: {activeColumnFilledCount}/{filteredStudents.length} siswa
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {(activeColumnKey === 'sts' || activeColumnKey === 'sas') && (
+                            <button
+                              type="button"
+                              disabled={pullingExamTarget !== null}
+                              onClick={() =>
+                                void handlePullAnalysisScores(
+                                  activeColumnKey === 'sts' ? 'STS' : 'SAS'
+                                )
+                              }
+                              className="min-h-[32px] px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              {pullingExamTarget === (activeColumnKey === 'sts' ? 'STS' : 'SAS') ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <ArrowDownToLine className="w-3 h-3" />
+                              )}
+                              <span>
+                                Tarik Nilai {activeColumnKey.toUpperCase()} dari Analisis
+                              </span>
+                            </button>
+                          )}
+                          <span className="text-xs font-semibold text-emerald-700 tabular-nums">
+                            Terisi: {activeColumnFilledCount}/{filteredStudents.length} siswa
+                          </span>
+                        </div>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5">
@@ -1819,7 +2026,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                               </p>
                               <p className="text-[11px] text-slate-500 tabular-nums flex items-center gap-1.5 flex-wrap">
                                 <span>
-                                  Rata-rata: <b className="text-slate-800">{avg !== '' ? avg : '-'}</b>
+                                  Nilai Rapor: <b className="text-slate-800">{avg !== '' ? avg : '-'}</b>
                                 </span>
                                 {passStatus !== 'belum_lengkap' && (
                                   <span
@@ -1968,7 +2175,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                               rowSpan={2}
                               className="border-b border-r border-slate-300 px-2 py-2 text-center bg-sky-100/90 text-sky-950"
                             >
-                              RATA-RATA
+                              NILAI RAPOR
                             </th>
                             <th
                               rowSpan={2}
@@ -2216,7 +2423,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         </p>
                       </div>
                       <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
-                        <p className="text-[11px] font-semibold text-slate-500">Rata-Rata Kelas</p>
+                        <p className="text-[11px] font-semibold text-slate-500">Nilai Rapor Kelas</p>
                         <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
                           {classRecap.classOverallAverage !== '' ? classRecap.classOverallAverage : '-'}
                         </p>
@@ -2243,7 +2450,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                         >
                           <ListChecks className="w-4 h-4 text-emerald-700" />
-                          <span>Atur Target Mapel</span>
+                          <span>Atur Mapel Kelas</span>
                         </button>
                         <button
                           type="button"
@@ -2251,7 +2458,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                           className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                         >
                           <Download className="w-4 h-4" />
-                          <span>Download Rekap Semua Mapel (.xlsx)</span>
+                          <span>Unduh Leger Semua Mapel</span>
                         </button>
                       </div>
                     </div>
@@ -2286,8 +2493,8 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                   </span>
                                 </th>
                               ))}
-                              <th className="border-r border-slate-200 px-2.5 py-2.5 w-20 text-center bg-sky-50 text-sky-950">
-                                RATA-RATA
+                              <th className="border-r border-slate-200 px-2.5 py-2.5 w-24 text-center bg-sky-50 text-sky-950">
+                                NILAI RAPOR
                               </th>
                               <th className="border-r border-slate-200 px-2.5 py-2.5 w-28 text-center">
                                 KELULUSAN
@@ -2374,7 +2581,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                 {row.student.name}
                               </p>
                               <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">
-                                Rata-rata akhir:{' '}
+                                Nilai rapor:{' '}
                                 <b className="text-slate-900">
                                   {row.overallAverage !== '' ? row.overallAverage : '-'}
                                 </b>
@@ -2470,27 +2677,21 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={handlePrint}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Cetak / PDF</span>
-              </button>
-              <button
-                type="button"
                 onClick={handleExportExcel}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                title="Unduh file Excel daftar nilai untuk mata pelajaran yang sedang dibuka"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
-                <span>Excel Mapel Ini</span>
+                <span>Unduh Nilai Mapel Ini</span>
               </button>
               <button
                 type="button"
                 onClick={handleExportAllSubjectsExcel}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                title="Unduh file Excel gabungan seluruh mata pelajaran dan kelulusan kelas"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-4 h-4 text-emerald-700" />
-                <span>Excel Rekap Semua Mapel</span>
+                <span>Unduh Leger Semua Mapel</span>
               </button>
               <button
                 type="button"
@@ -2645,16 +2846,16 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  Pilih Target Mata Pelajaran — Kelas {selectedClass}
+                  Pilih Mapel yang Diampu — Kelas {selectedClass}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Centang mapel yang Anda ampu di Kelas {selectedClass}. Hanya mapel tercentang yang dihitung pada rekap dan menjadi syarat Kirim ke Pak Zaki.
+                  Centang mapel yang Anda isi untuk Kelas {selectedClass}. Hanya mapel tercentang yang masuk ke rekap dan menjadi syarat Kirim ke Pak Zaki.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsTargetModalOpen(false)}
-                aria-label="Tutup target mapel"
+                aria-label="Tutup daftar mapel kelas"
                 className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -2672,7 +2873,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   }
                   className="min-h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
-                  Pilih Mapel Umum (7 Mapel)
+                  Paket Wali Kelas (7 Mapel)
                 </button>
                 {filledSubjectsInClass.length > 0 && (
                   <button
@@ -2688,7 +2889,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   onClick={() => setTargetSubjects([subjectName])}
                   className="min-h-[34px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
-                  Hanya Mapel Aktif Saja
+                  Hanya 1 Mapel Ini Saja
                 </button>
               </div>
 
@@ -2954,165 +3155,96 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
         onApplyImport={handleApplyExcelImport}
       />
 
-      {/* Dedicated Printable Formal Legger Portal (Isolated for window.print) */}
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div className="daftar-nilai-print-portal hidden text-slate-900 font-sans text-xs bg-white">
-            <div className="text-center pb-2.5 mb-3 border-b border-slate-400">
-              <h1 className="text-base font-black tracking-wide uppercase">
-                DAFTAR NILAI PESERTA DIDIK
-              </h1>
+      {/* Pull Scores from Analisis Confirmation Modal */}
+      {pullConfirmState && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center shrink-0">
+                  <ArrowDownToLine className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                    Tarik Nilai {pullConfirmState.examTarget} dari Analisis
+                  </h3>
+                  <p className="text-xs text-slate-500 truncate">
+                    {subjectName} · Kelas {selectedClass}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPullConfirmState(null)}
+                aria-label="Tutup konfirmasi tarik nilai"
+                className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 text-[10px] font-medium mb-3">
-              <div className="space-y-0.5">
-                <div className="grid grid-cols-[110px_8px_1fr]">
-                  <span>NAMA SEKOLAH</span>
-                  <span>:</span>
-                  <span className="font-bold">SDIT AL FIKRI</span>
+            <div className="p-5 space-y-3 bg-slate-50/70 text-xs">
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-slate-500 shrink-0">Sumber Data</span>
+                  <span className="font-bold text-slate-900 text-right">
+                    {pullConfirmState.result.sourceLabel}
+                  </span>
                 </div>
-                <div className="grid grid-cols-[110px_8px_1fr]">
-                  <span>MATA PELAJARAN</span>
-                  <span>:</span>
-                  <span className="font-bold uppercase">{subjectName || '-'}</span>
-                </div>
-                <div className="grid grid-cols-[110px_8px_1fr]">
-                  <span>KELAS / SEMESTER</span>
-                  <span>:</span>
-                  <span className="font-bold">
-                    {selectedClass} / {semester}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Siswa Cocok</span>
+                  <span className="font-bold text-emerald-700 tabular-nums">
+                    {pullConfirmState.result.matchedCount} dari {pullConfirmState.result.totalStudents} siswa
                   </span>
                 </div>
               </div>
-              <div className="space-y-0.5 justify-self-end w-full max-w-[280px]">
-                <div className="grid grid-cols-[120px_8px_1fr]">
-                  <span>NSS / NPSN</span>
-                  <span>:</span>
-                  <span className="font-bold">102280302038 / 20614083</span>
+
+              {pullConfirmState.result.unmatchedStudentNames.length > 0 && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-900 leading-relaxed">
+                  <p className="font-bold">
+                    {pullConfirmState.result.unmatchedStudentNames.length} siswa belum ada nilainya di Analisis:
+                  </p>
+                  <p className="mt-0.5 text-[11px]">
+                    {pullConfirmState.result.unmatchedStudentNames.slice(0, 5).join(', ')}
+                    {pullConfirmState.result.unmatchedStudentNames.length > 5
+                      ? ` (+${pullConfirmState.result.unmatchedStudentNames.length - 5} lainnya)`
+                      : ''}
+                  </p>
                 </div>
-                <div className="grid grid-cols-[120px_8px_1fr]">
-                  <span>TAHUN PELAJARAN</span>
-                  <span>:</span>
-                  <span className="font-bold">{schoolYear}</span>
-                </div>
-                <div className="grid grid-cols-[120px_8px_1fr]">
-                  <span>KKTP KETUNTASAN</span>
-                  <span>:</span>
-                  <span className="font-bold">{effectiveKktp}</span>
-                </div>
-              </div>
+              )}
+
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                Pilih cara pengisian ke kolom <b>{pullConfirmState.examTarget}</b>:
+              </p>
             </div>
 
-            <table className="w-full table-fixed border-collapse border border-slate-900 text-[10px]">
-              <colgroup>
-                <col className="w-8" />
-                <col className="w-[175px]" />
-                {Array.from({ length: numHarian }).map((_, i) => (
-                  <col key={`p-col-h-${i}`} />
-                ))}
-                {Array.from({ length: numChapters }).map((_, i) => (
-                  <col key={`p-col-f-${i}`} />
-                ))}
-                <col />
-                <col />
-                <col className="w-16" />
-                <col className="w-24" />
-              </colgroup>
-              <thead>
-                <tr className="bg-amber-100 text-slate-900 font-bold">
-                  <th rowSpan={2} className="border border-slate-900 px-1 py-1 text-center">
-                    NO
-                  </th>
-                  <th rowSpan={2} className="border border-slate-900 px-2 py-1 text-left">
-                    NAMA PESERTA DIDIK
-                  </th>
-                  {numHarian > 0 && (
-                    <th colSpan={numHarian} className="border border-slate-900 px-1 py-1 text-center bg-sky-100">
-                      NILAI HARIAN
-                    </th>
-                  )}
-                  <th colSpan={numChapters} className="border border-slate-900 px-1 py-1 text-center">
-                    NILAI FORMATIF
-                  </th>
-                  <th colSpan={2} className="border border-slate-900 px-1 py-1 text-center">
-                    NILAI SUMATIF
-                  </th>
-                  <th rowSpan={2} className="border border-slate-900 px-1 py-1 text-center">
-                    RATA-RATA
-                  </th>
-                  <th rowSpan={2} className="border border-slate-900 px-1 py-1 text-center">
-                    STATUS
-                  </th>
-                </tr>
-                <tr className="bg-slate-100 text-slate-900 font-bold">
-                  {Array.from({ length: numHarian }).map((_, i) => (
-                    <th key={`p-h-${i}`} className="border border-slate-900 w-9 text-center py-0.5 bg-sky-50">
-                      H {i + 1}
-                    </th>
-                  ))}
-                  {Array.from({ length: numChapters }).map((_, i) => (
-                    <th key={`p-f-${i}`} className="border border-slate-900 w-10 text-center py-0.5">
-                      BAB {i + 1}
-                    </th>
-                  ))}
-                  <th className="border border-slate-900 w-10 text-center py-0.5">STS</th>
-                  <th className="border border-slate-900 w-10 text-center py-0.5">SAS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStudents.map((st, idx) => {
-                  const sc = scores[st.id] || {};
-                  const avg = calculateStudentAverageScore(sc, numChapters, numHarian);
-                  const passStatus = evaluatePassStatus(avg, effectiveKktp);
-                  return (
-                    <tr key={`p-r-${st.id}`}>
-                      <td className="border border-slate-900 text-center py-1">{idx + 1}</td>
-                      <td className="border border-slate-900 px-2 py-1 font-semibold">{st.name}</td>
-                      {Array.from({ length: numHarian }).map((_, i) => (
-                        <td key={`p-hv-${i}`} className="border border-slate-900 text-center py-1">
-                          {sc.harian?.[i] ?? ''}
-                        </td>
-                      ))}
-                      {Array.from({ length: numChapters }).map((_, i) => (
-                        <td key={`p-v-${i}`} className="border border-slate-900 text-center py-1">
-                          {sc.formatif?.[i] ?? ''}
-                        </td>
-                      ))}
-                      <td className="border border-slate-900 text-center py-1">{sc.sts ?? ''}</td>
-                      <td className="border border-slate-900 text-center py-1">{sc.sas ?? ''}</td>
-                      <td className="border border-slate-900 text-center font-bold py-1">
-                        {avg !== '' ? avg : '-'}
-                      </td>
-                      <td className="border border-slate-900 text-center font-semibold py-1">
-                        {passStatus === 'lulus'
-                          ? 'Tuntas'
-                          : passStatus === 'belum_lulus'
-                          ? 'Belum Tuntas'
-                          : '-'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-
-            <div className="mt-8 flex justify-between text-[11px] font-semibold text-center px-8">
-              <div>
-                <p>MENGETAHUI,</p>
-                <p className="font-bold">KEPALA SEKOLAH</p>
-                <div className="h-14" />
-                <p className="font-bold underline">{headmasterName}</p>
-              </div>
-              <div>
-                <p>TIGARAKSA, {formattedDateToday}</p>
-                <p className="font-bold">{teacherRoleLabel}</p>
-                <div className="h-14" />
-                <p className="font-bold underline">{teacherName}</p>
-              </div>
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPullConfirmState(null)}
+                className="min-h-[40px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApplyPulledScores('overwrite')}
+                className="min-h-[40px] px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer"
+              >
+                Timpa Semua Nilai {pullConfirmState.examTarget}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApplyPulledScores('fill_empty')}
+                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Isi yang Kosong Saja
+              </button>
             </div>
-          </div>,
-          document.body
-        )}
+          </div>
+        </div>
+      )}
+
     </>
   );
 };

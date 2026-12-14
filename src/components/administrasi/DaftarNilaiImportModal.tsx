@@ -363,7 +363,7 @@ export const DaftarNilaiImportModal: React.FC<DaftarNilaiImportModalProps> = ({
                 </div>
                 <ul className="space-y-1 pl-6 list-disc">
                   <li>Sistem otomatis mengenali kolom <b>Nama Siswa / Nama Peserta Didik</b> serta nilai <b>Harian (H1–H8)</b>, <b>BAB 1–8</b>, <b>STS/PTS</b>, dan <b>SAS/PAS</b>.</li>
-                  <li>Kolom <b>Rata-Rata / Jumlah</b> pada Excel akan diabaikan otomatis karena sistem menghitung ulang secara langsung.</li>
+                  <li>Kolom <b>Nilai Rapor / Rata-Rata / Jumlah</b> pada Excel akan diabaikan otomatis karena sistem menghitung ulang secara langsung.</li>
                   <li>Sebelum diterapkan, Anda dapat memeriksa dan mengubah kecocokan nama siswa maupun pemetaan kolom satu per satu.</li>
                 </ul>
               </div>

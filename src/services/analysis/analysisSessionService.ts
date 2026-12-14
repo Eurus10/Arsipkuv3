@@ -162,15 +162,31 @@ export function getSessionForClass(classId: string): AnalysisSession | null {
 /**
  * Simpan sesi untuk kelas tertentu (sekaligus sinkron ke store multi-ujian agar tidak tertimpa)
  */
-export function saveSessionForClass(session: AnalysisSession): void {
+export function saveSessionForClass(
+  session: AnalysisSession,
+  options?: { skipActiveSessionSync?: boolean }
+): void {
   try {
     if (!session || !session.classId) return;
     session.updatedAt = new Date().toISOString();
     const all = getAllClassSessions();
     const key = session.classId.toLowerCase().trim();
-    all[key] = session;
-    memoryClassSessionsMap = all;
-    localStorage.setItem(CLASS_SESSIONS_MAP_KEY, JSON.stringify(all));
+    const existingClassSess = all[key];
+    // Jangan timpa slot ringkas Wali Kelas jika kelas tersebut sudah punya sesi Wali Kelas
+    // sementara penyimpanan kali ini murni berasal dari Guru Bidang (data Guru Bidang tetap aman di EXAM_SESSIONS_MAP_KEY).
+    const isGuruBidangWrite =
+      Boolean(options?.skipActiveSessionSync) || session.createdInMode === 'GURU_BIDANG';
+    const preserveWalasSlot =
+      isGuruBidangWrite &&
+      existingClassSess &&
+      existingClassSess.createdInMode !== 'GURU_BIDANG' &&
+      existingClassSess.sessionId !== session.sessionId;
+
+    if (!preserveWalasSlot) {
+      all[key] = session;
+      memoryClassSessionsMap = all;
+      localStorage.setItem(CLASS_SESSIONS_MAP_KEY, JSON.stringify(all));
+    }
 
     // Sinkronkan ke store multi-ujian berbasis (classId + examType + schoolYear)
     const examMap = getAllExamSessionsMap();
@@ -179,11 +195,13 @@ export function saveSessionForClass(session: AnalysisSession): void {
     memoryExamSessionsMap = examMap;
     localStorage.setItem(EXAM_SESSIONS_MAP_KEY, JSON.stringify(examMap));
 
-    // Jika ini adalah kelas yang sedang aktif, update juga active session
-    const active = getActiveSession();
-    if (!active || active.classId.toLowerCase().trim() === key) {
-      memoryActiveSession = session;
-      localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session));
+    // Jangan ubah ACTIVE_SESSION_STORAGE_KEY jika penulisan berasal dari Guru Bidang
+    if (!isGuruBidangWrite) {
+      const active = getActiveSession();
+      if (!active || active.classId.toLowerCase().trim() === key || active.sessionId === session.sessionId) {
+        memoryActiveSession = session;
+        localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session));
+      }
     }
   } catch (err) {
     console.error('Failed to save session for class:', err);
@@ -203,6 +221,8 @@ export function createNewSession(params: {
   analysisDate?: string;
   kktp?: number;
   students: Student[];
+  createdInMode?: 'WALI_KELAS' | 'GURU_BIDANG';
+  skipActiveSessionSync?: boolean;
 }): AnalysisSession {
   const now = new Date();
   const dateStr =
@@ -217,6 +237,7 @@ export function createNewSession(params: {
     formatType: 'ANALYSIS_PROJECT',
     formatVersion: 1,
     filePurpose: 'SESSION',
+    createdInMode: params.createdInMode,
     sessionId: generateSessionId(params.classId, params.examType),
     schoolName: params.schoolName,
     classId: params.classId,
@@ -237,8 +258,12 @@ export function createNewSession(params: {
     appVersion: '2.0-sdit',
   };
 
-  saveActiveSession(session);
-  saveSessionForClass(session);
+  if (!params.skipActiveSessionSync && params.createdInMode !== 'GURU_BIDANG') {
+    saveActiveSession(session);
+  }
+  saveSessionForClass(session, {
+    skipActiveSessionSync: params.skipActiveSessionSync || params.createdInMode === 'GURU_BIDANG',
+  });
   return session;
 }
 
@@ -478,13 +503,23 @@ export function deleteSubjectSessionFromClasses(
       localStorage.setItem(CLASS_SESSIONS_MAP_KEY, JSON.stringify(allSessions));
     }
 
-    // Bersihkan active session jika cocok
+    // Sinkronkan active session hanya jika kelas & mapel yang dihapus cocok (jangan hapus paksa sesi Wali Kelas aktif)
     const active = getActiveSession();
     if (
       active &&
-      (!targetExamKey || normalizeExamTypeKey(active.examType) === targetExamKey)
+      targetClassIds.has(active.classId.toLowerCase().trim()) &&
+      (!targetExamKey || normalizeExamTypeKey(active.examType) === targetExamKey) &&
+      (!targetYearKey || normalizeSchoolYearKey(active.schoolYear) === targetYearKey)
     ) {
-      clearActiveSession();
+      const updatedActive = removeMatchingSubject(active);
+      if (updatedActive) {
+        if (updatedActive.subjects.length === 0 && active.createdInMode === 'GURU_BIDANG') {
+          clearActiveSession();
+        } else if (active.createdInMode !== 'GURU_BIDANG') {
+          memoryActiveSession = updatedActive;
+          localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(updatedActive));
+        }
+      }
     }
     invalidateSessionsCache();
   } catch (err) {
@@ -503,6 +538,8 @@ export function addSubjectToSession(
     teacherName?: string;
     config: AnalysisQuestionConfig;
     students: Student[];
+    createdInMode?: 'WALI_KELAS' | 'GURU_BIDANG';
+    skipActiveSessionSync?: boolean;
   }
 ): AnalysisSession {
   // Bersihkan nama sheet (max 31 karakter, no special characters)
@@ -538,6 +575,8 @@ export function addSubjectToSession(
       Object.keys(s.studentResults || {}).length > 0
   );
 
+  const existingSubjectObj = existingIndex >= 0 ? session.subjects[existingIndex] : undefined;
+
   const newSubject: AnalysisSubject = {
     subjectId: params.subjectId,
     subjectName: params.subjectName,
@@ -548,13 +587,14 @@ export function addSubjectToSession(
     studentResults: {},
     maxScore,
     completedStudentsCount: 0,
+    createdInMode: params.createdInMode || existingSubjectObj?.createdInMode,
     updatedAt: new Date().toISOString(),
   };
 
   const updatedSubjects = [...session.subjects];
 
   // Sumber hasil nilai yang akan diadopsi / dipertahankan
-  let sourceStudentResults = existingIndex >= 0 ? updatedSubjects[existingIndex].studentResults : {};
+  let sourceStudentResults = existingSubjectObj ? existingSubjectObj.studentResults : {};
   if (
     (!sourceStudentResults || Object.keys(sourceStudentResults).length === 0) &&
     aliasSubjectWithScores &&
@@ -593,8 +633,12 @@ export function addSubjectToSession(
     updatedAt: new Date().toISOString(),
   };
 
-  saveActiveSession(updatedSession);
-  saveSessionForClass(updatedSession);
+  const skipSync =
+    Boolean(params.skipActiveSessionSync) || params.createdInMode === 'GURU_BIDANG';
+  if (!skipSync) {
+    saveActiveSession(updatedSession);
+  }
+  saveSessionForClass(updatedSession, { skipActiveSessionSync: skipSync });
   return updatedSession;
 }
 
@@ -609,7 +653,8 @@ export function addMultipleSubjectsToSession(
     subjectName: string;
     teacherName?: string;
     config: AnalysisQuestionConfig;
-  }>
+  }>,
+  createdInMode: 'WALI_KELAS' | 'GURU_BIDANG' = 'WALI_KELAS'
 ): AnalysisSession {
   if (!items || items.length === 0) return session;
 
@@ -643,6 +688,7 @@ export function addMultipleSubjectsToSession(
       studentResults: {},
       maxScore: calculateMaxScore(item.config),
       completedStudentsCount: 0,
+      createdInMode,
       updatedAt: nowIso,
     });
   });
@@ -686,7 +732,8 @@ export function saveStudentSubjectResult(
     studentId: string;
     studentName: string;
     answers: import('../../types/analysisTypes').StudentAnswers;
-  }
+  },
+  options?: { skipActiveSessionSync?: boolean }
 ): AnalysisSession {
   let subjectIndex = session.subjects.findIndex((s) => s.subjectId === subjectId);
   if (subjectIndex < 0) {
@@ -734,8 +781,11 @@ export function saveStudentSubjectResult(
     updatedAt: new Date().toISOString(),
   };
 
-  saveActiveSession(updatedSession);
-  saveSessionForClass(updatedSession);
+  const skipSync = Boolean(options?.skipActiveSessionSync);
+  if (!skipSync) {
+    saveActiveSession(updatedSession);
+  }
+  saveSessionForClass(updatedSession, { skipActiveSessionSync: skipSync });
   return updatedSession;
 }
 
@@ -750,9 +800,10 @@ export function getOrCreateSessionForClass(params: {
   teacherName?: string;
   kktp?: number;
   students: Student[];
+  createdInMode?: 'WALI_KELAS' | 'GURU_BIDANG';
 }): AnalysisSession {
   const existing = getSessionForClass(params.classId);
-  if (existing) {
+  if (existing && existing.createdInMode !== 'GURU_BIDANG') {
     const classStudents = params.students.filter(
       (s) => s.classId.toLowerCase() === params.classId.toLowerCase()
     );
@@ -778,6 +829,7 @@ export function getOrCreateSessionForClass(params: {
     teacherName: params.teacherName || '',
     kktp: params.kktp || 70,
     students: classStudents,
+    createdInMode: params.createdInMode || 'WALI_KELAS',
   });
 }
 
@@ -826,6 +878,8 @@ export function saveSubjectConfigToMultipleClasses(params: {
         teacherName: getEraporHomeroomForClass(cId) || foundClass?.waliKelas || '',
         kktp: params.kktp,
         students: classStudents,
+        createdInMode: 'GURU_BIDANG',
+        skipActiveSessionSync: true,
       });
     } else {
       if (params.schoolName) {
@@ -849,10 +903,12 @@ export function saveSubjectConfigToMultipleClasses(params: {
       teacherName: params.teacherName || session.teacherName,
       config: params.config,
       students: classStudents,
+      createdInMode: 'GURU_BIDANG',
+      skipActiveSessionSync: true,
     });
 
     examSessionsMap[compKey] = session;
-    saveSessionForClass(session);
+    saveSessionForClass(session, { skipActiveSessionSync: true });
   });
 
   return getClassSessionsForExam(params.examType, params.schoolYear, true);

@@ -15,6 +15,7 @@ import {
   Camera,
   Image as ImageIcon,
   LogOut,
+  Megaphone,
 } from 'lucide-react';
 import {
   DocumentItem,
@@ -71,10 +72,13 @@ interface DashboardViewProps {
   ) => Promise<void>;
   onOpenUploadModal?: () => void;
   onOpenRaporSts?: () => void;
+  onOpenRaporAgama?: () => void;
   branding?: AppBranding;
   onUpdateBranding?: (newBranding: AppBranding) => Promise<void> | void;
   globalSearch?: string;
   onGlobalSearchChange?: (query: string) => void;
+  onOpenToolsInfo?: () => void;
+  showToolsInfoButton?: boolean;
 }
 
 export const DashboardView: React.FC<
@@ -96,10 +100,13 @@ export const DashboardView: React.FC<
   onUpdateExamConfig,
   onOpenUploadModal,
   onOpenRaporSts,
+  onOpenRaporAgama,
   branding = DEFAULT_BRANDING,
   onUpdateBranding,
   globalSearch: propGlobalSearch,
   onGlobalSearchChange,
+  onOpenToolsInfo,
+  showToolsInfoButton = true,
 }) => {
   const [showEvaluationModule, setShowEvaluationModule] =
     useState(false);
@@ -249,11 +256,23 @@ export const DashboardView: React.FC<
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
           {/* Welcome Text and Title */}
           <div className="space-y-1 sm:space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-900/60 backdrop-blur-md text-emerald-200 border border-emerald-400/30 text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-sm">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                <span>Portal Arsip & AI SDIT AL FIKRI</span>
+                <span>Portal Arsip SDIT AL FIKRI</span>
               </div>
+
+              {onOpenToolsInfo && showToolsInfoButton && (
+                <button
+                  type="button"
+                  onClick={onOpenToolsInfo}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/35 backdrop-blur-md text-amber-100 hover:text-white border border-amber-300/40 text-[10px] sm:text-xs font-bold transition-all cursor-pointer shadow-sm"
+                  title="Baca ulang himbauan penting tentang web alat bantu & download arsip pribadi"
+                >
+                  <Megaphone className="w-3 h-3 text-amber-300" />
+                  <span>Himbauan Arsip</span>
+                </button>
+              )}
 
               {/* Admin Quick Action to Change Banner */}
               {isAdmin && (
@@ -273,12 +292,12 @@ export const DashboardView: React.FC<
             </div>
 
             <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white font-heading leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
-              Portal Arsip & AI Assistant Guru
+              Portal Arsip &amp; Alat Bantu Guru
             </h1>
 
             <p className="text-emerald-50/90 font-medium text-xs sm:text-sm md:text-base max-w-3xl leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] line-clamp-2 sm:line-clamp-none">
               Pusat akses terpadu Administrasi Guru Kurikulum Merdeka, Folder Induk Bank Soal
-              Ujian, Arsip Sertifikat & Piagam, serta Arsip Rapor & Leger Nilai Sekolah.
+              Ujian, Arsip Sertifikat &amp; Piagam, serta Arsip Rapor &amp; Rekap Nilai Sekolah.
             </p>
           </div>
         </div>
@@ -373,6 +392,7 @@ export const DashboardView: React.FC<
               setShowEvaluationModule(true)
             }
             onOpenRaporSts={onOpenRaporSts}
+            onOpenRaporAgama={onOpenRaporAgama}
           />
 
           {/* Section Title & Header */}

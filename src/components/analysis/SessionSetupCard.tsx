@@ -27,8 +27,8 @@ import {
 interface SessionSetupCardProps {
   masterClasses: MasterClass[];
   students: Student[];
-  personaMode?: 'WALI_KELAS' | 'GURU_BIDANG' | 'LEGACY_BLANK';
-  setPersonaMode?: (mode: 'WALI_KELAS' | 'GURU_BIDANG' | 'LEGACY_BLANK') => void;
+  personaMode?: 'WALI_KELAS' | 'GURU_BIDANG';
+  setPersonaMode?: (mode: 'WALI_KELAS' | 'GURU_BIDANG') => void;
   onStartSession: (data: {
     schoolName?: string;
     classId: string;
@@ -83,13 +83,15 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
   );
   const [sessionToDelete, setSessionToDelete] = useState<AnalysisSession | null>(null);
 
-  // Daftar sesi kelas yang sudah tersimpan
+  // Daftar sesi kelas yang dibuat di mode Wali Kelas (isolasi dari sesi khusus Guru Bidang)
   const savedSessionsList = useMemo(() => {
-    return Object.values(sessionsMap).sort((a, b) => {
-      const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      return timeB - timeA;
-    });
+    return Object.values(sessionsMap)
+      .filter((s) => s && s.createdInMode !== 'GURU_BIDANG')
+      .sort((a, b) => {
+        const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+        const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+        return timeB - timeA;
+      });
   }, [sessionsMap]);
 
   const handleConfirmDeleteSession = (session: AnalysisSession) => {
@@ -180,11 +182,11 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
                 <FolderOpen className="w-3.5 h-3.5" />
               </div>
               <span className="text-xs font-bold text-slate-900 truncate">
-                Lanjutkan Sesi Tersimpan
+                Lanjut Garap yang Kemarin
               </span>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums shrink-0">
-              {savedSessionsList.length} Sesi
+              {savedSessionsList.length} Kelas
             </span>
           </div>
 
@@ -246,12 +248,12 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Hapus Sesi Kelas {sessionToDelete.className || sessionToDelete.classId}?
+                    Yakin mau hapus analisis Kelas {sessionToDelete.className || sessionToDelete.classId}?
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Sesi ujian <strong className="text-slate-800">{sessionToDelete.examType}</strong> untuk kelas{' '}
+                    Data ujian <strong className="text-slate-800">{sessionToDelete.examType}</strong> untuk kelas{' '}
                     <strong className="text-slate-800">{sessionToDelete.className || sessionToDelete.classId}</strong>{' '}
-                    beserta seluruh data nilai di perangkat ini akan dihapus.
+                    dan semua nilai yang sudah diisi di HP/laptop ini akan ikut terhapus.
                   </p>
                 </div>
               </div>
@@ -284,10 +286,10 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
             <div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                Mulai Sesi Baru (Wali Kelas)
+                Buat Analisis Kelas Baru
               </h3>
               <p className="text-xs text-slate-500">
-                Pilih kelas, nama wali kelas, dan jenis ujian.
+                Tinggal pilih kelas, isi nama wali kelas, dan pilih ujiannya.
               </p>
             </div>
           </div>
@@ -297,7 +299,7 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label className="text-xs font-bold text-slate-700">
-                  Kelas Target
+                  Pilih Kelas
                 </label>
                 <span
                   className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
@@ -415,7 +417,7 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <Settings2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 <span className="text-xs font-bold text-slate-700 truncate tabular-nums">
-                  Pengaturan Lanjutan · KKTP {kktp} · TP {schoolYear}
+                  Pengaturan Tambahan · KKTP {kktp} · TP {schoolYear}
                 </span>
               </div>
               {showAdvanced ? (
@@ -446,7 +448,7 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    Standar KKTP (Nilai ≥ Lulus)
+                    Batas Nilai Lulus (KKTP)
                   </label>
                   <PillStepper
                     value={kktp}
@@ -497,7 +499,7 @@ export const SessionSetupCard: React.FC<SessionSetupCardProps> = ({
             type="submit"
             className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-between shadow-sm transition-all cursor-pointer"
           >
-            <span>Mulai Sesi Analisis (Kelas {className})</span>
+            <span>Lanjut Isi Nilai (Kelas {className})</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </form>

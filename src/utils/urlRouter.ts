@@ -11,6 +11,7 @@ export const TAB_TO_PATH: Record<NavTab, string> = {
   sertifikat: '/sertifikat',
   rapor: '/rapor',
   rapor_sts: '/rapor-sts',
+  rapor_agama: '/rapor-agama',
   student_db: '/database-siswa',
   academic_settings: '/pengaturan-akademik',
   admin: '/pengaturan',
@@ -64,6 +65,10 @@ const PATH_ALIASES: Record<string, NavTab> = {
   '/e-rapor': 'rapor_sts',
   '/erapor': 'rapor_sts',
   '/e-rapor-sts': 'rapor_sts',
+
+  '/rapor-agama': 'rapor_agama',
+  '/raporagama': 'rapor_agama',
+  '/raport-agama': 'rapor_agama',
 
   '/database-siswa': 'student_db',
   '/databasesiswa': 'student_db',

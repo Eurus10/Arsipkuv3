@@ -1,6 +1,6 @@
 export type DocumentType = 'administrasi' | 'soal' | 'sertifikat' | 'rapor';
 
-export type NavTab = 'dashboard' | 'administrasi' | 'soal' | 'tracking_soal' | 'sertifikat' | 'rapor' | 'rapor_sts' | 'student_db' | 'academic_settings' | 'admin';
+export type NavTab = 'dashboard' | 'administrasi' | 'soal' | 'tracking_soal' | 'sertifikat' | 'rapor' | 'rapor_sts' | 'rapor_agama' | 'student_db' | 'academic_settings' | 'admin';
 
 export interface DocumentItem {
   id: string;

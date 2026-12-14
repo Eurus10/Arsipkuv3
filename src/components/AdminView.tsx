@@ -47,6 +47,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BarChart3,
+  Megaphone,
 } from 'lucide-react';
 import {
   DocumentItem,
@@ -80,9 +81,11 @@ import { AdminTeacherManagerModal } from './admin/AdminTeacherManagerModal';
 import { AdminLogoManagerModal } from './admin/AdminLogoManagerModal';
 import { AdminAnalysisSubmissionsModal } from './admin/AdminAnalysisSubmissionsModal';
 import { AdminSurveyResultsModal } from './admin/AdminSurveyResultsModal';
+import { AdminInfoBoardModal } from './admin/AdminInfoBoardModal';
 import { subscribeToAnalysisSubmissions } from '../services/analysisSubmissionService';
 import { subscribeToAttendanceSubmissions } from '../services/attendanceSubmissionService';
 import { subscribeToAllTeacherSurveys } from '../services/teacherSurveyService';
+import { subscribeToTeacherInfoBoardConfig } from '../services/teacherInfoBoardService';
 import { AppBranding, DEFAULT_BRANDING } from '../services/brandingStorage';
 
 interface AdminViewProps {
@@ -143,6 +146,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [showLogoManagerModal, setShowLogoManagerModal] = useState(false);
   const [showAnalysisSubmissionsModal, setShowAnalysisSubmissionsModal] = useState(false);
   const [showSurveyResultsModal, setShowSurveyResultsModal] = useState(false);
+  const [showInfoBoardModal, setShowInfoBoardModal] = useState(false);
+  const [infoBoardEnabled, setInfoBoardEnabled] = useState<boolean>(true);
   const [surveyResponsesCount, setSurveyResponsesCount] = useState<number>(0);
   const [pendingAnalysisCount, setPendingAnalysisCount] = useState<number>(0);
   const [pendingAttendanceCount, setPendingAttendanceCount] = useState<number>(0);
@@ -160,10 +165,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
     const unsubSurveys = subscribeToAllTeacherSurveys((items) => {
       setSurveyResponsesCount(items.length);
     });
+    const unsubInfoBoard = subscribeToTeacherInfoBoardConfig((cfg) => {
+      setInfoBoardEnabled(cfg.enabled);
+    });
     return () => {
       unsubAnalysis();
       unsubAttendance();
       unsubSurveys();
+      unsubInfoBoard();
     };
   }, []);
 
@@ -731,7 +740,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       </div>
 
       {/* Colorful Quick-Access Utility Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 mb-6">
         <button
           type="button"
           onClick={() => setShowAnalysisSubmissionsModal(true)}
@@ -795,7 +804,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         <button
           type="button"
           onClick={() => setShowSurveyResultsModal(true)}
-          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-50 border border-sky-200 hover:border-sky-300 text-left transition-colors cursor-pointer sm:col-span-2 lg:col-span-1"
+          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-50 border border-sky-200 hover:border-sky-300 text-left transition-colors cursor-pointer"
           title="Lihat hasil survei kepuasan guru, catatan, dan daftar yang belum mengisi"
         >
           <span className="inline-flex items-center gap-2.5 min-w-0">
@@ -808,6 +817,31 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </span>
           <span className="px-2 py-0.5 rounded-md bg-white border border-sky-200 text-sky-800 text-xs font-semibold tabular-nums shrink-0">
             {surveyResponsesCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowInfoBoardModal(true)}
+          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-orange-50/70 hover:bg-orange-50 border border-orange-200 hover:border-orange-300 text-left transition-colors cursor-pointer"
+          title="Kelola pop-up papan informasi himbauan wajib download arsip untuk guru"
+        >
+          <span className="inline-flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0">
+              <Megaphone className="w-4 h-4" />
+            </span>
+            <span className="text-sm font-medium text-orange-950 truncate">
+              Papan Info Guru
+            </span>
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 border ${
+              infoBoardEnabled
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-slate-100 border-slate-200 text-slate-600'
+            }`}
+          >
+            {infoBoardEnabled ? 'Aktif' : 'Mati'}
           </span>
         </button>
       </div>
@@ -2348,6 +2382,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
       <AdminSurveyResultsModal
         isOpen={showSurveyResultsModal}
         onClose={() => setShowSurveyResultsModal(false)}
+      />
+
+      {/* Admin Teacher Important Info Board Modal */}
+      <AdminInfoBoardModal
+        isOpen={showInfoBoardModal}
+        onClose={() => setShowInfoBoardModal(false)}
+        showNotification={showNotification}
       />
     </div>
   );

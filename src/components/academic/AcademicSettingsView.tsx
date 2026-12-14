@@ -30,6 +30,7 @@ import TeacherPinSecurityPanel from './TeacherPinSecurityPanel';
 import { GradeRangePanel } from './GradeRangePanel';
 import { CharacterMasterPanel } from './CharacterMasterPanel';
 import { BackupRestorePanel } from './BackupRestorePanel';
+import { RaporAgamaAdminPanel } from './RaporAgamaAdminPanel';
 import {
   AcademicLevel,
   AcademicSubject,
@@ -50,6 +51,7 @@ export type AcademicSectionType =
   | 'assignments'
   | 'periods'
   | 'school_identity'
+  | 'rapor_agama'
   | 'security_pins'
   | 'backup_restore';
 
@@ -534,6 +536,18 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setActiveSection('rapor_agama')}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              activeSection === 'rapor_agama'
+                ? 'bg-emerald-700 text-white shadow-sm shadow-emerald-700/20'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Rapor Agama</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveSection('security_pins')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeSection === 'security_pins'
@@ -570,6 +584,8 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
         <AcademicPeriodPanel showNotification={showNotification} />
       ) : activeSection === 'school_identity' ? (
         <SchoolIdentityPanel showNotification={showNotification} />
+      ) : activeSection === 'rapor_agama' ? (
+        <RaporAgamaAdminPanel showNotification={showNotification} />
       ) : activeSection === 'security_pins' ? (
         <TeacherPinSecurityPanel showNotification={showNotification} />
       ) : activeSection === 'backup_restore' ? (

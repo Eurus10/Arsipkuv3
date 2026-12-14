@@ -52,6 +52,7 @@ import {
 import { AppBranding, getLocalBranding, subscribeToBranding, updateStoredBranding } from './services/brandingStorage';
 import { subscribeToAnalysisSubmissions } from './services/analysisSubmissionService';
 import { fetchGradeRangeConfig } from './services/academicGradeRangeService';
+import { syncRaporAgamaSupabaseConfigFromCloud } from './services/supabaseRaporAgama';
 import { Navbar } from './components/Navbar';
 import { DashboardView } from './components/DashboardView';
 import { LazyViewLoader } from './components/common/LazyViewLoader';
@@ -80,6 +81,11 @@ const RaporView = lazy(() =>
 const RaporWorkspace = lazy(() =>
   import('./components/rapor/RaporWorkspace').then((m) => ({
     default: m.RaporWorkspace,
+  }))
+);
+const RaporAgamaWorkspace = lazy(() =>
+  import('./components/rapor/RaporAgamaWorkspace').then((m) => ({
+    default: m.RaporAgamaWorkspace,
   }))
 );
 const EraporAdminDashboard = lazy(() =>
@@ -121,6 +127,16 @@ const EraporAuthModal = lazy(() =>
     default: m.EraporAuthModal,
   }))
 );
+const RaporTypeSelectionModal = lazy(() =>
+  import('./components/RaporTypeSelectionModal').then((m) => ({
+    default: m.RaporTypeSelectionModal,
+  }))
+);
+const EditCustomWebLinkModal = lazy(() =>
+  import('./components/EditCustomWebLinkModal').then((m) => ({
+    default: m.EditCustomWebLinkModal,
+  }))
+);
 const EditDocumentModal = lazy(() =>
   import('./components/EditDocumentModal').then((m) => ({
     default: m.EditDocumentModal,
@@ -136,6 +152,11 @@ const TeacherSurveyModal = lazy(() =>
     default: m.TeacherSurveyModal,
   }))
 );
+const TeacherToolsInfoModal = lazy(() =>
+  import('./components/dashboard/TeacherToolsInfoModal').then((m) => ({
+    default: m.TeacherToolsInfoModal,
+  }))
+);
 
 import { handleModalPopState } from './utils/modalNavigation';
 import { getTabFromCurrentPath, syncUrlWithTab, TAB_TO_PATH } from './utils/urlRouter';
@@ -145,6 +166,13 @@ import {
   subscribeToSurveyConfig,
   TeacherSurveyItem,
 } from './services/teacherSurveyService';
+import {
+  subscribeToTeacherInfoBoardConfig,
+  getCachedTeacherInfoBoardConfig,
+  shouldShowInfoBoardThisVisit,
+  markInfoBoardSeen,
+  TeacherInfoBoardConfig,
+} from './services/teacherInfoBoardService';
 import {
   getUserActivatedToken,
   syncCurrentAccountToActivatedToken,
@@ -192,6 +220,8 @@ export default function App() {
   const [teacherTargetName, setTeacherTargetName] = useState<string>('Folder Arsip Guru');
   const [teacherSuccessCallback, setTeacherSuccessCallback] = useState<(() => void) | null>(null);
   const [isEraporAuthModalOpen, setIsEraporAuthModalOpen] = useState<boolean>(false);
+  const [isRaporSelectorModalOpen, setIsRaporSelectorModalOpen] = useState<boolean>(false);
+  const [isEditLinkFromAppModalOpen, setIsEditLinkFromAppModalOpen] = useState<boolean>(false);
 
   const [authNotification, setAuthNotification] = useState<{
     message: string;
@@ -230,6 +260,8 @@ export default function App() {
       !isMandatoryTokenIdentityRequired &&
       !isLoginModalOpen &&
       !isEraporAuthModalOpen &&
+      !isRaporSelectorModalOpen &&
+      !isEditLinkFromAppModalOpen &&
       !isUploadModalOpen &&
       !isEditDocModalOpen &&
       surveyState.teacherId === activeTeacher.id &&
@@ -237,6 +269,42 @@ export default function App() {
       !surveyState.submittedSurvey &&
       (isSurveyMandatory || surveyDismissedTeacherId !== activeTeacher.id)
   );
+
+  // Teacher Important Info Board Popup State (Cloud Firestore synced, mobile + desktop)
+  const [infoBoardConfig, setInfoBoardConfig] = useState<TeacherInfoBoardConfig>(() =>
+    getCachedTeacherInfoBoardConfig()
+  );
+  const [dismissedInfoBoardRevision, setDismissedInfoBoardRevision] = useState<string | null>(
+    null
+  );
+  const [isInfoBoardManuallyOpened, setIsInfoBoardManuallyOpened] = useState<boolean>(false);
+
+  const currentInfoBoardRevision = infoBoardConfig.updatedAt || 'default';
+  const shouldAutoShowInfoBoard = Boolean(
+    infoBoardConfig.enabled &&
+      !isAdmin &&
+      !previewTeacher &&
+      currentTab === 'dashboard' &&
+      !isTeacherModalOpen &&
+      !isMandatoryTokenIdentityRequired &&
+      !isLoginModalOpen &&
+      !shouldShowTeacherSurvey &&
+      !isEraporAuthModalOpen &&
+      !isRaporSelectorModalOpen &&
+      !isEditLinkFromAppModalOpen &&
+      !isUploadModalOpen &&
+      !isEditDocModalOpen &&
+      !isAppQrisModalOpen &&
+      dismissedInfoBoardRevision !== currentInfoBoardRevision &&
+      shouldShowInfoBoardThisVisit(infoBoardConfig)
+  );
+  const shouldShowInfoBoardModal = isInfoBoardManuallyOpened || shouldAutoShowInfoBoard;
+
+  const handleAcknowledgeInfoBoard = () => {
+    markInfoBoardSeen(infoBoardConfig);
+    setDismissedInfoBoardRevision(currentInfoBoardRevision);
+    setIsInfoBoardManuallyOpened(false);
+  };
 
   // Android & Mobile Browser History Stack Handler & URL Synchronization
   const lastBackPressTimeRef = useRef<number>(0);
@@ -290,11 +358,30 @@ export default function App() {
         return;
       }
 
-      if (isLoginModalOpen || isUploadModalOpen || isEditDocModalOpen || isEraporAuthModalOpen) {
+      if (shouldShowInfoBoardModal) {
+        if (isInfoBoardManuallyOpened || !infoBoardConfig.requireAcknowledgeCheckbox) {
+          markInfoBoardSeen(infoBoardConfig);
+          setDismissedInfoBoardRevision(infoBoardConfig.updatedAt || 'default');
+          setIsInfoBoardManuallyOpened(false);
+        }
+        syncUrlWithTab(currentTab, true);
+        return;
+      }
+
+      if (
+        isLoginModalOpen ||
+        isUploadModalOpen ||
+        isEditDocModalOpen ||
+        isEraporAuthModalOpen ||
+        isRaporSelectorModalOpen ||
+        isEditLinkFromAppModalOpen
+      ) {
         setIsLoginModalOpen(false);
         setIsUploadModalOpen(false);
         setIsEditDocModalOpen(false);
         setIsEraporAuthModalOpen(false);
+        setIsRaporSelectorModalOpen(false);
+        setIsEditLinkFromAppModalOpen(false);
         setDocToEditModal(null);
         setPendingDocToEdit(null);
         syncUrlWithTab(currentTab, true);
@@ -356,7 +443,7 @@ export default function App() {
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [isTeacherModalOpen, isMandatoryTokenIdentityRequired, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, shouldShowTeacherSurvey, isSurveyMandatory, activeTeacher?.id, currentTab]);
+  }, [isTeacherModalOpen, isMandatoryTokenIdentityRequired, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, isRaporSelectorModalOpen, isEditLinkFromAppModalOpen, shouldShowTeacherSurvey, isSurveyMandatory, shouldShowInfoBoardModal, isInfoBoardManuallyOpened, infoBoardConfig, activeTeacher?.id, currentTab]);
 
   // Real-time Firestore sync & auth check (Optimized to avoid full collection reads & polling)
   useEffect(() => {
@@ -366,6 +453,7 @@ export default function App() {
 
     // Pre-fetch latest Grade Range & KKTP config from Cloud Firestore across all devices
     void fetchGradeRangeConfig();
+    void syncRaporAgamaSupabaseConfigFromCloud();
 
     if (initialTeacher) {
       silentSyncActiveTeacherSession()
@@ -475,6 +563,14 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = subscribeToSurveyConfig((cfg) => {
       setIsSurveyMandatory(cfg.isMandatory !== false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Listen to global teacher info board configuration from Firestore
+  useEffect(() => {
+    const unsubscribe = subscribeToTeacherInfoBoardConfig((cfg) => {
+      setInfoBoardConfig(cfg);
     });
     return () => unsubscribe();
   }, []);
@@ -659,6 +755,8 @@ export default function App() {
       tracking_soal: 'Tracking Pengumpulan Soal',
       sertifikat: 'Arsip Sertifikat & Piagam',
       rapor: 'Arsip Rapor Siswa',
+      rapor_sts: 'e-Rapor Tengah Semester',
+      rapor_agama: 'Rapor Pencapaian Keagamaan',
     };
     setPendingTabForTeacher(tab);
     setTeacherTargetName(tabNames[tab] || 'Folder Arsip Guru');
@@ -1068,6 +1166,7 @@ export default function App() {
       <Navbar
         currentTab={currentTab}
         onSelectTab={handleSelectTab}
+        onOpenRaporSelector={() => setIsRaporSelectorModalOpen(true)}
         isAdmin={isAdmin}
         onLogout={handleLogout}
         onRequestLogin={() => setIsLoginModalOpen(true)}
@@ -1134,7 +1233,7 @@ export default function App() {
         )}
 
         {/* Content Views */}
-        <main className="flex-1 pb-24 sm:pb-28 md:pb-8">
+        <main className="flex-1 pb-24 sm:pb-28 md:pb-8 print:pb-0">
           <Suspense fallback={<LazyViewLoader label="Memuat halaman..." />}>
             {currentTab === 'dashboard' && (
               <DashboardView
@@ -1154,9 +1253,12 @@ export default function App() {
                 onUpdateExamConfig={handleUpdateExamConfig}
                 onOpenUploadModal={() => setIsUploadModalOpen(true)}
                 onOpenRaporSts={() => handleSelectTab('rapor_sts')}
+                onOpenRaporAgama={() => handleSelectTab('rapor_agama')}
                 branding={branding}
                 globalSearch={globalSearch}
                 onGlobalSearchChange={setGlobalSearch}
+                onOpenToolsInfo={() => setIsInfoBoardManuallyOpened(true)}
+                showToolsInfoButton={infoBoardConfig.enabled}
                 onUpdateBranding={async (newBranding) => {
                   setBranding(newBranding);
                   await updateStoredBranding(newBranding);
@@ -1182,6 +1284,34 @@ export default function App() {
                   previewTeacher={previewTeacher}
                   onLogoutTeacher={handleTeacherLogout}
                 />
+              )
+            )}
+
+            {currentTab === 'rapor_agama' && (
+              isAdmin || activeTeacher ? (
+                <RaporAgamaWorkspace
+                  onBack={() => handleSelectTab('dashboard')}
+                  isAdmin={isAdmin}
+                  activeTeacher={activeTeacher}
+                  previewTeacher={previewTeacher}
+                  onOpenAdminSettings={() => handleSelectTab('academic_settings')}
+                />
+              ) : (
+                <div className="max-w-md mx-auto my-20 p-8 bg-white border border-slate-200 rounded-3xl text-center shadow-lg">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 mx-auto flex items-center justify-center mb-4">
+                    🔒
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">Akses Guru Diperlukan</h2>
+                  <p className="text-xs text-slate-600 mb-6 leading-relaxed">
+                    Silakan masuk menggunakan akun Guru / Ustadz Pembimbing atau Admin untuk membuka Rapor Pencapaian Keagamaan.
+                  </p>
+                  <button
+                    onClick={() => openTeacherAuthForTab('rapor_agama')}
+                    className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl shadow-sm transition-colors cursor-pointer"
+                  >
+                    Masuk Sebagai Guru / Pembimbing
+                  </button>
+                </div>
               )
             )}
 
@@ -1367,6 +1497,37 @@ export default function App() {
         </Suspense>
       )}
 
+      {/* Rapor Type Selection Popup (from Navbar) */}
+      {isRaporSelectorModalOpen && (
+        <Suspense fallback={null}>
+          <RaporTypeSelectionModal
+            isOpen={true}
+            onClose={() => setIsRaporSelectorModalOpen(false)}
+            isAdmin={isAdmin}
+            examConfig={examConfig}
+            onSelectRaporSts={() => {
+              void handleSelectTab('rapor_sts');
+            }}
+            onSelectRaporAgama={() => {
+              void handleSelectTab('rapor_agama');
+            }}
+            onOpenEditLinkModal={() => setIsEditLinkFromAppModalOpen(true)}
+          />
+        </Suspense>
+      )}
+
+      {/* Edit Link Rapor Semester Akhir Modal (from Navbar Popup Admin Gear) */}
+      {isEditLinkFromAppModalOpen && (
+        <Suspense fallback={null}>
+          <EditCustomWebLinkModal
+            isOpen={true}
+            config={examConfig}
+            onClose={() => setIsEditLinkFromAppModalOpen(false)}
+            onSave={handleUpdateExamConfig}
+          />
+        </Suspense>
+      )}
+
       {/* Teacher Authentication Modal (Whitelist by Name / Nickname) */}
       {(isTeacherModalOpen || isMandatoryTokenIdentityRequired) && (
         <Suspense fallback={null}>
@@ -1470,9 +1631,20 @@ export default function App() {
         </Suspense>
       )}
 
+      {/* Teacher Important Info Board Modal (Reminder that Web = Helper Tool Only) */}
+      {shouldShowInfoBoardModal && (
+        <Suspense fallback={null}>
+          <TeacherToolsInfoModal
+            isOpen={true}
+            config={infoBoardConfig}
+            onAcknowledge={handleAcknowledgeInfoBoard}
+          />
+        </Suspense>
+      )}
+
       {/* Android Double-Back to Exit Floating Notification */}
       {showExitPrompt && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/95 border border-[#2F374E] text-white text-xs font-semibold shadow-2xl backdrop-blur-md animate-fade-in flex items-center gap-2 pointer-events-none">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/95 border border-[#2F374E] text-white text-xs font-semibold shadow-2xl backdrop-blur-md animate-fade-in flex items-center gap-2 pointer-events-none print:hidden">
           <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
           <span>Tekan sekali lagi untuk keluar dari web</span>
         </div>

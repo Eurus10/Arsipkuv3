@@ -21,6 +21,9 @@ import {
   Radio,
   Filter,
   Eye,
+  KeyRound,
+  Copy,
+  Save,
 } from 'lucide-react';
 
 import {
@@ -42,6 +45,13 @@ import {
   dismissUnregisteredTeacherSignal,
   UnregisteredTeacherSignal,
 } from '../../services/teacherStorage';
+import {
+  getCachedTeacherAccessCodeConfig,
+  normalizeSchoolAccessCode,
+  saveTeacherAccessCodeConfig,
+  subscribeToTeacherAccessCodeConfig,
+  type TeacherAccessCodeConfig,
+} from '../../services/teacherAccessCodeService';
 
 export type TeacherFilterStatus =
   | 'all'
@@ -148,6 +158,12 @@ export const AdminTeacherManagerModal: React.FC<
   const [isProcessingUnregistered, setIsProcessingUnregistered] =
     useState<string | null>(null);
 
+  const [accessCodeDraft, setAccessCodeDraft] = useState<TeacherAccessCodeConfig>(() =>
+    getCachedTeacherAccessCodeConfig()
+  );
+  const [isSavingAccessCode, setIsSavingAccessCode] = useState(false);
+  const [copiedAccessCode, setCopiedAccessCode] = useState(false);
+
   // =====================================================
   // SUPABASE REALTIME LISTENER & UNREGISTERED SIGNALS
   // =====================================================
@@ -231,10 +247,16 @@ export const AdminTeacherManagerModal: React.FC<
         }
       );
 
+    const unsubAccessCode = subscribeToTeacherAccessCodeConfig((cfg) => {
+      if (!isMounted) return;
+      setAccessCodeDraft(cfg);
+    });
+
     return () => {
       isMounted = false;
 
       try {
+        unsubAccessCode?.();
         unsubSignals?.();
         unsubscribe?.();
       } catch (unsubscribeError) {
@@ -1043,6 +1065,107 @@ export const AdminTeacherManagerModal: React.FC<
             </button>
           </div>
         )}
+
+        {/* =================================================
+            KODE SEKOLAH MASUK GURU (OPSI B)
+        ================================================= */}
+        <div className="mb-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+              <KeyRound className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                  Kode Sekolah untuk Login Guru Baru
+                </h3>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                    accessCodeDraft.enabled
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-slate-200 border-slate-300 text-slate-600'
+                  }`}
+                >
+                  {accessCodeDraft.enabled ? 'Aktif' : 'Nonaktif'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                Guru yang sudah login tidak perlu masuk ulang. Kode ini hanya diminta saat guru masuk dari perangkat baru agar orang luar tidak bisa menebak nama guru.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer px-2.5 py-1.5 rounded-xl bg-white border border-slate-200">
+              <input
+                type="checkbox"
+                checked={accessCodeDraft.enabled}
+                onChange={(e) =>
+                  setAccessCodeDraft((prev) => ({ ...prev, enabled: e.target.checked }))
+                }
+                className="accent-emerald-600"
+              />
+              <span>Wajibkan Kode</span>
+            </label>
+
+            <input
+              type="text"
+              value={accessCodeDraft.accessCode}
+              onChange={(e) =>
+                setAccessCodeDraft((prev) => ({
+                  ...prev,
+                  accessCode: normalizeSchoolAccessCode(e.target.value),
+                }))
+              }
+              placeholder="Contoh: ALFIKRI"
+              className="h-9 w-36 px-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-600 text-xs font-bold tracking-wider text-slate-900 uppercase outline-none"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                  void navigator.clipboard.writeText(accessCodeDraft.accessCode);
+                  setCopiedAccessCode(true);
+                  setTimeout(() => setCopiedAccessCode(false), 2000);
+                }
+              }}
+              className="h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              title="Salin Kode Sekolah"
+            >
+              {copiedAccessCode ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedAccessCode ? 'Tersalin' : 'Salin'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSavingAccessCode || !accessCodeDraft.accessCode.trim()}
+              onClick={async () => {
+                setIsSavingAccessCode(true);
+                setError('');
+                try {
+                  const saved = await saveTeacherAccessCodeConfig(accessCodeDraft, 'Admin');
+                  setAccessCodeDraft(saved);
+                  setSuccessMessage(
+                    `Kode Sekolah "${saved.accessCode}" (${saved.enabled ? 'Aktif' : 'Nonaktif'}) berhasil disimpan ke server.`
+                  );
+                } catch (saveErr: any) {
+                  setError(saveErr?.message || 'Gagal menyimpan Kode Sekolah.');
+                } finally {
+                  setIsSavingAccessCode(false);
+                }
+              }}
+              className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{isSavingAccessCode ? 'Menyimpan...' : 'Simpan Kode'}</span>
+            </button>
+          </div>
+        </div>
 
         {/* =================================================
             UNREGISTERED TEACHERS DETECTED ALERT BANNER

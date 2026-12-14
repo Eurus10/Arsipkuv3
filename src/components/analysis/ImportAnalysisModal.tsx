@@ -140,14 +140,23 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
           validation.session,
           relevantStudents,
           conflictMode,
-          false // JANGAN timpa ACTIVE_SESSION_STORAGE_KEY
+          false, // JANGAN timpa ACTIVE_SESSION_STORAGE_KEY
+          'GURU_BIDANG'
         );
-        saveSessionForClass(merged);
+        saveSessionForClass(merged, { skipActiveSessionSync: true });
         onImportComplete(merged);
       } else {
-        // Simpan sesi baru khusus kelas target ini
-        saveSessionForClass(validation.session);
-        onImportComplete(validation.session);
+        // Simpan sesi baru khusus kelas target ini dalam mode Guru Bidang
+        const taggedSession: AnalysisSession = {
+          ...validation.session,
+          createdInMode: 'GURU_BIDANG',
+          subjects: validation.session.subjects.map((subj) => ({
+            ...subj,
+            createdInMode: 'GURU_BIDANG',
+          })),
+        };
+        saveSessionForClass(taggedSession, { skipActiveSessionSync: true });
+        onImportComplete(taggedSession);
       }
     } else {
       if (activeSession) {
@@ -157,13 +166,23 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
           validation.session,
           relevantStudents,
           conflictMode,
-          true
+          true,
+          'WALI_KELAS'
         );
         onImportComplete(merged);
       } else {
-        // Restore as the new active session
-        saveActiveSession(validation.session);
-        onImportComplete(validation.session);
+        // Restore as the new active session in Wali Kelas mode
+        const taggedSession: AnalysisSession = {
+          ...validation.session,
+          createdInMode: 'WALI_KELAS',
+          subjects: validation.session.subjects.map((subj) => ({
+            ...subj,
+            createdInMode: subj.createdInMode || 'WALI_KELAS',
+          })),
+        };
+        saveActiveSession(taggedSession);
+        saveSessionForClass(taggedSession);
+        onImportComplete(taggedSession);
       }
     }
 
@@ -187,15 +206,15 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
             <div className="min-w-0">
               <h3 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 {importContext?.callerMode === 'GURU_BIDANG'
-                  ? `Impor Nilai Excel — ${importContext.targetClassName || importContext.targetClassId || 'Kelas'}`
+                  ? `Buka File Excel — ${importContext.targetClassName || importContext.targetClassId || 'Kelas'}`
                   : activeSession
-                  ? 'Impor Berkas Analisis Mapel'
-                  : 'Buka / Pulihkan Proyek Analisis'}
+                  ? 'Buka File Excel Nilai Mapel'
+                  : 'Buka Analisis dari File Excel'}
               </h3>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
                 {importContext?.callerMode === 'GURU_BIDANG'
-                  ? `Unggah file nilai ${importContext.targetSubjectName || 'Mapel'} untuk rombel ${importContext.targetClassName || importContext.targetClassId || ''}`
-                  : 'Unggah file Excel (.xlsx) resmi SDIT AL FIKRI'}
+                  ? `Pilih file nilai ${importContext.targetSubjectName || 'Mapel'} untuk Kelas ${importContext.targetClassName || importContext.targetClassId || ''}`
+                  : 'Pilih file Excel (.xlsx) hasil unduhan dari aplikasi ini'}
               </p>
             </div>
           </div>
@@ -232,10 +251,10 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
               </div>
               <div>
                 <p className="text-sm font-bold text-slate-900">
-                  Klik untuk memilih file atau seret file Excel ke sini
+                  Klik untuk pilih atau tarik file Excel ke sini
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Mendukung file Proyek Analisis Sesi (.xlsx) &amp; File Analisis Guru Mapel
+                  Bisa pakai file Excel unduhan Wali Kelas maupun Guru Mapel (.xlsx)
                 </p>
               </div>
               <input
@@ -398,10 +417,10 @@ export const ImportAnalysisModal: React.FC<ImportAnalysisModalProps> = ({
                 <CheckCircle2 className="w-4 h-4 text-sky-100" />
                 <span>
                   {importContext?.callerMode === 'GURU_BIDANG'
-                    ? `Terapkan Nilai ke Kelas ${importContext.targetClassName || importContext.targetClassId || ''}`
+                    ? `Masukkan ke Kelas ${importContext.targetClassName || importContext.targetClassId || ''}`
                     : activeSession
-                    ? 'Terapkan Impor ke Sesi'
-                    : 'Buka Proyek Analisis Ini'}
+                    ? 'Masukkan ke Kelas Ini'
+                    : 'Buka File Analisis Ini'}
                 </span>
               </button>
             </div>

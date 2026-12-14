@@ -81,10 +81,11 @@ export const SessionRekapModal: React.FC<SessionRekapModalProps> = ({
             <button
               type="button"
               onClick={handleExport}
-              className="px-3 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm active:scale-98 cursor-pointer transition-all"
+              className="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm ring-1 ring-amber-300/60 active:scale-98 cursor-pointer transition-all"
               title="Unduh Excel Lengkap"
             >
-              <Download className="w-4 h-4 text-emerald-100" />
+              <Download className="w-4 h-4 text-white shrink-0" />
+              <span className="sm:hidden">Unduh Excel</span>
               <span className="hidden sm:inline">Unduh Excel Lengkap</span>
             </button>
             <button

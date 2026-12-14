@@ -1581,7 +1581,7 @@ export const RaporScoreGrid: React.FC<RaporScoreGridProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-emerald-600" />
-                <span>Sesuaikan Capaian Kompetensi</span>
+                <span>Ubah Deskripsi Kemampuan Siswa</span>
               </h3>
               <button
                 type="button"
