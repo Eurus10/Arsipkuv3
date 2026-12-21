@@ -29,6 +29,7 @@ interface NavbarProps {
   isAdmin: boolean;
   onLogout: () => void;
   onRequestLogin: () => void;
+  onRequestTeacherLogin?: () => void;
   activeTeacher: TeacherUser | null;
   onLogoutTeacher: () => void;
   pendingSubmissionsCount: number;
@@ -54,6 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   isAdmin,
   onLogout,
   onRequestLogin,
+  onRequestTeacherLogin,
   activeTeacher,
   onLogoutTeacher,
   pendingSubmissionsCount,
@@ -376,15 +378,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             {isAdmin ? (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowProfilePopover(!showProfilePopover);
                     setShowNotificationPopover(false);
                     setShowArsipPopover(false);
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#176B45] text-xs font-bold hover:bg-emerald-100 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#176B45] text-xs font-bold hover:bg-emerald-100 transition-all cursor-pointer whitespace-nowrap"
+                  title="Mode Administrator Aktif"
                 >
-                  <Shield className="w-4 h-4 text-[#176B45]" />
-                  <span className="hidden sm:inline">Administrator</span>
+                  <Shield className="w-4 h-4 text-[#176B45] shrink-0" />
+                  <span className="hidden sm:inline">Admin</span>
                 </button>
                 <RaporTeacherProfilePopover
                   isOpen={showProfilePopover}
@@ -401,15 +405,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : activeTeacher ? (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowProfilePopover(!showProfilePopover);
                     setShowNotificationPopover(false);
                     setShowArsipPopover(false);
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold hover:bg-slate-200 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold hover:bg-slate-200 transition-all cursor-pointer"
+                  title={activeTeacher.name}
                 >
-                  <UserCheck className="w-4 h-4 text-[#176B45]" />
-                  <span className="max-w-[100px] sm:max-w-[140px] truncate">{activeTeacher.name}</span>
+                  <UserCheck className="w-4 h-4 text-[#176B45] shrink-0" />
+                  <span className="max-w-[110px] sm:max-w-[160px] truncate">{activeTeacher.name}</span>
                 </button>
                 <RaporTeacherProfilePopover
                   isOpen={showProfilePopover}
@@ -425,11 +431,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             ) : (
               <button
-                onClick={onRequestLogin}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#176B45] text-white hover:bg-[#125335] text-xs font-bold transition-all shadow-sm cursor-pointer"
+                type="button"
+                onClick={onRequestTeacherLogin || onRequestLogin}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#176B45] text-white hover:bg-[#125335] text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Masuk Guru / Admin</span>
+                <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Masuk Guru</span>
               </button>
             )}
           </div>

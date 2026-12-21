@@ -211,7 +211,7 @@ export const RaporTeacherProfilePopover: React.FC<RaporTeacherProfilePopoverProp
         >
           <div className="flex items-center gap-2">
             <LogOut className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Keluar Sesi Guru</span>
+            <span>{isAdmin ? 'Keluar Mode Admin' : 'Keluar Sesi Guru'}</span>
           </div>
           <ChevronRight className="w-3.5 h-3.5 text-rose-400 group-hover:translate-x-0.5 transition-transform" />
         </button>
