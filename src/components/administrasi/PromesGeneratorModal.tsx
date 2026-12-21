@@ -369,47 +369,49 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto font-sans">
-      <div className="relative w-full max-w-6xl bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-slate-900">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/45 backdrop-blur-sm font-sans">
+      <div className="relative w-full max-w-6xl bg-white border border-slate-200 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92dvh] text-slate-900">
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-gradient-to-r from-teal-50/80 via-white to-emerald-50/60 border-b border-slate-200 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-teal-100 border border-teal-200 flex items-center justify-center text-teal-700">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-3.5 bg-gradient-to-r from-teal-50/80 via-white to-emerald-50/60 border-b border-slate-200 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-100 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                   Generator Program Semester (PROMES)
                 </h3>
-                <span className="text-xs font-medium text-teal-700">
+                <span className="hidden sm:inline text-xs font-medium text-teal-700">
                   · Matriks Distribusi Mingguan
                 </span>
                 {isAutoSaved && (
                   <span className="text-xs font-medium text-teal-700">
-                    ✓ Tersimpan di browser
+                    ✓ Tersimpan
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="hidden sm:block text-xs text-slate-500">
                 Pemetaan TP, Materi, Alokasi JP, dan Matriks Mingguan Bulan 1–6 (STS, SAS, Libur)
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowDraftsModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold transition-all cursor-pointer"
               title="Buka daftar draft Promes yang tersimpan di browser Anda"
             >
-              <FolderOpen className="w-3.5 h-3.5 text-teal-600" />
-              <span>Draft Browser ({draftsList.length})</span>
+              <FolderOpen className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+              <span className="hidden sm:inline">Draft Browser</span>
+              <span>({draftsList.length})</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer"
+              className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl sm:rounded-lg text-slate-500 hover:text-slate-900 bg-slate-100 sm:bg-transparent hover:bg-slate-100 flex items-center justify-center transition-all cursor-pointer"
+              title="Tutup"
             >
               <X className="w-5 h-5" />
             </button>
@@ -417,7 +419,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50/70 text-slate-800 text-xs sm:text-sm">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-slate-50/70 text-slate-800 text-xs sm:text-sm">
           {!hasilPromes ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Layout Kompak 2 Kolom: Kiri (Data Pokok & Waktu Semester) & Kanan (Acuan Materi & Daftar Bab) */}

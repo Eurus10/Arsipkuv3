@@ -178,7 +178,7 @@ const RAW_TAHFIDZ: Array<{ id: string; ar: string; latin: string }> = [
   { id: 'tahfidz_21', ar: 'التين', latin: 'At-Tin' },
   { id: 'tahfidz_22', ar: 'الإنشراح', latin: 'Al-Insyirah' },
   { id: 'tahfidz_23', ar: 'الضحى', latin: 'Ad-Dhuha' },
-  { id: 'tahfidz_24', ar: 'اليل', latin: 'Al-Lail' },
+  { id: 'tahfidz_24', ar: 'الليل', latin: 'Al-Lail' },
   { id: 'tahfidz_25', ar: 'الشمس', latin: 'Asy-Syams' },
   { id: 'tahfidz_26', ar: 'البلد', latin: 'Al-Balad' },
   { id: 'tahfidz_27', ar: 'الفجر', latin: 'Al-Fajr' },
@@ -191,8 +191,8 @@ const RAW_TAHFIDZ: Array<{ id: string; ar: string; latin: string }> = [
   { id: 'tahfidz_34', ar: 'الإنفطار', latin: 'Al-Infithar' },
   { id: 'tahfidz_35', ar: 'التكوير', latin: 'At-Takwir' },
   { id: 'tahfidz_36', ar: 'عبس', latin: "'Abasa" },
-  { id: 'tahfidz_37', ar: 'النزعت', latin: "An-Nazi'at" },
-  { id: 'tahfidz_38', ar: 'النباء', latin: "An-Naba'" },
+  { id: 'tahfidz_37', ar: 'النازعات', latin: "An-Nazi'at" },
+  { id: 'tahfidz_38', ar: 'النبأ', latin: "An-Naba'" },
 ];
 
 const RAW_DOA: Array<{ id: string; title: string }> = [
@@ -245,7 +245,7 @@ const RAW_SURAH_PILIHAN: Array<{ id: string; ar: string; latin: string }> = [
   { id: 'surah_pilihan_02', ar: 'الرحمن', latin: '(Ar-Rahmaan)' },
   { id: 'surah_pilihan_03', ar: 'الواقعة', latin: "(Al-Waqi'ah)" },
   { id: 'surah_pilihan_04', ar: 'الملك', latin: '(Al-Mulk)' },
-  { id: 'surah_pilihan_05', ar: 'القلم', latin: '(Al-Kalam)' },
+  { id: 'surah_pilihan_05', ar: 'القلم', latin: '(Al-Qalam)' },
 ];
 
 const RAW_HADITS: Array<{ id: string; title: string }> = [

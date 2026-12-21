@@ -20,6 +20,7 @@ export interface ExportRaporAgamaExcelParams {
   mentorSignatureName: string;
   schoolYear: string;
   semester: 'Ganjil' | 'Genap';
+  singleStudentOnly?: boolean;
 }
 
 const FONT_BOOKMAN = 'Bookman Old Style';
@@ -1445,9 +1446,9 @@ async function enhanceWorkbookXml(params: {
   raporLastRow1Based: number;
   raporPage1BreakRow1Based: number;
   dropdownCellRefNoDollar: string;
-  allSheetIndex1Based: number;
-  allLastRow1Based: number;
-  allRowBreaks1Based: number[];
+  allSheetIndex1Based?: number;
+  allLastRow1Based?: number;
+  allRowBreaks1Based?: number[];
   dataSiswaLastRow: number;
 }): Promise<Blob> {
   const {
@@ -1483,29 +1484,35 @@ async function enhanceWorkbookXml(params: {
     );
   }
 
-  // Sheet 9: Cetak_Semua_Siswa (1 kelas sekaligus)
-  const allPath = `xl/worksheets/sheet${allSheetIndex1Based}.xml`;
-  const allFile = zip.file(allPath);
-  if (allFile) {
-    const xml = await allFile.async('string');
-    zip.file(
-      allPath,
-      injectWorksheetPrintAndValidation(xml, {
-        zoomScale: 55,
-        fitToHeight: 0,
-        rowBreaks1Based: allRowBreaks1Based,
-      })
-    );
+  // Sheet 9: Cetak_Semua_Siswa (1 kelas sekaligus — opsional)
+  if (allSheetIndex1Based && allRowBreaks1Based) {
+    const allPath = `xl/worksheets/sheet${allSheetIndex1Based}.xml`;
+    const allFile = zip.file(allPath);
+    if (allFile) {
+      const xml = await allFile.async('string');
+      zip.file(
+        allPath,
+        injectWorksheetPrintAndValidation(xml, {
+          zoomScale: 55,
+          fitToHeight: 0,
+          rowBreaks1Based: allRowBreaks1Based,
+        })
+      );
+    }
   }
 
-  // Workbook XML: sisipkan _xlnm.Print_Area untuk sheet Rapor_Agama & Cetak_Semua_Siswa
+  // Workbook XML: sisipkan _xlnm.Print_Area untuk sheet Rapor_Agama (& Cetak_Semua_Siswa jika ada)
   const wbFile = zip.file('xl/workbook.xml');
   if (wbFile) {
     let wbXml = await wbFile.async('string');
     if (!wbXml.includes('<definedNames')) {
       const raporLocalId = raporSheetIndex1Based - 1;
-      const allLocalId = allSheetIndex1Based - 1;
-      const definedNamesTag = `<definedNames><definedName name="_xlnm.Print_Area" localSheetId="${raporLocalId}">Rapor_Agama!$A$1:$H$${raporLastRow1Based}</definedName><definedName name="_xlnm.Print_Area" localSheetId="${allLocalId}">Cetak_Semua_Siswa!$A$1:$H$${allLastRow1Based}</definedName></definedNames>`;
+      let definedNamesInner = `<definedName name="_xlnm.Print_Area" localSheetId="${raporLocalId}">Rapor_Agama!$A$1:$H$${raporLastRow1Based}</definedName>`;
+      if (allSheetIndex1Based && allLastRow1Based) {
+        const allLocalId = allSheetIndex1Based - 1;
+        definedNamesInner += `<definedName name="_xlnm.Print_Area" localSheetId="${allLocalId}">Cetak_Semua_Siswa!$A$1:$H$${allLastRow1Based}</definedName>`;
+      }
+      const definedNamesTag = `<definedNames>${definedNamesInner}</definedNames>`;
       wbXml = wbXml.replace('</sheets>', `</sheets>${definedNamesTag}`);
       zip.file('xl/workbook.xml', wbXml);
     }
@@ -1550,6 +1557,7 @@ export async function exportRaporAgamaClassToExcel(
     mentorSignatureName,
     schoolYear,
     semester,
+    singleStudentOnly = false,
   } = params;
 
   const schoolYearDisplay = formatSchoolYearDisplay(schoolYear);
@@ -1630,28 +1638,38 @@ export async function exportRaporAgamaClassToExcel(
   XLSX.utils.book_append_sheet(wb, wsRapor, 'Rapor_Agama');
   const raporSheetIndex1Based = wb.SheetNames.length;
 
-  // Sheet 9: Cetak_Semua_Siswa (cetak 1 kelas sekaligus tanpa macro)
-  const {
-    ws: wsAll,
-    rowBreaks1Based: allRowBreaks1Based,
-    lastRow1Based: allLastRow1Based,
-  } = buildCetakSemuaSiswaSheet({
-    students,
-    className,
-    items,
-    scoresMap,
-    settings,
-    mentorSignatureName,
-    schoolYearDisplay,
-    semesterDisplay,
-    dataSiswaLastRow,
-    lookupByItemId,
-  });
-  XLSX.utils.book_append_sheet(wb, wsAll, 'Cetak_Semua_Siswa');
-  const allSheetIndex1Based = wb.SheetNames.length;
+  // Sheet 9: Cetak_Semua_Siswa (opsional; dilewati saat ekspor ringan 1 siswa dari HP)
+  let allSheetIndex1Based: number | undefined;
+  let allLastRow1Based: number | undefined;
+  let allRowBreaks1Based: number[] | undefined;
+
+  if (!singleStudentOnly) {
+    const builtAll = buildCetakSemuaSiswaSheet({
+      students,
+      className,
+      items,
+      scoresMap,
+      settings,
+      mentorSignatureName,
+      schoolYearDisplay,
+      semesterDisplay,
+      dataSiswaLastRow,
+      lookupByItemId,
+    });
+    allRowBreaks1Based = builtAll.rowBreaks1Based;
+    allLastRow1Based = builtAll.lastRow1Based;
+    XLSX.utils.book_append_sheet(wb, builtAll.ws, 'Cetak_Semua_Siswa');
+    allSheetIndex1Based = wb.SheetNames.length;
+  }
 
   const safeYear = schoolYear.replace(/[^a-zA-Z0-9]+/g, '-');
-  const fileName = `Rapor_Agama_${className}_${safeYear}_${semester}.xlsx`;
+  const safeStudentSlug = singleStudentOnly
+    ? `_${initialStudent.name
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .slice(0, 28)}`
+    : '';
+  const fileName = `Rapor_Agama_${className}${safeStudentSlug}_${safeYear}_${semester}.xlsx`;
 
   const rawArrayBuffer = XLSX.write(wb, {
     type: 'array',

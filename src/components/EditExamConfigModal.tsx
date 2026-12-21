@@ -206,10 +206,10 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/80 backdrop-blur-sm">
-      <div className="w-full max-w-[680px] bg-[#181B26] border border-[#2B3245] rounded-[20px] shadow-2xl text-slate-100 max-h-[92vh] overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-3 bg-black/80 backdrop-blur-none sm:backdrop-blur-sm">
+      <div className="w-full sm:max-w-[680px] bg-[#181B26] border-0 sm:border sm:border-[#2B3245] rounded-none sm:rounded-[20px] shadow-2xl text-slate-100 h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-hidden flex flex-col">
 
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#24293A] flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 sm:py-3 border-b border-[#24293A] flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center flex-shrink-0">
               <FolderUp className="w-4 h-4" />
@@ -218,7 +218,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
               <h3 className="text-sm font-bold text-white truncate">
                 Pengaturan Folder & Info Butir Soal
               </h3>
-              <p className="text-[9px] text-slate-500 mt-0.5 truncate">
+              <p className="text-[10px] text-slate-400 mt-0.5 truncate">
                 Atur folder dan ketentuan soal STS, SAS, dan US.
               </p>
             </div>
@@ -227,7 +227,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-[#252B3B] flex items-center justify-center flex-shrink-0"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg text-slate-400 hover:text-white hover:bg-[#252B3B] flex items-center justify-center flex-shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

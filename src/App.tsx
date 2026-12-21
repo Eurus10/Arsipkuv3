@@ -182,6 +182,8 @@ import {
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>(() => getTabFromCurrentPath());
+  const [raporAgamaDirtyCount, setRaporAgamaDirtyCount] = useState<number>(0);
+  const [pendingTabAfterAgamaGuard, setPendingTabAfterAgamaGuard] = useState<NavTab | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>(() => getLocalDocuments());
   const [templates, setTemplates] = useState<SchoolTemplateItem[]>(() => getStoredTemplates());
   const [examConfig, setExamConfig] = useState<ExamUploadConfig>(() => getStoredExamConfig());
@@ -676,7 +678,17 @@ export default function App() {
   // - 'dashboard' and 'tracking_soal' (read-only) are public.
   // - 'admin', 'student_db', and 'academic_settings' require Admin Login.
   // - 'administrasi', 'soal', 'sertifikat', 'rapor' require Teacher Session (or Admin).
-  const handleSelectTab = async (tab: NavTab) => {
+  const handleSelectTab = async (tab: NavTab, skipUnsavedGuard = false) => {
+    if (
+      !skipUnsavedGuard &&
+      currentTab === 'rapor_agama' &&
+      tab !== 'rapor_agama' &&
+      raporAgamaDirtyCount > 0
+    ) {
+      setPendingTabAfterAgamaGuard(tab);
+      return;
+    }
+
     if (isSurveyMandatory && !isAdmin && !previewTeacher && activeTeacher?.id && !surveyState.submittedSurvey) {
       setSurveyDismissedTeacherId(null);
     }
@@ -1295,6 +1307,7 @@ export default function App() {
                   activeTeacher={activeTeacher}
                   previewTeacher={previewTeacher}
                   onOpenAdminSettings={() => handleSelectTab('academic_settings')}
+                  onDirtyChange={setRaporAgamaDirtyCount}
                 />
               ) : (
                 <div className="max-w-md mx-auto my-20 p-8 bg-white border border-slate-200 rounded-3xl text-center shadow-lg">
@@ -1640,6 +1653,52 @@ export default function App() {
             onAcknowledge={handleAcknowledgeInfoBoard}
           />
         </Suspense>
+      )}
+
+      {/* Rapor Agama Unsaved Tab Navigation Guard */}
+      {pendingTabAfterAgamaGuard && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPendingTabAfterAgamaGuard(null);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="space-y-1.5">
+              <h3 className="text-base font-bold text-slate-900">
+                Ada Nilai Rapor Agama Belum Disimpan
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Anda masih memiliki <strong className="tabular-nums">{raporAgamaDirtyCount} perubahan nilai</strong> yang belum disimpan. Jika berpindah menu sekarang, perubahan tersebut akan hilang.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingTabAfterAgamaGuard(null)}
+                className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Kembali &amp; Simpan
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = pendingTabAfterAgamaGuard;
+                  setPendingTabAfterAgamaGuard(null);
+                  setRaporAgamaDirtyCount(0);
+                  void handleSelectTab(target, true);
+                }}
+                className="min-h-[40px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+              >
+                Keluar Tanpa Simpan
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Android Double-Back to Exit Floating Notification */}

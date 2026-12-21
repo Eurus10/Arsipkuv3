@@ -32,7 +32,37 @@ function formatRaporAgamaSupabaseError(actionLabel: string, error: any): Error {
 const LOCAL_SETTINGS_KEY = 'sdit_rapor_agama_settings_v1';
 const LOCAL_MENTORS_KEY = 'sdit_rapor_agama_mentors_v1';
 const LOCAL_ITEMS_KEY = 'sdit_rapor_agama_items_v1';
+const LOCAL_META_TTL_KEY = 'sdit_rapor_agama_meta_ts_v1';
 const LOCAL_SCORES_PREFIX = 'sdit_rapor_agama_scores_v1_';
+const META_CACHE_TTL_MS = 20 * 60 * 1000; // 20 menit cache metadata agar hemat egress
+
+export interface FetchMetaOptions {
+  forceRefresh?: boolean;
+}
+
+function readMetaTimestamp(scope: 'settings' | 'mentors' | 'items'): number {
+  const map = safeReadJson<Record<string, number>>(LOCAL_META_TTL_KEY, {});
+  return Number(map[scope] || 0);
+}
+
+function writeMetaTimestamp(scope: 'settings' | 'mentors' | 'items', ts = Date.now()): void {
+  const map = safeReadJson<Record<string, number>>(LOCAL_META_TTL_KEY, {});
+  map[scope] = ts;
+  safeWriteJson(LOCAL_META_TTL_KEY, map);
+}
+
+function isMetaCacheFresh(scope: 'settings' | 'mentors' | 'items'): boolean {
+  const ts = readMetaTimestamp(scope);
+  return ts > 0 && Date.now() - ts < META_CACHE_TTL_MS;
+}
+
+export function clearRaporAgamaMetaCache(): void {
+  try {
+    localStorage.removeItem(LOCAL_META_TTL_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export const ALL_RAPOR_AGAMA_CATEGORIES: RaporAgamaCategory[] = [
   'tahfidz',
@@ -105,13 +135,19 @@ export function doesTeacherMatchSignature(
 // SETTINGS (Kop Yayasan, Kepala Sekolah, Titimangsa)
 // ============================================================
 
-export async function fetchRaporAgamaSettings(): Promise<RaporAgamaSettings> {
+export async function fetchRaporAgamaSettings(
+  options?: FetchMetaOptions
+): Promise<RaporAgamaSettings> {
   const local = safeReadJson<RaporAgamaSettings>(
     LOCAL_SETTINGS_KEY,
     DEFAULT_RAPOR_AGAMA_SETTINGS
   );
 
   if (!isRaporAgamaSupabaseConfigured()) {
+    return local;
+  }
+
+  if (!options?.forceRefresh && isMetaCacheFresh('settings')) {
     return local;
   }
 
@@ -143,6 +179,7 @@ export async function fetchRaporAgamaSettings(): Promise<RaporAgamaSettings> {
       activeSemester: data.active_semester === 'Genap' ? 'Genap' : 'Ganjil',
     };
     safeWriteJson(LOCAL_SETTINGS_KEY, mapped);
+    writeMetaTimestamp('settings');
     return mapped;
   } catch (err) {
     console.warn('Error fetching Rapor Agama settings:', err);
@@ -185,6 +222,9 @@ export async function saveRaporAgamaSettings(
     }
   }
 
+  safeWriteJson(LOCAL_SETTINGS_KEY, merged);
+  writeMetaTimestamp('settings');
+
   return merged;
 }
 
@@ -192,13 +232,19 @@ export async function saveRaporAgamaSettings(
 // MENTOR ASSIGNMENTS PER JENJANG (1-6) & OPTIONAL OVERRIDE
 // ============================================================
 
-export async function fetchRaporAgamaMentors(): Promise<RaporAgamaMentorAssignment[]> {
+export async function fetchRaporAgamaMentors(
+  options?: FetchMetaOptions
+): Promise<RaporAgamaMentorAssignment[]> {
   const local = safeReadJson<RaporAgamaMentorAssignment[]>(
     LOCAL_MENTORS_KEY,
     DEFAULT_RAPOR_AGAMA_MENTORS
   );
 
   if (!isRaporAgamaSupabaseConfigured()) {
+    return local;
+  }
+
+  if (!options?.forceRefresh && isMetaCacheFresh('mentors')) {
     return local;
   }
 
@@ -226,6 +272,7 @@ export async function fetchRaporAgamaMentors(): Promise<RaporAgamaMentorAssignme
     }));
 
     safeWriteJson(LOCAL_MENTORS_KEY, mapped);
+    writeMetaTimestamp('mentors');
     return mapped;
   } catch (err) {
     console.warn('Error fetching Rapor Agama mentors:', err);
@@ -273,6 +320,7 @@ export async function saveRaporAgamaMentors(
     }
   }
 
+  writeMetaTimestamp('mentors');
   return mentors;
 }
 
@@ -323,10 +371,16 @@ export async function seedDefaultItemsToSupabase(): Promise<void> {
   }
 }
 
-export async function fetchRaporAgamaItems(): Promise<RaporAgamaItem[]> {
+export async function fetchRaporAgamaItems(
+  options?: FetchMetaOptions
+): Promise<RaporAgamaItem[]> {
   const local = safeReadJson<RaporAgamaItem[]>(LOCAL_ITEMS_KEY, DEFAULT_RAPOR_AGAMA_ITEMS);
 
   if (!isRaporAgamaSupabaseConfigured()) {
+    return local;
+  }
+
+  if (!options?.forceRefresh && isMetaCacheFresh('items')) {
     return local;
   }
 
@@ -365,6 +419,7 @@ export async function fetchRaporAgamaItems(): Promise<RaporAgamaItem[]> {
     }));
 
     safeWriteJson(LOCAL_ITEMS_KEY, mapped);
+    writeMetaTimestamp('items');
     return mapped;
   } catch (err) {
     console.warn('Error fetching Rapor Agama items:', err);
@@ -400,8 +455,12 @@ export async function addCustomRaporAgamaItem(input: {
   scopeType: RaporAgamaItemScope;
   scopeValue?: string;
   createdByName?: string;
+  currentItems?: RaporAgamaItem[];
 }): Promise<RaporAgamaItem> {
-  const existing = await fetchRaporAgamaItems();
+  const existing =
+    input.currentItems && input.currentItems.length > 0
+      ? input.currentItems
+      : await fetchRaporAgamaItems();
   const sameCategory = existing.filter((i) => i.category === input.category);
   const maxOrder = sameCategory.reduce((max, i) => Math.max(max, i.sortOrder), 0);
 
@@ -423,9 +482,6 @@ export async function addCustomRaporAgamaItem(input: {
     createdByName: input.createdByName || '',
   };
 
-  const next = [...existing, newItem];
-  safeWriteJson(LOCAL_ITEMS_KEY, next);
-
   if (isRaporAgamaSupabaseConfigured()) {
     const { error } = await supabaseRaporAgama.from('rapor_agama_items').insert({
       id: newItem.id,
@@ -445,18 +501,27 @@ export async function addCustomRaporAgamaItem(input: {
     }
   }
 
+  const next = [...existing, newItem];
+  safeWriteJson(LOCAL_ITEMS_KEY, next);
+  writeMetaTimestamp('items');
+
   return newItem;
 }
 
 export async function updateRaporAgamaItem(
   itemId: string,
-  updates: Partial<Pick<RaporAgamaItem, 'titleLatin' | 'titleArabic' | 'active' | 'sortOrder' | 'scopeType' | 'scopeValue'>>
+  updates: Partial<
+    Pick<
+      RaporAgamaItem,
+      'titleLatin' | 'titleArabic' | 'active' | 'sortOrder' | 'scopeType' | 'scopeValue'
+    >
+  >,
+  currentItems?: RaporAgamaItem[]
 ): Promise<RaporAgamaItem[]> {
-  const existing = await fetchRaporAgamaItems();
-  const next = existing.map((item) =>
-    item.id === itemId ? { ...item, ...updates } : item
-  );
-  safeWriteJson(LOCAL_ITEMS_KEY, next);
+  const existing =
+    currentItems && currentItems.length > 0
+      ? currentItems
+      : await fetchRaporAgamaItems();
 
   if (isRaporAgamaSupabaseConfigured()) {
     const dbUpdates: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -473,25 +538,41 @@ export async function updateRaporAgamaItem(
       .eq('id', itemId);
 
     if (error) {
-      throw new Error(`Gagal memperbarui materi di Supabase: ${error.message}`);
+      throw formatRaporAgamaSupabaseError('Gagal memperbarui materi di Supabase', error);
     }
   }
+
+  const next = existing.map((item) =>
+    item.id === itemId ? { ...item, ...updates } : item
+  );
+  safeWriteJson(LOCAL_ITEMS_KEY, next);
+  writeMetaTimestamp('items');
 
   return next;
 }
 
-export async function deleteCustomRaporAgamaItem(itemId: string): Promise<RaporAgamaItem[]> {
-  const existing = await fetchRaporAgamaItems();
+export async function archiveRaporAgamaItem(
+  itemId: string,
+  currentItems?: RaporAgamaItem[]
+): Promise<RaporAgamaItem[]> {
+  return updateRaporAgamaItem(itemId, { active: false }, currentItems);
+}
+
+export async function deleteCustomRaporAgamaItem(
+  itemId: string,
+  currentItems?: RaporAgamaItem[]
+): Promise<RaporAgamaItem[]> {
+  const existing =
+    currentItems && currentItems.length > 0
+      ? currentItems
+      : await fetchRaporAgamaItems();
   const target = existing.find((i) => i.id === itemId);
   if (!target) return existing;
 
   if (target.isDefault) {
     // Default items are soft-deactivated so seed integrity stays intact
-    return updateRaporAgamaItem(itemId, { active: false });
+    return updateRaporAgamaItem(itemId, { active: false }, existing);
   }
-
-  const next = existing.filter((i) => i.id !== itemId);
-  safeWriteJson(LOCAL_ITEMS_KEY, next);
 
   if (isRaporAgamaSupabaseConfigured()) {
     const { error } = await supabaseRaporAgama
@@ -500,9 +581,13 @@ export async function deleteCustomRaporAgamaItem(itemId: string): Promise<RaporA
       .eq('id', itemId);
 
     if (error) {
-      throw new Error(`Gagal menghapus materi di Supabase: ${error.message}`);
+      throw formatRaporAgamaSupabaseError('Gagal menghapus materi di Supabase', error);
     }
   }
+
+  const next = existing.filter((i) => i.id !== itemId);
+  safeWriteJson(LOCAL_ITEMS_KEY, next);
+  writeMetaTimestamp('items');
 
   return next;
 }
@@ -536,21 +621,44 @@ export async function fetchRaporAgamaClassScores(params: {
   }
 
   try {
-    const { data, error } = await supabaseRaporAgama
-      .from('rapor_agama_scores')
-      .select('student_id, item_id, predicate')
-      .eq('school_year', schoolYear)
-      .eq('semester', semester)
-      .eq('class_name', className)
-      .neq('predicate', '');
+    // Paginate in chunks of 1000 rows so classes with >10 students × 99 items are never truncated
+    const PAGE_SIZE = 1000;
+    const allRows: Array<{ student_id: string; item_id: string; predicate: string }> = [];
+    let from = 0;
 
-    if (error) {
-      console.warn('Supabase Rapor Agama scores fetch error:', error.message);
-      return localMap;
+    while (true) {
+      const { data, error } = await supabaseRaporAgama
+        .from('rapor_agama_scores')
+        .select('student_id, item_id, predicate')
+        .eq('school_year', schoolYear)
+        .eq('semester', semester)
+        .eq('class_name', className)
+        .neq('predicate', '')
+        .order('id', { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
+
+      if (error) {
+        console.warn('Supabase Rapor Agama scores fetch error:', error.message);
+        return localMap;
+      }
+
+      if (!data || data.length === 0) {
+        break;
+      }
+
+      allRows.push(...(data as Array<{ student_id: string; item_id: string; predicate: string }>));
+
+      if (data.length < PAGE_SIZE) {
+        break;
+      }
+
+      from += PAGE_SIZE;
+      // Safety cap to prevent accidental infinite loop
+      if (from > 50000) break;
     }
 
     const map: ClassScoresMap = {};
-    (data || []).forEach((row: any) => {
+    allRows.forEach((row) => {
       const sid = String(row.student_id);
       const iid = String(row.item_id);
       const pred = (row.predicate || '') as RaporAgamaPredicate;
@@ -574,6 +682,7 @@ export async function saveRaporAgamaScoresBatch(params: {
   itemsLookup: Record<string, RaporAgamaItem>;
   permission: RaporAgamaClassPermission;
   actorName: string;
+  baseScoresMap?: ClassScoresMap;
 }): Promise<ClassScoresMap> {
   const {
     schoolYear,
@@ -583,6 +692,7 @@ export async function saveRaporAgamaScoresBatch(params: {
     itemsLookup,
     permission,
     actorName,
+    baseScoresMap,
   } = params;
 
   // Enforce strict category write permission before writing anywhere
@@ -594,23 +704,10 @@ export async function saveRaporAgamaScoresBatch(params: {
   });
 
   if (filteredRecords.length === 0) {
-    return fetchRaporAgamaClassScores({ schoolYear, semester, className });
+    return baseScoresMap || fetchRaporAgamaClassScores({ schoolYear, semester, className });
   }
 
-  const cacheKey = buildScoresCacheKey(schoolYear, semester, className);
-  const currentMap = safeReadJson<ClassScoresMap>(cacheKey, {});
-
-  filteredRecords.forEach((rec) => {
-    if (!currentMap[rec.studentId]) currentMap[rec.studentId] = {};
-    if (rec.predicate) {
-      currentMap[rec.studentId][rec.itemId] = rec.predicate;
-    } else {
-      delete currentMap[rec.studentId][rec.itemId];
-    }
-  });
-
-  safeWriteJson(cacheKey, currentMap);
-
+  // Write to Supabase FIRST so local cache never diverges on server/network failure
   if (isRaporAgamaSupabaseConfigured()) {
     const now = new Date().toISOString();
     const toUpsert = filteredRecords.filter((rec) => rec.predicate !== '');
@@ -662,6 +759,25 @@ export async function saveRaporAgamaScoresBatch(params: {
       }
     }
   }
+
+  // Only update local cache AFTER server write succeeds (or when in offline/local mode)
+  const cacheKey = buildScoresCacheKey(schoolYear, semester, className);
+  const sourceMap = baseScoresMap || safeReadJson<ClassScoresMap>(cacheKey, {});
+  const currentMap: ClassScoresMap = {};
+  Object.entries(sourceMap).forEach(([sid, itemsObj]) => {
+    currentMap[sid] = { ...itemsObj };
+  });
+
+  filteredRecords.forEach((rec) => {
+    if (!currentMap[rec.studentId]) currentMap[rec.studentId] = {};
+    if (rec.predicate) {
+      currentMap[rec.studentId][rec.itemId] = rec.predicate;
+    } else {
+      delete currentMap[rec.studentId][rec.itemId];
+    }
+  });
+
+  safeWriteJson(cacheKey, currentMap);
 
   return currentMap;
 }

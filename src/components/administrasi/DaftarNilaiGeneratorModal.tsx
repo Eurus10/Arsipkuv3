@@ -1221,7 +1221,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
-        <div className="bg-[#F8FAFC] sm:border sm:border-slate-200 sm:rounded-2xl w-full max-w-7xl mobile-modal-full sm:h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="bg-[#F8FAFC] sm:border sm:border-slate-200 sm:rounded-2xl w-full max-w-7xl h-[100dvh] sm:h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
           {/* Header */}
           <header className="px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -1309,8 +1309,10 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
             </div>
           )}
 
-          {/* Controls Bar: Ultra-Compact Primary Bar + Collapsible Advanced Settings */}
-          <div className="bg-white border-b border-slate-200 shrink-0">
+          {/* Scrollable Container on Mobile (Controls + Workspace), Fixed Controls on Desktop */}
+          <div className="flex-1 min-h-0 overflow-y-auto sm:overflow-hidden sm:flex sm:flex-col overscroll-contain">
+            {/* Controls Bar: Ultra-Compact Primary Bar + Collapsible Advanced Settings */}
+            <div className="bg-white border-b border-slate-200 sm:shrink-0">
             <div className="px-3.5 sm:px-5 py-2.5 flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
               {/* Primary Essentials: Mapel + Kelas */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 flex-1 min-w-0">
@@ -1743,7 +1745,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
           </div>
 
           {/* Main Workspace Area */}
-          <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+          <div className="sm:flex-1 sm:min-h-0 sm:overflow-y-auto p-3 sm:p-5">
             {filteredStudents.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">
                 Belum ada data siswa terdaftar untuk <b>Kelas {selectedClass}</b>. Silakan pilih kelas lain.
@@ -1763,7 +1765,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Cari nama siswa..."
-                            className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-xs font-medium text-slate-900 outline-none"
+                            className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-base sm:text-xs font-medium text-slate-900 outline-none"
                           />
                         </div>
                         <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 shrink-0">
@@ -2125,7 +2127,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                       <table className="w-full min-w-[820px] table-fixed border-collapse text-xs">
                         <colgroup>
                           <col className="w-10" />
-                          <col className="w-[210px]" />
+                          <col className="w-[130px] sm:w-[210px]" />
                           {Array.from({ length: numHarian }).map((_, i) => (
                             <col key={`col-h-${i}`} />
                           ))}
@@ -2228,7 +2230,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                   {idx + 1}
                                 </td>
                                 <td
-                                  className="sticky left-10 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 px-3 py-1.5 font-semibold text-slate-900 truncate shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]"
+                                  className="sticky left-10 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 px-2.5 sm:px-3 py-1.5 font-semibold text-slate-900 truncate max-w-[130px] sm:max-w-[210px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]"
                                   title={st.name}
                                 >
                                   {st.name}
@@ -2650,6 +2652,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               </>
             )}
           </div>
+          </div>
 
           {/* Modal Actions Footer */}
           <footer className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3 bg-white border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0">
@@ -2674,29 +2677,29 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={handleExportExcel}
                 title="Unduh file Excel daftar nilai untuk mata pelajaran yang sedang dibuka"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[42px] px-2.5 sm:px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-4 h-4" />
-                <span>Unduh Nilai Mapel Ini</span>
+                <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span className="truncate">Unduh Mapel Ini</span>
               </button>
               <button
                 type="button"
                 onClick={handleExportAllSubjectsExcel}
                 title="Unduh file Excel gabungan seluruh mata pelajaran dan kelulusan kelas"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[42px] px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-4 h-4 text-emerald-700" />
-                <span>Unduh Leger Semua Mapel</span>
+                <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" />
+                <span className="truncate">Leger Semua Mapel</span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsSendModalOpen(true)}
-                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`col-span-2 sm:col-span-1 min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                   canSendToPakZaki
                     ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                     : 'bg-slate-100 border border-slate-300 text-slate-600 hover:bg-slate-200'

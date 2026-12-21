@@ -443,48 +443,50 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto font-sans">
-      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto text-slate-900">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/45 backdrop-blur-sm font-sans">
+      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92dvh] text-slate-900">
         {/* Header Modal */}
-        <div className="relative px-6 py-4 bg-gradient-to-r from-emerald-50/80 via-white to-teal-50/60 border-b border-slate-200 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700">
+        <div className="relative px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-4 bg-gradient-to-r from-emerald-50/80 via-white to-teal-50/60 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl sm:rounded-2xl bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                <h2 className="text-sm sm:text-lg font-bold text-slate-900 truncate">
                   Generator Modul Ajar (Kurikulum Merdeka)
                 </h2>
-                <span className="text-xs font-medium text-emerald-700">
+                <span className="hidden sm:inline text-xs font-medium text-emerald-700">
                   · Asisten AI
                 </span>
                 {isAutoSaved && (
                   <span className="text-xs font-medium text-teal-700">
-                    ✓ Tersimpan otomatis di browser
+                    ✓ Tersimpan
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
                 Penyusunan instan RPP Plus standar BSKAP Kemendikbudristek & karakter Islam terpadu SDIT Al Fikri.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowDraftsModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
               title="Buka riwayat draft Modul Ajar tersimpan di browser"
             >
-              <FolderHeart className="w-3.5 h-3.5 text-amber-600" />
-              <span>Draft Tersimpan ({draftsList.length})</span>
+              <FolderHeart className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span className="hidden sm:inline">Draft Tersimpan</span>
+              <span>({draftsList.length})</span>
             </button>
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              title="Tutup"
             >
               <X className="w-4 h-4" />
             </button>
@@ -492,7 +494,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
         </div>
 
         {/* Konten Scrollable */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6 bg-slate-50/70">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 sm:space-y-6 bg-slate-50/70">
           {/* FORM INPUT JIKA BELUM ADA HASIL / JIKA INGIN MENGATUR ULANG */}
           {!hasilModul ? (
             <form onSubmit={handleGenerate} className="space-y-5">

@@ -881,55 +881,59 @@ export const AdminTeacherManagerModal: React.FC<
   // =====================================================
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm animate-fade-in overflow-y-auto text-slate-900">
-      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-2xl my-6 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm animate-fade-in text-slate-900">
+      <div className="relative w-full sm:max-w-5xl bg-white border-0 sm:border sm:border-slate-200 rounded-none sm:rounded-2xl shadow-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-hidden">
 
         {/* =================================================
-            HEADER
+            HEADER (SHRINK-0)
         ================================================= */}
 
-        <div className="relative flex flex-col sm:flex-row sm:items-start gap-3.5 pb-4 border-b border-slate-200 mb-4 pr-10">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center flex-shrink-0">
-            <Users className="w-5 h-5" />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase tracking-wider max-w-full">
-                <ShieldCheck className="w-3 h-3 flex-shrink-0" />
-                <span className="truncate">Whitelist Guru SDIT AL FIKRI</span>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-[10px] font-semibold">
-                <Radio className="w-3 h-3 text-cyan-600 flex-shrink-0" />
-                <span>Sinkronisasi Langsung</span>
-              </div>
+        <div className="relative flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-4 border-b border-slate-200 bg-white shrink-0">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center flex-shrink-0">
+              <Users className="w-5 h-5" />
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-tight break-words">
-              Kelola Akses &amp; Monitoring Perangkat Guru
-            </h2>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-emerald-700 mb-0.5">
+                <span>Whitelist Guru SDIT AL FIKRI</span>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1 text-cyan-700">
+                  <Radio className="w-3 h-3 text-cyan-600 flex-shrink-0" />
+                  <span>Sinkronisasi Langsung</span>
+                </span>
+              </div>
 
-            <p className="text-xs text-slate-500 mt-0.5 max-w-3xl leading-5">
-              Kelola identitas login guru, alias panggilan, status akses, perangkat aktif, dan kuota sesi dalam satu panel.
-            </p>
+              <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-tight break-words">
+                Kelola Akses &amp; Monitoring Perangkat Guru
+              </h2>
+
+              <p className="hidden sm:block text-xs text-slate-500 mt-0.5 max-w-3xl leading-5">
+                Kelola identitas login guru, alias panggilan, status akses, perangkat aktif, dan kuota sesi dalam satu panel.
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup panel whitelist guru"
-            className="absolute top-0 right-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* =================================================
+            SCROLLABLE BODY
+        ================================================= */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+
+        {/* =================================================
             QUICK STATS
         ================================================= */}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
 
           {/* TOTAL GURU */}
           <button
@@ -1293,7 +1297,7 @@ export const AdminTeacherManagerModal: React.FC<
             SEARCH & ADD
         ================================================= */}
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
@@ -1301,7 +1305,7 @@ export const AdminTeacherManagerModal: React.FC<
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama, alias, ID guru, jabatan, atau catatan..."
-              className="w-full bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all"
+              className="w-full min-h-[42px] bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 rounded-xl pl-10 pr-4 py-2 text-base sm:text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all"
             />
           </div>
 
@@ -1312,7 +1316,7 @@ export const AdminTeacherManagerModal: React.FC<
                 setIsAdding(!isAdding);
                 setEditingTeacher(null);
               }}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[42px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>{isAdding ? 'Tutup Form' : 'Tambah Guru Baru'}</span>
@@ -1324,7 +1328,7 @@ export const AdminTeacherManagerModal: React.FC<
             FILTER PILLS
         ================================================= */}
 
-        <div className="flex flex-wrap items-center gap-2 min-h-10 py-1 mb-4">
+        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0">
           <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 mr-1 flex-shrink-0">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden sm:inline">Filter:</span>
@@ -1740,7 +1744,7 @@ export const AdminTeacherManagerModal: React.FC<
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 overflow-y-auto pr-1 flex-1 max-h-[500px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {filteredTeachers.map((t) => {
               const activeCount = t.activeSessions?.length || 0;
               const isExpanded = expandedTeacherId === t.id;
@@ -1806,7 +1810,7 @@ export const AdminTeacherManagerModal: React.FC<
                       </div>
 
                       {/* ACTIONS */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
                         {onPreviewTeacher && !isBlocked && (
                           <button
                             type="button"
@@ -1815,7 +1819,7 @@ export const AdminTeacherManagerModal: React.FC<
                               onClose();
                             }}
                             title="Preview e-Rapor sebagai guru ini"
-                            className="p-1.5 bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-lg border border-violet-200 transition-colors cursor-pointer"
+                            className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-lg border border-violet-200 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -1836,7 +1840,7 @@ export const AdminTeacherManagerModal: React.FC<
                             setIsAdding(false);
                           }}
                           title="Edit guru"
-                          className="p-1.5 bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-700 rounded-lg border border-slate-200 hover:border-amber-200 transition-colors cursor-pointer"
+                          className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-700 rounded-lg border border-slate-200 hover:border-amber-200 transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -1845,7 +1849,7 @@ export const AdminTeacherManagerModal: React.FC<
                           type="button"
                           onClick={() => handleToggleStatus(t)}
                           title={isBlocked ? 'Buka Blokir' : 'Blokir Akses'}
-                          className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                          className={`w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                             isBlocked
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                               : 'bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-200'
@@ -1863,7 +1867,7 @@ export const AdminTeacherManagerModal: React.FC<
                           onClick={() => handleDeleteTeacher(t)}
                           disabled={processingTeacherId === t.id}
                           title="Hapus guru"
-                          className="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 rounded-lg border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-700 rounded-lg border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {processingTeacherId === t.id ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -2109,12 +2113,14 @@ export const AdminTeacherManagerModal: React.FC<
           </div>
         )}
 
+        </div>
+
         {/* =================================================
-            FOOTER
+            FOOTER (SHRINK-0)
         ================================================= */}
 
-        <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <div className="flex items-center gap-2">
+        <div className="px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-200 bg-slate-50/90 flex items-center justify-between gap-2 text-xs text-slate-500 shrink-0">
+          <div className="flex items-center gap-2 tabular-nums">
             <span>
               Total: <strong className="text-slate-900">{teachers.length}</strong> Guru
             </span>
@@ -2127,7 +2133,7 @@ export const AdminTeacherManagerModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold rounded-xl transition-colors cursor-pointer"
+            className="min-h-[40px] px-4 sm:px-5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold rounded-xl transition-colors cursor-pointer"
           >
             Tutup Panel
           </button>

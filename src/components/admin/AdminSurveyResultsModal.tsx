@@ -384,37 +384,49 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/45 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-5 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-survey-title"
     >
-      <div className="w-full max-w-5xl max-h-[92vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-5xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] bg-white border-0 sm:border sm:border-slate-200 rounded-none sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-              <BarChart3 className="w-5 h-5" aria-hidden="true" />
+        <div className="px-4 sm:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 sm:py-4 border-b border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center justify-between gap-2.5 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                <BarChart3 className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="admin-survey-title"
+                  className="font-heading text-sm sm:text-lg font-bold text-slate-900 truncate"
+                >
+                  Hasil Survei Kepuasan Guru ({surveyConfig.title})
+                </h2>
+                <p className="hidden sm:block text-xs text-slate-500 mt-0.5 truncate">
+                  Pantau 5 pertanyaan survei, kelola pertanyaan, dan unduh infografis hasil.
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2
-                id="admin-survey-title"
-                className="font-heading text-base sm:text-lg font-bold text-slate-900 truncate"
-              >
-                Hasil Survei Kepuasan Guru ({surveyConfig.title})
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Pantau 5 pertanyaan survei, kelola pertanyaan, dan unduh infografis hasil.
-              </p>
-            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:hidden w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title="Tutup"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 border border-slate-200">
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <div className="grid grid-cols-2 sm:inline-flex flex-1 sm:flex-initial items-center gap-1 p-1 rounded-xl bg-slate-200/70 border border-slate-200">
               <button
                 type="button"
                 onClick={() => setActiveView('data')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   activeView === 'data'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -426,7 +438,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
               <button
                 type="button"
                 onClick={() => setActiveView('infographic')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   activeView === 'infographic'
                     ? 'bg-white text-emerald-700 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -440,7 +452,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+              className="hidden sm:flex p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
               title="Tutup"
               aria-label="Tutup"
             >
@@ -450,7 +462,7 @@ export const AdminSurveyResultsModal: React.FC<AdminSurveyResultsModalProps> = (
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-5">
           {activeView === 'infographic' ? (
             <AdminSurveyInfographicView
               surveyConfig={surveyConfig}

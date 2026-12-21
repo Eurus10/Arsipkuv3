@@ -1912,18 +1912,18 @@ export const TemplateDownloadSection: React.FC<
 
       {showBreakdownSelector && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-[60] flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm animate-fadeIn"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               closeBreakdownModal();
             }
           }}
         >
-          <div className="w-full max-w-[760px] max-h-[88vh] flex flex-col rounded-3xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-900/15 text-slate-800 overflow-hidden">
+          <div className="w-full sm:max-w-[760px] h-[100dvh] sm:h-auto sm:max-h-[88dvh] flex flex-col rounded-none sm:rounded-3xl bg-white border-0 sm:border sm:border-slate-200/90 shadow-2xl shadow-slate-900/15 text-slate-800 overflow-hidden">
             {/* ==================================================
                 HEADER
                 ================================================== */}
-            <div className="px-5 py-4 border-b border-slate-200/80 bg-white flex items-center justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-5 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-4 border-b border-slate-200/80 bg-white flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shadow-sm shadow-emerald-700/10 shrink-0">
                   <ClipboardList className="w-5 h-5" />
@@ -2005,9 +2005,9 @@ export const TemplateDownloadSection: React.FC<
                     </span>
                   </div>
 
-                  <div className="p-4 space-y-3">
-                    <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-                      <table className="w-full table-fixed border-collapse">
+                  <div className="p-3 sm:p-4 space-y-3">
+                    <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+                      <table className="w-full min-w-[500px] table-fixed border-collapse">
                         <colgroup>
                           <col className="w-[40%]" />
                           <col className="w-[15%]" />
@@ -2210,8 +2210,8 @@ export const TemplateDownloadSection: React.FC<
                       </div>
 
                       {/* Tabel Komposisi */}
-                      <div className="w-full max-w-full overflow-hidden">
-                        <table className="w-full max-w-full table-fixed border-collapse">
+                      <div className="w-full max-w-full overflow-x-auto">
+                        <table className="w-full min-w-[460px] table-fixed border-collapse">
                           <colgroup>
                             <col className="w-[38%]" />
                             <col className="w-[15%]" />

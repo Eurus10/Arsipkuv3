@@ -472,30 +472,30 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-5xl overflow-hidden shadow-2xl my-auto text-slate-900 flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 md:p-6 bg-slate-900/45 backdrop-blur-sm">
+      <div className="bg-white border border-slate-200 rounded-none sm:rounded-2xl w-full max-w-5xl overflow-hidden shadow-2xl text-slate-900 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92dvh]">
         
         {/* ========================================================================= */}
         {/* HEADER MODAL */}
         {/* ========================================================================= */}
-        <div className="px-5 sm:px-7 py-4 sm:py-5 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="px-4 sm:px-7 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           {/* Left: Generator Title */}
-          <div className="flex items-center gap-3.5 sm:gap-4">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
-              <Users className="w-6 h-6" />
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+              <Users className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">
                 Generator Absensi &amp; Rekap Kehadiran
               </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              <p className="hidden sm:block text-xs sm:text-sm text-slate-500 mt-0.5">
                 Input Presensi Bulanan, Semester &amp; Tahunan dengan Ekspor Excel Resmi
               </p>
             </div>
           </div>
 
           {/* Right: School Branding & Close */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:flex items-center gap-3 text-right">
               <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 relative shrink-0">
                 <BookOpen className="w-5 h-5 text-blue-600" />
@@ -508,7 +508,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer ml-2"
+              className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer"
               title="Tutup"
             >
               <X className="w-4 h-4" />
@@ -519,7 +519,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
         {/* ========================================================================= */}
         {/* MODAL BODY CONTENT */}
         {/* ========================================================================= */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 bg-slate-50/70 custom-scrollbar">
+        <div className="flex-1 min-h-0 p-3.5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain space-y-4 sm:space-y-5 bg-slate-50/70 custom-scrollbar">
 
           {/* 1. TOP FILTER BAR */}
           <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl shadow-xs space-y-3.5">

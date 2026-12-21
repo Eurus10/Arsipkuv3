@@ -1222,13 +1222,13 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto print:p-0 print:bg-white print:static print:inset-auto">
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col text-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-200 print:border-none print:shadow-none print:max-w-none print:w-full print:max-h-none print:bg-white print:text-black">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4 print:p-0 print:bg-white print:static print:inset-auto">
+      <div className="bg-white border-0 sm:border sm:border-slate-200 rounded-none sm:rounded-3xl shadow-2xl sm:max-w-6xl w-full h-[100dvh] sm:h-auto sm:max-h-[94dvh] flex flex-col text-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-200 print:border-none print:shadow-none print:max-w-none print:w-full print:max-h-none print:h-auto print:bg-white print:text-black">
         
         {/* ======================================================
             HEADER MODAL (NON-PRINT)
             ====================================================== */}
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2.5 bg-white print:hidden">
+        <div className="px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:px-6 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2.5 bg-white shrink-0 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 flex-shrink-0">
               <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />

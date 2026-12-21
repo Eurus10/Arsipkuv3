@@ -1081,10 +1081,10 @@ const StudentDatabaseView: React.FC<
         )}
       </div>
 
-      {/* TABLE */}
+      {/* TABLE / MOBILE CARDS */}
       <div className="rounded-2xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-150 flex items-center justify-between">
-          <div className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-150 flex items-center justify-between gap-2">
+          <div className="text-xs font-bold text-slate-800 uppercase tracking-wider tabular-nums">
             Daftar Peserta Didik ({filteredStudents.length} Ditampilkan)
           </div>
           {(selectedClass || selectedSchool) && (
@@ -1093,7 +1093,7 @@ const StudentDatabaseView: React.FC<
                 setSelectedClass('');
                 setSelectedSchool('');
               }}
-              className="text-[11px] text-teal-700 hover:text-teal-800 font-bold cursor-pointer"
+              className="text-[11px] text-teal-700 hover:text-teal-800 font-bold cursor-pointer shrink-0"
             >
               Tampilkan Semua
             </button>
@@ -1106,7 +1106,7 @@ const StudentDatabaseView: React.FC<
             <p className="text-xs text-slate-500">Memuat database peserta didik...</p>
           </div>
         ) : filteredStudents.length === 0 ? (
-          <div className="py-20 text-center flex flex-col items-center justify-center gap-3">
+          <div className="py-16 px-4 text-center flex flex-col items-center justify-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
               <Users className="w-6 h-6" />
             </div>
@@ -1118,107 +1118,201 @@ const StudentDatabaseView: React.FC<
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
-                  <th className="py-3.5 px-6 w-12">No</th>
-                  <th className="py-3.5 px-6">Nama Peserta Didik</th>
-                  <th className="py-3.5 px-3 w-28">NIM</th>
-                  <th className="py-3.5 px-3 w-36">NISN</th>
-                  <th className="py-3.5 px-3 w-16 text-center">L/P</th>
-                  <th className="py-3.5 px-4 w-44">Tempat, Tgl Lahir</th>
-                  <th className="py-3.5 px-4 w-28">Kelas</th>
-                  <th className="py-3.5 px-4 w-44">Sekolah</th>
-                  <th className="py-3.5 px-6 w-28 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredStudents.map((student, index) => {
-                  const displayNisn = cleanNisn(student.nisn);
-                  return (
-                    <tr
-                      key={student.id}
-                      className="hover:bg-slate-50/70 transition-colors group"
-                    >
-                      <td className="py-3.5 px-6 text-slate-400 font-mono">
-                        {index + 1}
-                      </td>
-                      <td className="py-3.5 px-6 font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
-                        {student.name}
-                      </td>
-                      <td className="py-3.5 px-3 font-mono text-[11px] text-slate-600">
-                        {student.nim || '-'}
-                      </td>
-                      <td className="py-3.5 px-3 font-mono text-[11px]">
-                        {displayNisn ? (
-                          <span className="text-cyan-800 font-bold tracking-wide">{displayNisn}</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(student)}
-                            className="text-[10px] text-amber-700 hover:text-amber-800 underline underline-offset-2 italic cursor-pointer"
-                            title="Klik untuk isi NISN"
-                          >
-                            Isi NISN
-                          </button>
-                        )}
-                      </td>
-                    <td className="py-3.5 px-3 text-center">
-                      {student.gender ? (
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${student.gender === 'L' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-pink-50 text-pink-700 border border-pink-200'}`}>
-                          {student.gender}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600 text-[11px]">
-                      {student.tempatLahir || student.tanggalLahir ? (
-                        <span>
-                          {student.tempatLahir || '-'}{student.tempatLahir && student.tanggalLahir ? ', ' : ''}{formatIndonesianDate(student.tanggalLahir)}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
-                        Kelas {getClassName(student.classId)}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-cyan-50 text-cyan-800 border border-cyan-200">
-                        <Building2 className="w-3 h-3 text-cyan-600" />
-                        <span>{student.schoolName || DEFAULT_SCHOOL_NAME}</span>
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-6 text-right">
-                      <div className="flex items-center justify-end gap-2">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredStudents.map((student, index) => {
+                const displayNisn = cleanNisn(student.nisn);
+                return (
+                  <div key={student.id} className="p-4 space-y-2.5 hover:bg-slate-50/70 transition-colors">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <h4 className="text-sm font-bold text-slate-900 leading-snug break-words">
+                            {student.name}
+                          </h4>
+                          {student.gender && (
+                            <span
+                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                                student.gender === 'L'
+                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  : 'bg-pink-50 text-pink-700 border border-pink-200'
+                              }`}
+                            >
+                              {student.gender}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
+                            Kelas {getClassName(student.classId)}
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-cyan-50 text-cyan-800 border border-cyan-200">
+                            <Building2 className="w-3 h-3 text-cyan-600 shrink-0" />
+                            <span className="truncate max-w-[160px]">{student.schoolName || DEFAULT_SCHOOL_NAME}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => openEditModal(student)}
-                          className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer border border-slate-200/80"
+                          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer border border-slate-200/80 flex items-center justify-center"
                           title="Edit"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(student.id, student.name)}
-                          className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                          className="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition-colors cursor-pointer flex items-center justify-center"
                           title="Hapus"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                    </td>
-                  </tr>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] bg-slate-50/80 border border-slate-200/70 rounded-xl p-2.5">
+                      <div>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">NISN</span>
+                        {displayNisn ? (
+                          <span className="font-mono font-bold text-cyan-800 tabular-nums">{displayNisn}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(student)}
+                            className="text-[11px] text-amber-700 hover:text-amber-800 underline underline-offset-2 italic cursor-pointer font-semibold"
+                          >
+                            Isi NISN
+                          </button>
+                        )}
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">NIM / NIS</span>
+                        <span className="font-mono text-slate-700 tabular-nums">{student.nim || '-'}</span>
+                      </div>
+                      {(student.tempatLahir || student.tanggalLahir) && (
+                        <div className="col-span-2">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Tempat, Tanggal Lahir</span>
+                          <span className="text-slate-700">
+                            {student.tempatLahir || '-'}{student.tempatLahir && student.tanggalLahir ? ', ' : ''}{formatIndonesianDate(student.tanggalLahir)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 );
               })}
-              </tbody>
-            </table>
-          </div>
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
+                    <th className="py-3.5 px-6 w-12">No</th>
+                    <th className="py-3.5 px-6">Nama Peserta Didik</th>
+                    <th className="py-3.5 px-3 w-28">NIM</th>
+                    <th className="py-3.5 px-3 w-36">NISN</th>
+                    <th className="py-3.5 px-3 w-16 text-center">L/P</th>
+                    <th className="py-3.5 px-4 w-44">Tempat, Tgl Lahir</th>
+                    <th className="py-3.5 px-4 w-28">Kelas</th>
+                    <th className="py-3.5 px-4 w-44">Sekolah</th>
+                    <th className="py-3.5 px-6 w-28 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredStudents.map((student, index) => {
+                    const displayNisn = cleanNisn(student.nisn);
+                    return (
+                      <tr
+                        key={student.id}
+                        className="hover:bg-slate-50/70 transition-colors group"
+                      >
+                        <td className="py-3.5 px-6 text-slate-400 font-mono tabular-nums">
+                          {index + 1}
+                        </td>
+                        <td className="py-3.5 px-6 font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
+                          {student.name}
+                        </td>
+                        <td className="py-3.5 px-3 font-mono text-[11px] text-slate-600">
+                          {student.nim || '-'}
+                        </td>
+                        <td className="py-3.5 px-3 font-mono text-[11px]">
+                          {displayNisn ? (
+                            <span className="text-cyan-800 font-bold tracking-wide">{displayNisn}</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(student)}
+                              className="text-[10px] text-amber-700 hover:text-amber-800 underline underline-offset-2 italic cursor-pointer"
+                              title="Klik untuk isi NISN"
+                            >
+                              Isi NISN
+                            </button>
+                          )}
+                        </td>
+                      <td className="py-3.5 px-3 text-center">
+                        {student.gender ? (
+                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${student.gender === 'L' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-pink-50 text-pink-700 border border-pink-200'}`}>
+                            {student.gender}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 text-[11px]">
+                        {student.tempatLahir || student.tanggalLahir ? (
+                          <span>
+                            {student.tempatLahir || '-'}{student.tempatLahir && student.tanggalLahir ? ', ' : ''}{formatIndonesianDate(student.tanggalLahir)}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
+                          Kelas {getClassName(student.classId)}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-cyan-50 text-cyan-800 border border-cyan-200">
+                          <Building2 className="w-3 h-3 text-cyan-600" />
+                          <span>{student.schoolName || DEFAULT_SCHOOL_NAME}</span>
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-6 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(student)}
+                            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer border border-slate-200/80"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(student.id, student.name)}
+                            className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                            title="Hapus"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

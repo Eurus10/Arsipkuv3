@@ -347,48 +347,50 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] my-auto">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/45 backdrop-blur-sm">
+      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92dvh]">
         {/* Header Modal */}
-        <div className="relative px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600">
+        <div className="relative px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600 shrink-0">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Generator LKPD (Lembar Kerja Peserta Didik)
+                <h2 className="text-sm sm:text-lg font-extrabold text-slate-900 truncate">
+                  Generator LKPD (Lembar Kerja Siswa)
                 </h2>
-                <span className="text-xs font-semibold text-teal-700">
+                <span className="hidden sm:inline text-xs font-semibold text-teal-700">
                   · Asisten AI
                 </span>
                 {isAutoSaved && (
                   <span className="text-xs font-medium text-emerald-700">
-                    · Tersimpan otomatis di browser
+                    ✓ Tersimpan
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
                 Hasilkan lembar kerja siswa interaktif, stimulus kontekstual, rubrik guru, dan format siap cetak.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowDraftsModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+              className="px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
               title="Buka riwayat draft LKPD tersimpan di browser"
             >
-              <FolderHeart className="w-3.5 h-3.5 text-amber-500" />
-              <span>Draft Tersimpan ({draftsList.length})</span>
+              <FolderHeart className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span className="hidden sm:inline">Draft Tersimpan</span>
+              <span>({draftsList.length})</span>
             </button>
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+              title="Tutup"
             >
               <X className="w-4 h-4" />
             </button>
@@ -396,7 +398,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
         </div>
 
         {/* Konten Scrollable */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6 bg-slate-50/70">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 sm:space-y-6 bg-slate-50/70">
           {!hasilLkpd ? (
             /* FORM INPUT */
             <form onSubmit={handleGenerate} className="space-y-6">

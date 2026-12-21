@@ -118,35 +118,36 @@ export const AdminLogoManagerModal: React.FC<AdminLogoManagerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#161822] border border-[#2B3144] w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+      <div className="bg-[#161822] border border-[#2B3144] w-full max-w-lg h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-5 bg-[#1B1E2D] border-b border-[#2B3144] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-teal-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center shadow-inner">
+        <div className="px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-5 bg-[#1B1E2D] border-b border-[#2B3144] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-amber-500/20 to-teal-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center shadow-inner shrink-0">
               <ImageIcon className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-white tracking-tight">Pengaturan Logo Aplikasi</h3>
-              <p className="text-xs text-slate-400">Ganti logo "AF" dengan logo sekolah atau inisial kustom</p>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">Pengaturan Logo Aplikasi</h3>
+              <p className="hidden sm:block text-xs text-slate-400">Ganti logo "AF" dengan logo sekolah atau inisial kustom</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#23283A] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-full bg-[#23283A] text-slate-400 hover:text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            title="Tutup"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-6">
+        <div className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-5 sm:space-y-6">
           {/* Option Toggle */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
               Pilih Tipe Logo
             </label>
-            <div className="grid grid-cols-2 gap-3 p-1 bg-[#10121A] border border-[#23283A] rounded-2xl">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 p-1 bg-[#10121A] border border-[#23283A] rounded-2xl">
               <button
                 type="button"
                 onClick={() => setLogoType('image')}
@@ -156,8 +157,8 @@ export const AdminLogoManagerModal: React.FC<AdminLogoManagerModalProps> = ({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <ImageIcon className="w-4 h-4" />
-                <span>Unggah Gambar Logo</span>
+                <ImageIcon className="w-4 h-4 shrink-0" />
+                <span>Unggah Gambar</span>
               </button>
               <button
                 type="button"
@@ -168,8 +169,8 @@ export const AdminLogoManagerModal: React.FC<AdminLogoManagerModalProps> = ({
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Type className="w-4 h-4" />
-                <span>Inisial Teks Kustom</span>
+                <Type className="w-4 h-4 shrink-0" />
+                <span>Inisial Teks</span>
               </button>
             </div>
           </div>
@@ -256,7 +257,7 @@ export const AdminLogoManagerModal: React.FC<AdminLogoManagerModalProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 items-center pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 items-center pt-1">
               {/* Desktop Sidebar Preview */}
               <div className="flex flex-col items-center p-3 rounded-xl bg-[#161822] border border-[#23283A]">
                 <span className="text-[10px] text-slate-400 mb-2">Tampilan Sidebar (Desktop)</span>
@@ -303,23 +304,23 @@ export const AdminLogoManagerModal: React.FC<AdminLogoManagerModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 bg-[#1B1E2D] border-t border-[#2B3144] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-4 bg-[#1B1E2D] border-t border-[#2B3144] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={handleResetDefault}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#12141E] hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 border border-[#282E42] hover:border-rose-500/30 text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#12141E] hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 border border-[#282E42] hover:border-rose-500/30 text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Default AF</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 rounded-xl bg-[#23283A] text-slate-300 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+              className="flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-xl bg-[#23283A] text-slate-300 hover:text-white text-xs font-bold transition-colors cursor-pointer"
             >
               Batal
             </button>
@@ -327,7 +328,7 @@ export const AdminLogoManagerModal: React.FC<AdminLogoManagerModalProps> = ({
               type="button"
               onClick={handleSave}
               disabled={isSaving || isUploading}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 transition-all cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/20 transition-all cursor-pointer disabled:opacity-50"
             >
               <Check className="w-4 h-4" />
               <span>{isSaving ? 'Menyimpan...' : 'Simpan Logo'}</span>

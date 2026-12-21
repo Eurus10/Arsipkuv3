@@ -390,37 +390,37 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
   ).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto font-sans">
-      <div className="bg-white border border-slate-200/90 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-3 text-slate-800">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm font-sans">
+      <div className="bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl w-full sm:max-w-5xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden text-slate-800">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/75">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-lg font-bold shadow-xs">
+        <div className="px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2.5 bg-slate-50/75 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-lg font-bold shadow-xs shrink-0">
               ⚙️
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 Pusat Pengaturan Ujian & Master Data
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="hidden sm:block text-xs text-slate-500 truncate">
                 Kelola mapel aktif ujian, master wali kelas, guru pengampu, dan tahun pelajaran
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center cursor-pointer transition-colors shrink-0"
           >
             ✕
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="px-5 pt-3 border-b border-slate-200 bg-slate-100/60 flex flex-wrap items-center gap-2">
+        <div className="px-3 sm:px-5 pt-2.5 sm:pt-3 border-b border-slate-200 bg-slate-100/60 flex items-center gap-1.5 sm:gap-2 overflow-x-auto shrink-0">
           <button
             type="button"
             onClick={() => setActiveMainTab('session')}
-            className={`px-3.5 py-2 rounded-t-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-t-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeMainTab === 'session'
                 ? 'bg-white text-amber-800 border-t-2 border-amber-500 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -433,7 +433,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
           <button
             type="button"
             onClick={() => setActiveMainTab('master')}
-            className={`px-3.5 py-2 rounded-t-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-t-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeMainTab === 'master'
                 ? 'bg-white text-amber-800 border-t-2 border-amber-500 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -446,7 +446,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
           <button
             type="button"
             onClick={() => setActiveMainTab('years')}
-            className={`px-3.5 py-2 rounded-t-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-t-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
               activeMainTab === 'years'
                 ? 'bg-white text-amber-800 border-t-2 border-amber-500 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'

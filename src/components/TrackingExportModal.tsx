@@ -899,22 +899,22 @@ export const TrackingExportModal: React.FC<
    */
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto font-sans">
-      <div className="bg-white border border-slate-200/90 rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-2">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm font-sans">
+      <div className="bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl w-full sm:max-w-6xl h-[100dvh] sm:h-auto sm:max-h-[94dvh] flex flex-col shadow-2xl overflow-hidden">
 
         {/* HEADER */}
-        <div className="p-4 sm:p-5 border-b border-slate-150 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-700 flex items-center justify-center text-lg font-bold shadow-xs">
+        <div className="px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:p-5 border-b border-slate-150 flex items-center justify-between gap-2.5 bg-white shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-700 flex items-center justify-center text-lg font-bold shadow-xs shrink-0">
               📥
             </div>
 
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 Export &amp; Salin Laporan Tracking Soal
               </h2>
 
-              <p className="text-xs text-slate-500">
+              <p className="hidden sm:block text-xs text-slate-500 truncate">
                 Tata letak ringkas 2 baris (Baris 1: Kelas 1-3 • Baris 2: Kelas 4-6) untuk PDF, Gambar, &amp; WhatsApp
               </p>
             </div>
@@ -923,21 +923,21 @@ export const TrackingExportModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-colors border border-slate-200/80"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-colors border border-slate-200/80 shrink-0"
           >
             ✕
           </button>
         </div>
 
         {/* TABS */}
-        <div className="px-6 pt-3 border-b border-slate-200 bg-slate-50/70 flex items-center gap-3">
+        <div className="px-4 sm:px-6 pt-2.5 sm:pt-3 border-b border-slate-200 bg-slate-50/70 flex items-center gap-3 overflow-x-auto shrink-0">
           <button
             type="button"
             onClick={() => {
               clearError();
               setActiveTab('preview');
             }}
-            className={`pb-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+            className={`pb-3 text-xs font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'preview'
                 ? 'border-amber-500 text-amber-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -952,7 +952,7 @@ export const TrackingExportModal: React.FC<
               clearError();
               setActiveTab('whatsapp');
             }}
-            className={`pb-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
+            className={`pb-3 text-xs font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'whatsapp'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'

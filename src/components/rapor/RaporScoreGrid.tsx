@@ -1307,7 +1307,7 @@ export const RaporScoreGrid: React.FC<RaporScoreGridProps> = ({
                         </th>
 
                         {/* Nama Siswa */}
-                        <th className="py-3 px-4 min-w-[200px] font-bold text-xs text-slate-800 sticky left-12 z-30 bg-slate-50 border-r border-slate-200 shadow-[4px_0_10px_rgba(0,0,0,0.03)]">
+                        <th className="py-3 px-3 sm:px-4 min-w-[130px] sm:min-w-[200px] font-bold text-xs text-slate-800 sticky left-12 z-30 bg-slate-50 border-r border-slate-200 shadow-[4px_0_10px_rgba(0,0,0,0.03)]">
                           <div>Nama Siswa</div>
                           <div className="text-[11px] font-normal text-slate-500 mt-0.5 leading-[1.4]">
                             NIS / NISN

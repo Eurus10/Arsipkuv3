@@ -800,27 +800,27 @@ export const LatihanHarianGeneratorModal: React.FC<
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/45 backdrop-blur-sm">
+      <div className="relative w-full max-w-4xl bg-white border border-slate-200 rounded-none sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92dvh]">
 
         {/* ================================================= */}
         {/* HEADER */}
         {/* ================================================= */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-4 border-b border-slate-200 bg-white shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
               <Sparkles className="w-5 h-5" />
             </div>
 
             <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
-                <span>Generator Soal Latihan Harian</span>
-                <span className="text-xs font-semibold text-emerald-700">
+              <h3 className="text-sm sm:text-lg font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+                <span className="truncate">Generator Soal Latihan Harian</span>
+                <span className="hidden sm:inline text-xs font-semibold text-emerald-700">
                   · AI Bab / Topik
                 </span>
               </h3>
 
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
                 Buat latihan siswa langsung dari Bab atau materi yang dipilih.
               </p>
             </div>
@@ -829,7 +829,8 @@ export const LatihanHarianGeneratorModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="w-10 h-10 sm:w-9 sm:h-9 text-slate-500 hover:text-slate-900 bg-slate-100 sm:bg-transparent hover:bg-slate-100 rounded-xl sm:rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            title="Tutup"
           >
             <X className="w-5 h-5" />
           </button>
@@ -838,7 +839,7 @@ export const LatihanHarianGeneratorModal: React.FC<
         {/* ================================================= */}
         {/* BODY */}
         {/* ================================================= */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 bg-slate-50/70">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 sm:space-y-6 bg-slate-50/70">
 
           {/* ERROR */}
           {errorMsg && (

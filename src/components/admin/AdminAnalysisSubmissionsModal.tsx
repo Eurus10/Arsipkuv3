@@ -1107,7 +1107,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       }}
     >
       {/* Outer Card Styled in Arsipku Light Aesthetics */}
-      <div className="w-full max-w-6xl bg-[#F6FAF8] border border-slate-200/90 rounded-2xl sm:rounded-3xl p-3 sm:p-4 md:p-5 shadow-2xl space-y-2.5 sm:space-y-3 text-slate-800 max-h-[96vh] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-6xl bg-[#F6FAF8] border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 md:p-5 shadow-2xl space-y-2.5 sm:space-y-3 text-slate-800 h-[100dvh] sm:h-auto sm:max-h-[94dvh] flex flex-col overflow-hidden">
         
         {/* TOP HEADER */}
         <div className="flex items-center justify-between gap-2 shrink-0">

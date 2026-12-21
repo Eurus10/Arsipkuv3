@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Archive,
   AlertCircle,
   ArrowLeft,
+  BarChart3,
   BookOpen,
   Check,
   CheckCircle2,
@@ -45,6 +47,7 @@ import {
   ALL_RAPOR_AGAMA_CATEGORIES,
   ClassScoresMap,
   addCustomRaporAgamaItem,
+  archiveRaporAgamaItem,
   deleteCustomRaporAgamaItem,
   doesTeacherMatchSignature,
   fetchRaporAgamaClassScores,
@@ -75,7 +78,6 @@ import { getStoredMasterClasses } from '../../services/storage';
 import { getTeacherAcademicAccess } from '../../services/teacherAcademicAccessService';
 import { registerModal } from '../../utils/modalNavigation';
 import type { TeacherUser } from '../../types';
-import { exportRaporAgamaClassToExcel } from '../../services/raporAgamaExportService';
 
 interface RaporAgamaWorkspaceProps {
   onBack: () => void;
@@ -83,10 +85,12 @@ interface RaporAgamaWorkspaceProps {
   activeTeacher?: TeacherUser | null;
   previewTeacher?: TeacherUser | null;
   onOpenAdminSettings?: () => void;
+  onDirtyChange?: (dirtyCount: number) => void;
 }
 
-type InputMode = 'per_student' | 'per_item';
+type InputMode = 'per_student' | 'per_item' | 'recap';
 type CategoryFilter = 'all' | RaporAgamaCategory;
+type RecapFilter = 'all' | 'incomplete' | 'complete';
 
 const PREDICATE_OPTIONS: Array<{ value: RaporAgamaPredicate; label: string }> = [
   { value: 'A', label: 'A' },
@@ -125,7 +129,7 @@ function getCompactPredicateBtnClass(
   disabled: boolean
 ): string {
   const base =
-    'w-7 h-7 rounded-md text-[11px] font-bold border transition-colors tabular-nums flex items-center justify-center shrink-0';
+    'w-9 h-9 sm:w-7 sm:h-7 rounded-lg sm:rounded-md text-xs sm:text-[11px] font-bold border transition-colors tabular-nums flex items-center justify-center shrink-0';
   if (disabled) {
     return `${base} ${
       isSelected
@@ -156,6 +160,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   activeTeacher = null,
   previewTeacher = null,
   onOpenAdminSettings,
+  onDirtyChange,
 }) => {
   const effectiveTeacher = previewTeacher || activeTeacher || null;
   const effectiveIsAdmin = isAdmin && !previewTeacher;
@@ -173,8 +178,8 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     isRaporAgamaSupabaseConfigured()
   );
 
-  // Selected class & period
-  const [selectedClass, setSelectedClass] = useState<string>('2C');
+  // Selected class & period (empty initially to avoid hardcoded 2C double-fetch)
+  const [selectedClass, setSelectedClass] = useState<string>('');
   const [schoolYear, setSchoolYear] = useState<string>(
     DEFAULT_RAPOR_AGAMA_SETTINGS.activeSchoolYear
   );
@@ -188,6 +193,8 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   const [isLoadingScores, setIsLoadingScores] = useState<boolean>(false);
   const [isSavingScores, setIsSavingScores] = useState<boolean>(false);
   const [isCopyingGanjil, setIsCopyingGanjil] = useState<boolean>(false);
+  const [isExportingExcel, setIsExportingExcel] = useState<boolean>(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
 
   // Workspace view state
   const [inputMode, setInputMode] = useState<InputMode>('per_student');
@@ -196,6 +203,11 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [selectedItemId, setSelectedItemId] = useState<string>('');
   const [itemSearch, setItemSearch] = useState<string>('');
+  const [recapSearch, setRecapSearch] = useState<string>('');
+  const [recapFilter, setRecapFilter] = useState<RecapFilter>('all');
+  const [onlyEditableCats, setOnlyEditableCats] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
   const [collapsedCats, setCollapsedCats] = useState<Record<RaporAgamaCategory, boolean>>({
     tahfidz: false,
     doa: false,
@@ -219,6 +231,13 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   const [itemTitleArabic, setItemTitleArabic] = useState<string>('');
   const [itemScopeType, setItemScopeType] = useState<RaporAgamaItemScope>('grade');
   const [isSavingItem, setIsSavingItem] = useState<boolean>(false);
+  const [deleteItemTarget, setDeleteItemTarget] = useState<RaporAgamaItem | null>(null);
+  const [isDeletingItem, setIsDeletingItem] = useState<boolean>(false);
+  const [bulkConfirmState, setBulkConfirmState] = useState<
+    | null
+    | { scope: 'student_category'; category: RaporAgamaCategory; label: string }
+    | { scope: 'item_all_students'; itemId: string; label: string }
+  >(null);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [pendingNavAction, setPendingNavAction] = useState<
     | null
@@ -384,12 +403,11 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   }, [allClasses, permissionsByClass]);
 
   useEffect(() => {
-    if (accessibleClasses.length === 0) return;
-    if (!accessibleClasses.includes(selectedClass)) {
-      const preferred = accessibleClasses.includes('2C') ? '2C' : accessibleClasses[0];
-      setSelectedClass(preferred);
+    if (isInitializing || accessibleClasses.length === 0) return;
+    if (!selectedClass || !accessibleClasses.includes(selectedClass)) {
+      setSelectedClass(accessibleClasses[0]);
     }
-  }, [accessibleClasses, selectedClass]);
+  }, [isInitializing, accessibleClasses, selectedClass]);
 
   const activePermission: RaporAgamaClassPermission = useMemo(() => {
     return (
@@ -483,30 +501,66 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     return map;
   }, [allItems]);
 
-  // Fetch scores whenever class/schoolYear/semester changes
-  const loadScores = useCallback(async () => {
-    if (!selectedClass) return;
-    setIsLoadingScores(true);
-    try {
-      const map = await fetchRaporAgamaClassScores({
-        schoolYear,
-        semester,
-        className: selectedClass,
-      });
-      setScoresMap(map);
-      setPendingUpdates({});
-    } catch (err: any) {
-      showNotice('error', err?.message || 'Gagal memuat nilai Rapor Agama.');
-    } finally {
-      setIsLoadingScores(false);
-    }
-  }, [selectedClass, schoolYear, semester, showNotice]);
+  // Fetch scores only AFTER initialization finishes (eliminates double fetch on mount)
+  const loadScores = useCallback(
+    async (opts?: { forceRefreshMeta?: boolean }) => {
+      if (isInitializing || !selectedClass) return;
+      setIsLoadingScores(true);
+      try {
+        if (opts?.forceRefreshMeta) {
+          const [loadedSettings, loadedMentors, loadedItems] = await Promise.all([
+            fetchRaporAgamaSettings({ forceRefresh: true }),
+            fetchRaporAgamaMentors({ forceRefresh: true }),
+            fetchRaporAgamaItems({ forceRefresh: true }),
+          ]);
+          setSettings(loadedSettings);
+          setMentors(loadedMentors);
+          setAllItems(loadedItems);
+        }
+
+        const map = await fetchRaporAgamaClassScores({
+          schoolYear,
+          semester,
+          className: selectedClass,
+        });
+        setScoresMap(map);
+        setPendingUpdates({});
+      } catch (err: any) {
+        showNotice('error', err?.message || 'Gagal memuat nilai Rapor Agama.');
+      } finally {
+        setIsLoadingScores(false);
+      }
+    },
+    [isInitializing, selectedClass, schoolYear, semester, showNotice]
+  );
 
   useEffect(() => {
+    if (isInitializing || !selectedClass) return;
     void loadScores();
-  }, [loadScores]);
+  }, [isInitializing, selectedClass, schoolYear, semester, loadScores]);
 
   const dirtyCount = Object.keys(pendingUpdates).length;
+
+  // Notify parent app (Navbar guard) & guard browser tab close/reload when unsaved
+  useEffect(() => {
+    onDirtyChange?.(dirtyCount);
+  }, [dirtyCount, onDirtyChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyChange?.(0);
+    };
+  }, [onDirtyChange]);
+
+  useEffect(() => {
+    if (dirtyCount === 0) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [dirtyCount]);
 
   const getEffectivePredicate = useCallback(
     (studentId: string, itemId: string): RaporAgamaPredicate => {
@@ -560,25 +614,91 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     });
   };
 
+  const applyBulkSetCategoryForStudent = (
+    cat: RaporAgamaCategory,
+    predicate: RaporAgamaPredicate,
+    onlyEmpty: boolean
+  ) => {
+    if (!selectedStudentId || !activePermission.editableCategories.includes(cat)) return;
+    const itemsInCat = classItems.filter((i) => i.category === cat);
+    let changedCount = 0;
+    setPendingUpdates((prev) => {
+      const next = { ...prev };
+      itemsInCat.forEach((item) => {
+        const key = `${selectedStudentId}::${item.id}`;
+        const savedVal = scoresMap[selectedStudentId]?.[item.id] || '';
+        const currentEffective = Object.prototype.hasOwnProperty.call(prev, key)
+          ? prev[key]
+          : savedVal;
+        if (onlyEmpty && currentEffective !== '') return;
+        if (predicate === savedVal) {
+          delete next[key];
+        } else {
+          next[key] = predicate;
+          changedCount++;
+        }
+      });
+      return next;
+    });
+    if (changedCount === 0 && onlyEmpty) {
+      showNotice('info', 'Semua materi pada bagian ini sudah terisi.');
+    }
+  };
+
+  const applyBulkSetForSelectedItem = (
+    predicate: RaporAgamaPredicate,
+    onlyEmpty: boolean
+  ) => {
+    if (
+      !selectedItemId ||
+      !activePermission.editableCategories.includes(perItemCategory)
+    ) {
+      return;
+    }
+    let changedCount = 0;
+    setPendingUpdates((prev) => {
+      const next = { ...prev };
+      classStudents.forEach((student) => {
+        const key = `${student.id}::${selectedItemId}`;
+        const savedVal = scoresMap[student.id]?.[selectedItemId] || '';
+        const currentEffective = Object.prototype.hasOwnProperty.call(prev, key)
+          ? prev[key]
+          : savedVal;
+        if (onlyEmpty && currentEffective !== '') return;
+        if (predicate === savedVal) {
+          delete next[key];
+        } else {
+          next[key] = predicate;
+          changedCount++;
+        }
+      });
+      return next;
+    });
+    if (changedCount === 0 && onlyEmpty) {
+      showNotice('info', 'Semua siswa pada materi ini sudah terisi.');
+    }
+  };
+
   const handleBulkSetCategoryForStudent = (
     cat: RaporAgamaCategory,
     predicate: RaporAgamaPredicate
   ) => {
     if (!selectedStudentId || !activePermission.editableCategories.includes(cat)) return;
-    const itemsInCat = classItems.filter((i) => i.category === cat);
-    setPendingUpdates((prev) => {
-      const next = { ...prev };
-      itemsInCat.forEach((item) => {
-        const savedVal = scoresMap[selectedStudentId]?.[item.id] || '';
-        const key = `${selectedStudentId}::${item.id}`;
-        if (predicate === savedVal) {
-          delete next[key];
-        } else {
-          next[key] = predicate;
-        }
-      });
-      return next;
-    });
+    if (predicate === 'A') {
+      const itemsInCat = classItems.filter((i) => i.category === cat);
+      const hasExisting = itemsInCat.some(
+        (i) => getEffectivePredicate(selectedStudentId, i.id) !== ''
+      );
+      if (hasExisting) {
+        setBulkConfirmState({
+          scope: 'student_category',
+          category: cat,
+          label: RAPOR_AGAMA_CATEGORY_META[cat].label,
+        });
+        return;
+      }
+    }
+    applyBulkSetCategoryForStudent(cat, predicate, false);
   };
 
   const handleBulkSetForSelectedItem = (predicate: RaporAgamaPredicate) => {
@@ -588,19 +708,20 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     ) {
       return;
     }
-    setPendingUpdates((prev) => {
-      const next = { ...prev };
-      classStudents.forEach((student) => {
-        const savedVal = scoresMap[student.id]?.[selectedItemId] || '';
-        const key = `${student.id}::${selectedItemId}`;
-        if (predicate === savedVal) {
-          delete next[key];
-        } else {
-          next[key] = predicate;
-        }
-      });
-      return next;
-    });
+    if (predicate === 'A') {
+      const hasExisting = classStudents.some(
+        (stu) => getEffectivePredicate(stu.id, selectedItemId) !== ''
+      );
+      if (hasExisting) {
+        setBulkConfirmState({
+          scope: 'item_all_students',
+          itemId: selectedItemId,
+          label: selectedItem?.titleLatin || 'materi ini',
+        });
+        return;
+      }
+    }
+    applyBulkSetForSelectedItem(predicate, false);
   };
 
   const handleSaveScores = async (): Promise<boolean> => {
@@ -636,6 +757,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
         itemsLookup,
         permission: activePermission,
         actorName,
+        baseScoresMap: scoresMap,
       });
       setScoresMap(updatedMap);
       setPendingUpdates({});
@@ -647,10 +769,59 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
       );
       return true;
     } catch (err: any) {
-      showNotice('error', err?.message || 'Gagal menyimpan perubahan nilai.');
+      showNotice('error', err?.message || 'Gagal menyimpan perubahan nilai. Silakan coba lagi.');
       return false;
     } finally {
       setIsSavingScores(false);
+    }
+  };
+
+  const handleSaveAndAdvance = async () => {
+    if (dirtyCount > 0) {
+      const ok = await handleSaveScores();
+      if (!ok) return;
+    }
+    if (inputMode === 'per_student' && currentStudentIdx >= 0 && currentStudentIdx < classStudents.length - 1) {
+      setSelectedStudentId(classStudents[currentStudentIdx + 1].id);
+    } else if (
+      inputMode === 'per_item' &&
+      currentItemIdx >= 0 &&
+      currentItemIdx < perItemCategoryItems.length - 1
+    ) {
+      setSelectedItemId(perItemCategoryItems[currentItemIdx + 1].id);
+    }
+  };
+
+  const handleExportExcel = async (singleStudentOnly: boolean) => {
+    if (classStudents.length === 0) return;
+    setExportMenuOpen(false);
+    setIsExportingExcel(true);
+    try {
+      const { exportRaporAgamaClassToExcel } = await import(
+        '../../services/raporAgamaExportService'
+      );
+      await exportRaporAgamaClassToExcel({
+        className: selectedClass,
+        students: classStudents,
+        initialStudentId: selectedStudentId,
+        items: classItems,
+        scoresMap: mergedScoresMap,
+        settings,
+        mentorSignatureName: activePermission.mentorSignatureName,
+        schoolYear,
+        semester,
+        singleStudentOnly,
+      });
+      showNotice(
+        'success',
+        singleStudentOnly
+          ? `Excel Rapor Agama 1 siswa (${selectedStudent?.name || '-'}) berhasil diunduh.`
+          : `File Excel Rapor Agama kelas ${selectedClass} (semua siswa) berhasil diunduh.`
+      );
+    } catch (err: any) {
+      showNotice('error', err?.message || 'Gagal membuat file Excel Rapor Agama.');
+    } finally {
+      setIsExportingExcel(false);
     }
   };
 
@@ -716,6 +887,16 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     if (!pendingNavAction) return;
     return registerModal('rapor-agama-unsaved-guard', () => setPendingNavAction(null));
   }, [pendingNavAction]);
+
+  useEffect(() => {
+    if (!deleteItemTarget) return;
+    return registerModal('rapor-agama-delete-item', () => setDeleteItemTarget(null));
+  }, [deleteItemTarget]);
+
+  useEffect(() => {
+    if (!bulkConfirmState) return;
+    return registerModal('rapor-agama-bulk-confirm', () => setBulkConfirmState(null));
+  }, [bulkConfirmState]);
 
   const executeNavAction = useCallback(
     (
@@ -821,12 +1002,16 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     setIsSavingItem(true);
     try {
       if (editingItem) {
-        const updatedList = await updateRaporAgamaItem(editingItem.id, {
-          titleLatin: cleanLatin,
-          titleArabic: itemTitleArabic.trim(),
-          scopeType: itemScopeType,
-          scopeValue,
-        });
+        const updatedList = await updateRaporAgamaItem(
+          editingItem.id,
+          {
+            titleLatin: cleanLatin,
+            titleArabic: itemTitleArabic.trim(),
+            scopeType: itemScopeType,
+            scopeValue,
+          },
+          allItems
+        );
         setAllItems(updatedList);
         showNotice('success', `Materi "${cleanLatin}" berhasil diperbarui.`);
       } else {
@@ -839,6 +1024,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
           createdByName: effectiveIsAdmin
             ? 'Administrator'
             : effectiveTeacher?.name || 'Guru',
+          currentItems: allItems,
         });
         setAllItems((prev) => [...prev, created]);
         showNotice(
@@ -854,7 +1040,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     }
   };
 
-  const handleDeleteCustomItem = async (item: RaporAgamaItem) => {
+  const requestDeleteCustomItem = (item: RaporAgamaItem) => {
     if (
       !activePermission.canManageCustomItems ||
       !activePermission.editableCategories.includes(item.category) ||
@@ -862,23 +1048,138 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     ) {
       return;
     }
+    setDeleteItemTarget(item);
+  };
+
+  const handleConfirmArchiveItem = async () => {
+    if (!deleteItemTarget) return;
+    setIsDeletingItem(true);
     try {
-      const updated = await deleteCustomRaporAgamaItem(item.id);
+      const updated = await archiveRaporAgamaItem(deleteItemTarget.id, allItems);
       setAllItems(updated);
-      showNotice('info', `Materi "${item.titleLatin}" dihapus.`);
+      showNotice(
+        'info',
+        `Materi "${deleteItemTarget.titleLatin}" disembunyikan. Nilai siswa yang sudah ada tetap aman.`
+      );
+      setDeleteItemTarget(null);
     } catch (err: any) {
-      showNotice('error', err?.message || 'Gagal menghapus materi.');
+      showNotice('error', err?.message || 'Gagal menyembunyikan materi.');
+    } finally {
+      setIsDeletingItem(false);
     }
   };
 
-  const getCategoryStatsForStudent = (cat: RaporAgamaCategory, stuId: string) => {
-    const itemsInCat = classItems.filter((i) => i.category === cat);
-    if (!stuId) return { filled: 0, total: itemsInCat.length };
-    const filled = itemsInCat.filter(
-      (item) => getEffectivePredicate(stuId, item.id) !== ''
-    ).length;
-    return { filled, total: itemsInCat.length };
+  const handleConfirmDeleteItemPermanent = async () => {
+    if (!deleteItemTarget) return;
+    setIsDeletingItem(true);
+    try {
+      const updated = await deleteCustomRaporAgamaItem(deleteItemTarget.id, allItems);
+      setAllItems(updated);
+      setPendingUpdates((prev) => {
+        const next = { ...prev };
+        Object.keys(next).forEach((k) => {
+          if (k.endsWith(`::${deleteItemTarget.id}`)) {
+            delete next[k];
+          }
+        });
+        return next;
+      });
+      showNotice('info', `Materi "${deleteItemTarget.titleLatin}" dihapus permanen.`);
+      setDeleteItemTarget(null);
+    } catch (err: any) {
+      showNotice('error', err?.message || 'Gagal menghapus materi.');
+    } finally {
+      setIsDeletingItem(false);
+    }
   };
+
+  const getCategoryStatsForStudent = useCallback(
+    (cat: RaporAgamaCategory, stuId: string) => {
+      const itemsInCat = classItems.filter((i) => i.category === cat);
+      if (!stuId) return { filled: 0, total: itemsInCat.length };
+      const filled = itemsInCat.filter(
+        (item) => getEffectivePredicate(stuId, item.id) !== ''
+      ).length;
+      return { filled, total: itemsInCat.length };
+    },
+    [classItems, getEffectivePredicate]
+  );
+
+  const editableItemsForClass = useMemo(() => {
+    const allowed = new Set(activePermission.editableCategories);
+    return classItems.filter((i) => allowed.has(i.category));
+  }, [classItems, activePermission.editableCategories]);
+
+  const studentCompletionMap = useMemo(() => {
+    const map: Record<string, { filled: number; total: number; isComplete: boolean }> = {};
+    const total = editableItemsForClass.length;
+    classStudents.forEach((stu) => {
+      let filled = 0;
+      editableItemsForClass.forEach((item) => {
+        if (getEffectivePredicate(stu.id, item.id) !== '') filled++;
+      });
+      map[stu.id] = {
+        filled,
+        total,
+        isComplete: total > 0 && filled >= total,
+      };
+    });
+    return map;
+  }, [classStudents, editableItemsForClass, getEffectivePredicate]);
+
+  const itemCompletionMap = useMemo(() => {
+    const map: Record<string, { filled: number; total: number; isComplete: boolean }> = {};
+    const total = classStudents.length;
+    perItemCategoryItems.forEach((item) => {
+      let filled = 0;
+      classStudents.forEach((stu) => {
+        if (getEffectivePredicate(stu.id, item.id) !== '') filled++;
+      });
+      map[item.id] = {
+        filled,
+        total,
+        isComplete: total > 0 && filled >= total,
+      };
+    });
+    return map;
+  }, [classStudents, perItemCategoryItems, getEffectivePredicate]);
+
+  const recapRows = useMemo(() => {
+    const q = recapSearch.trim().toLowerCase();
+    return classStudents
+      .map((stu, idx) => {
+        const byCat = ALL_RAPOR_AGAMA_CATEGORIES.reduce(
+          (acc, cat) => {
+            acc[cat] = getCategoryStatsForStudent(cat, stu.id);
+            return acc;
+          },
+          {} as Record<RaporAgamaCategory, { filled: number; total: number }>
+        );
+        const editableStats = studentCompletionMap[stu.id] || {
+          filled: 0,
+          total: editableItemsForClass.length,
+          isComplete: false,
+        };
+        return { idx, student: stu, byCat, editableStats };
+      })
+      .filter((row) => {
+        if (q && !row.student.name.toLowerCase().includes(q)) return false;
+        if (recapFilter === 'complete') return row.editableStats.isComplete;
+        if (recapFilter === 'incomplete') return !row.editableStats.isComplete;
+        return true;
+      });
+  }, [
+    classStudents,
+    recapSearch,
+    recapFilter,
+    getCategoryStatsForStudent,
+    studentCompletionMap,
+    editableItemsForClass.length,
+  ]);
+
+  const classCompleteCount = useMemo(() => {
+    return classStudents.filter((stu) => studentCompletionMap[stu.id]?.isComplete).length;
+  }, [classStudents, studentCompletionMap]);
 
   const selectedStudent = useMemo(
     () => classStudents.find((s) => s.id === selectedStudentId) || null,
@@ -891,9 +1192,21 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   );
 
   const visibleCategories: RaporAgamaCategory[] = useMemo(() => {
-    if (categoryFilter === 'all') return ALL_RAPOR_AGAMA_CATEGORIES;
-    return [categoryFilter];
-  }, [categoryFilter]);
+    const base =
+      categoryFilter === 'all' ? ALL_RAPOR_AGAMA_CATEGORIES : [categoryFilter];
+    if (activePermission.roleMode === 'walas' && onlyEditableCats && categoryFilter === 'all') {
+      return base.filter((c) => activePermission.editableCategories.includes(c));
+    }
+    return base;
+  }, [categoryFilter, activePermission.roleMode, activePermission.editableCategories, onlyEditableCats]);
+
+  const canAdvanceNext =
+    (inputMode === 'per_student' &&
+      currentStudentIdx >= 0 &&
+      currentStudentIdx < classStudents.length - 1) ||
+    (inputMode === 'per_item' &&
+      currentItemIdx >= 0 &&
+      currentItemIdx < perItemCategoryItems.length - 1);
 
   if (isInitializing) {
     return (
@@ -1007,47 +1320,66 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
 
             <button
               type="button"
-              onClick={() => void loadScores()}
+              onClick={() => void loadScores({ forceRefreshMeta: true })}
               disabled={isLoadingScores}
               className="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              title="Muat ulang nilai"
+              title="Muat ulang data terbaru dari server"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingScores ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Muat Ulang</span>
             </button>
 
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await exportRaporAgamaClassToExcel({
-                    className: selectedClass,
-                    students: classStudents,
-                    initialStudentId: selectedStudentId,
-                    items: classItems,
-                    scoresMap: mergedScoresMap,
-                    settings,
-                    mentorSignatureName: activePermission.mentorSignatureName,
-                    schoolYear,
-                    semester,
-                  });
-                  showNotice(
-                    'success',
-                    `File Excel Rapor Agama kelas ${selectedClass} berhasil diunduh.`
-                  );
-                } catch (err: any) {
-                  showNotice(
-                    'error',
-                    err?.message || 'Gagal membuat file Excel Rapor Agama.'
-                  );
-                }
-              }}
-              disabled={classStudents.length === 0}
-              className="h-9 px-3.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-              <span>Unduh Excel (.xlsx)</span>
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((v) => !v)}
+                disabled={classStudents.length === 0 || isExportingExcel}
+                className="h-9 px-3.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+              >
+                {isExportingExcel ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+                ) : (
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
+                )}
+                <span>{isExportingExcel ? 'Membuat Excel...' : 'Unduh Excel'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+
+              {exportMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setExportMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleExportExcel(true)}
+                      className="w-full px-3 py-2.5 rounded-lg hover:bg-emerald-50 text-left transition-colors cursor-pointer"
+                    >
+                      <p className="text-xs font-bold text-slate-900">
+                        Unduh 1 Siswa Ini (Ringan)
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                        Cepat di HP · {selectedStudent?.name || 'Siswa aktif'}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleExportExcel(false)}
+                      className="w-full px-3 py-2.5 rounded-lg hover:bg-emerald-50 text-left transition-colors cursor-pointer border-t border-slate-100"
+                    >
+                      <p className="text-xs font-bold text-slate-900">
+                        Unduh 1 Kelas Penuh (.xlsx)
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {classStudents.length} siswa · disarankan dari laptop/PC
+                      </p>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
 
             <button
               type="button"
@@ -1204,64 +1536,80 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
               </div>
             </div>
 
-            {/* Semester & Input Mode */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Semester
-                </label>
-                <div className="grid grid-cols-2 gap-1 p-0.5 h-9 rounded-xl bg-slate-100 border border-slate-200">
-                  {(['Ganjil', 'Genap'] as const).map((sem) => (
-                    <button
-                      key={sem}
-                      type="button"
-                      onClick={() => {
-                        if (semester !== sem) {
-                          requestNavAction({ type: 'semester', value: sem });
-                        }
-                      }}
-                      className={`rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                        semester === sem
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {sem === 'Ganjil' ? 'Ganjil' : 'Genap'}
-                    </button>
-                  ))}
-                </div>
+            {/* Semester */}
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Semester
+              </label>
+              <div className="grid grid-cols-2 gap-1 p-0.5 h-9 rounded-xl bg-slate-100 border border-slate-200">
+                {(['Ganjil', 'Genap'] as const).map((sem) => (
+                  <button
+                    key={sem}
+                    type="button"
+                    onClick={() => {
+                      if (semester !== sem) {
+                        requestNavAction({ type: 'semester', value: sem });
+                      }
+                    }}
+                    className={`rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                      semester === sem
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {sem === 'Ganjil' ? 'Semester Ganjil' : 'Semester Genap'}
+                  </button>
+                ))}
               </div>
+            </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Mode Input
+            {/* Mode Tampilan: Siswa | Materi | Rekap */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Mode Tampilan
                 </label>
-                <div className="grid grid-cols-2 gap-1 p-0.5 h-9 rounded-xl bg-slate-100 border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('per_student')}
-                    className={`rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
-                      inputMode === 'per_student'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Users className="w-3 h-3" />
-                    <span>Siswa</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('per_item')}
-                    className={`rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
-                      inputMode === 'per_item'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <BookOpen className="w-3 h-3" />
-                    <span>Materi</span>
-                  </button>
-                </div>
+                <span className="text-[11px] font-semibold text-emerald-700 tabular-nums">
+                  {classCompleteCount}/{classStudents.length} tuntas
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1 p-0.5 h-9 rounded-xl bg-slate-100 border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setInputMode('per_student')}
+                  className={`rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                    inputMode === 'per_student'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Users className="w-3 h-3 shrink-0" />
+                  <span>Siswa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInputMode('per_item')}
+                  className={`rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                    inputMode === 'per_item'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <BookOpen className="w-3 h-3 shrink-0" />
+                  <span>Materi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInputMode('recap')}
+                  className={`rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                    inputMode === 'recap'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <BarChart3 className="w-3 h-3 shrink-0" />
+                  <span>Rekap</span>
+                </button>
               </div>
             </div>
 
@@ -1301,11 +1649,20 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                       {classStudents.length === 0 ? (
                         <option value="">Belum ada siswa</option>
                       ) : (
-                        classStudents.map((stu, idx) => (
-                          <option key={stu.id} value={stu.id}>
-                            {idx + 1}. {stu.name}
-                          </option>
-                        ))
+                        classStudents.map((stu, idx) => {
+                          const st = studentCompletionMap[stu.id];
+                          const statusTag = st?.isComplete
+                            ? ' ✓'
+                            : st && st.total > 0
+                            ? ` (${st.filled}/${st.total})`
+                            : '';
+                          return (
+                            <option key={stu.id} value={stu.id}>
+                              {idx + 1}. {stu.name}
+                              {statusTag}
+                            </option>
+                          );
+                        })
                       )}
                     </select>
 
@@ -1337,17 +1694,35 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       5 Jenis Penilaian
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setCategoryFilter('all')}
-                      className={`text-[11px] font-bold cursor-pointer ${
-                        categoryFilter === 'all'
-                          ? 'text-emerald-700 underline'
-                          : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      Tampilkan Semua 5
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {activePermission.roleMode === 'walas' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOnlyEditableCats((v) => !v);
+                            setCategoryFilter('all');
+                          }}
+                          className={`text-[11px] font-bold cursor-pointer ${
+                            onlyEditableCats
+                              ? 'text-emerald-700 underline'
+                              : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {onlyEditableCats ? 'Hanya Saya ✓' : 'Hanya Saya'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setCategoryFilter('all')}
+                        className={`text-[11px] font-bold cursor-pointer ${
+                          categoryFilter === 'all'
+                            ? 'text-emerald-700 underline'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        Semua
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-1">
@@ -1399,6 +1774,37 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                     })}
                   </div>
                 </div>
+              </div>
+            ) : inputMode === 'recap' ? (
+              <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                <p className="text-xs font-bold text-slate-800">
+                  Ringkasan Kelas {selectedClass}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-center">
+                    <p className="text-base font-extrabold text-emerald-800 tabular-nums">
+                      {classCompleteCount}
+                    </p>
+                    <p className="text-[11px] font-semibold text-emerald-700">
+                      Siswa Tuntas
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-center">
+                    <p className="text-base font-extrabold text-amber-800 tabular-nums">
+                      {Math.max(0, classStudents.length - classCompleteCount)}
+                    </p>
+                    <p className="text-[11px] font-semibold text-amber-700">
+                      Belum Lengkap
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Target pengisian Anda saat ini:{' '}
+                  <strong className="text-slate-800 tabular-nums">
+                    {editableItemsForClass.length} materi
+                  </strong>{' '}
+                  per siswa. Ketuk nama siswa di tabel kanan untuk langsung melanjutkan pengisian.
+                </p>
               </div>
             ) : (
               /* Per Materi Mode Dropdown Pickers */
@@ -1463,11 +1869,20 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                       onChange={(e) => setSelectedItemId(e.target.value)}
                       className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-emerald-50/70 border border-emerald-300 focus:bg-white focus:border-emerald-600 text-xs font-bold text-slate-900 outline-none cursor-pointer"
                     >
-                      {perItemCategoryItems.map((item, idx) => (
-                        <option key={item.id} value={item.id}>
-                          {idx + 1}. {item.titleLatin}
-                        </option>
-                      ))}
+                      {perItemCategoryItems.map((item, idx) => {
+                        const st = itemCompletionMap[item.id];
+                        const statusTag = st?.isComplete
+                          ? ' ✓'
+                          : st && st.total > 0
+                          ? ` (${st.filled}/${st.total})`
+                          : '';
+                        return (
+                          <option key={item.id} value={item.id}>
+                            {idx + 1}. {item.titleLatin}
+                            {statusTag}
+                          </option>
+                        );
+                      })}
                     </select>
 
                     <button
@@ -1580,7 +1995,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                       value={itemSearch}
                       onChange={(e) => setItemSearch(e.target.value)}
                       placeholder="Filter materi..."
-                      className="w-full h-8 pl-8 pr-2.5 rounded-lg bg-white border border-slate-200 focus:border-emerald-500 text-xs text-slate-800 outline-none"
+                      className="w-full h-9 sm:h-8 pl-8 pr-2.5 rounded-lg bg-white border border-slate-200 focus:border-emerald-500 text-base sm:text-xs text-slate-800 outline-none"
                     />
                   </div>
                 </div>
@@ -1767,16 +2182,14 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                                               >
                                                 <Edit2 className="w-3 h-3" />
                                               </button>
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  void handleDeleteCustomItem(item)
-                                                }
-                                                className="text-slate-400 hover:text-rose-700 cursor-pointer"
-                                                title="Hapus"
-                                              >
-                                                <Trash2 className="w-3 h-3" />
-                                              </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => requestDeleteCustomItem(item)}
+                                                  className="text-slate-400 hover:text-rose-700 cursor-pointer"
+                                                  title="Sembunyikan atau hapus materi"
+                                                >
+                                                  <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
                                             </div>
                                           )}
                                         </div>
@@ -1822,7 +2235,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                   </div>
                 )}
               </div>
-            ) : (
+            ) : inputMode === 'per_item' ? (
               /* PER MATERI MODE: 2-Column Student Sheet */
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-2 flex-wrap">
@@ -1912,6 +2325,200 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                       );
                     })}
                   </div>
+                )}
+              </div>
+            ) : (
+              /* CEK KELENGKAPAN KELAS VIEW */
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div className="p-3.5 border-b border-slate-200/80 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div>
+                    <h2 className="font-heading text-sm font-bold text-slate-900">
+                      Cek Kelengkapan Kelas {selectedClass}
+                    </h2>
+                    <p className="text-[11px] text-slate-500 tabular-nums">
+                      {classCompleteCount} dari {classStudents.length} siswa sudah lengkap (target peran Anda: {editableItemsForClass.length} materi)
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative flex-1 sm:w-44">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={recapSearch}
+                        onChange={(e) => setRecapSearch(e.target.value)}
+                        placeholder="Cari siswa..."
+                        className="w-full h-9 sm:h-8 pl-8 pr-2.5 rounded-lg bg-white border border-slate-200 focus:border-emerald-500 text-base sm:text-xs text-slate-800 outline-none"
+                      />
+                    </div>
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 shrink-0">
+                      {[
+                        { id: 'all', label: 'Semua' },
+                        { id: 'incomplete', label: 'Belum' },
+                        { id: 'complete', label: 'Tuntas' },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setRecapFilter(tab.id as RecapFilter)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
+                            recapFilter === tab.id
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {recapRows.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    Tidak ada siswa yang sesuai dengan filter.
+                  </div>
+                ) : (
+                  <>
+                    {/* Desktop Compact Matrix */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100 text-slate-700 border-b border-slate-200 text-[11px] font-bold">
+                            <th className="py-2.5 px-3 text-center w-10">No</th>
+                            <th className="py-2.5 px-3 text-left">Nama Siswa</th>
+                            {ALL_RAPOR_AGAMA_CATEGORIES.map((cat) => (
+                              <th key={cat} className="py-2.5 px-2 text-center whitespace-nowrap">
+                                {RAPOR_AGAMA_CATEGORY_META[cat].shortLabel}
+                              </th>
+                            ))}
+                            <th className="py-2.5 px-3 text-center whitespace-nowrap">Status</th>
+                            <th className="py-2.5 px-3 text-center w-20">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {recapRows.map((row) => (
+                            <tr key={row.student.id} className="hover:bg-slate-50/80">
+                              <td className="py-2 px-3 text-center text-slate-500 tabular-nums">
+                                {row.idx + 1}
+                              </td>
+                              <td className="py-2 px-3 font-semibold text-slate-900 truncate max-w-[200px]">
+                                {row.student.name}
+                              </td>
+                              {ALL_RAPOR_AGAMA_CATEGORIES.map((cat) => {
+                                const st = row.byCat[cat];
+                                const isDone = st.total > 0 && st.filled >= st.total;
+                                return (
+                                  <td
+                                    key={cat}
+                                    className={`py-2 px-2 text-center tabular-nums font-semibold ${
+                                      isDone
+                                        ? 'text-emerald-700'
+                                        : st.filled > 0
+                                        ? 'text-amber-700'
+                                        : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {st.filled}/{st.total}
+                                  </td>
+                                );
+                              })}
+                              <td className="py-2 px-3 text-center">
+                                <span
+                                  className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-md tabular-nums ${
+                                    row.editableStats.isComplete
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                  }`}
+                                >
+                                  {row.editableStats.isComplete
+                                    ? 'Tuntas'
+                                    : `${row.editableStats.filled}/${row.editableStats.total}`}
+                                </span>
+                              </td>
+                              <td className="py-2 px-3 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStudentId(row.student.id);
+                                    setInputMode('per_student');
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer"
+                                >
+                                  Isi
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Mobile Student Progress Cards */}
+                    <div className="md:hidden divide-y divide-slate-200">
+                      {recapRows.map((row) => (
+                        <div key={row.student.id} className="p-3.5 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900 truncate">
+                                {row.idx + 1}. {row.student.name}
+                              </p>
+                              <p className="text-[11px] font-semibold mt-0.5 tabular-nums text-slate-500">
+                                Bagian Anda:{' '}
+                                <span
+                                  className={
+                                    row.editableStats.isComplete
+                                      ? 'text-emerald-700'
+                                      : 'text-amber-700'
+                                  }
+                                >
+                                  {row.editableStats.filled}/{row.editableStats.total}
+                                  {row.editableStats.isComplete ? ' (Tuntas)' : ''}
+                                </span>
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedStudentId(row.student.id);
+                                setInputMode('per_student');
+                              }}
+                              className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold shrink-0 cursor-pointer"
+                            >
+                              {row.editableStats.isComplete ? 'Lihat' : 'Isi'}
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-5 gap-1">
+                            {ALL_RAPOR_AGAMA_CATEGORIES.map((cat) => {
+                              const st = row.byCat[cat];
+                              const isDone = st.total > 0 && st.filled >= st.total;
+                              return (
+                                <div
+                                  key={cat}
+                                  className="rounded-lg border border-slate-200 bg-slate-50 px-1 py-1 text-center"
+                                >
+                                  <p className="text-[10px] font-semibold text-slate-500 truncate">
+                                    {RAPOR_AGAMA_CATEGORY_META[cat].shortLabel.split(' ')[0]}
+                                  </p>
+                                  <p
+                                    className={`text-[11px] font-bold tabular-nums ${
+                                      isDone
+                                        ? 'text-emerald-700'
+                                        : st.filled > 0
+                                        ? 'text-amber-700'
+                                        : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {st.filled}/{st.total}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             )}
@@ -2062,27 +2669,165 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
 
         {/* Sticky Bottom Unsaved Reminder Bar */}
         {dirtyCount > 0 && (
-          <div className="fixed bottom-3 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-xl z-40">
-            <div className="bg-slate-900 text-white border border-emerald-500/40 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center justify-between gap-3">
+          <div className="fixed bottom-3 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-2xl z-40 pb-[env(safe-area-inset-bottom)]">
+            <div className="bg-slate-900 text-white border border-emerald-500/40 rounded-2xl px-3.5 sm:px-4 py-2.5 shadow-2xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
               <div className="min-w-0 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
                 <p className="text-xs font-semibold truncate tabular-nums">
-                  Ada <strong>{dirtyCount} nilai</strong> baru belum disimpan
+                  <strong>{dirtyCount} nilai</strong> belum disimpan
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleSaveScores()}
-                disabled={isSavingScores}
-                className="h-9 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-60"
-              >
-                {isSavingScores ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Save className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2 ml-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleSaveScores()}
+                  disabled={isSavingScores}
+                  className="h-9 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSavingScores ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  <span>Simpan</span>
+                </button>
+                {canAdvanceNext && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveAndAdvance()}
+                    disabled={isSavingScores}
+                    className="h-9 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <span>Simpan &amp; Lanjut</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 )}
-                <span>Simpan Sekarang</span>
-              </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Safe Set A Confirmation Modal */}
+        {bulkConfirmState && (
+          <div
+            className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setBulkConfirmState(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
+            >
+              <div className="space-y-1.5">
+                <h3 className="font-heading text-base font-bold text-slate-900">
+                  Pilih Cara Isi Nilai A Massal
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Pada <strong>{bulkConfirmState.label}</strong> sudah ada nilai yang terisi. Agar nilai B/C tidak tertimpa tanpa sengaja, silakan pilih:
+                </p>
+              </div>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (bulkConfirmState.scope === 'student_category') {
+                      applyBulkSetCategoryForStudent(bulkConfirmState.category, 'A', true);
+                    } else {
+                      applyBulkSetForSelectedItem('A', true);
+                    }
+                    setBulkConfirmState(null);
+                  }}
+                  className="w-full min-h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  Isi A Khusus yang Masih Kosong (Disarankan)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (bulkConfirmState.scope === 'student_category') {
+                      applyBulkSetCategoryForStudent(bulkConfirmState.category, 'A', false);
+                    } else {
+                      applyBulkSetForSelectedItem('A', false);
+                    }
+                    setBulkConfirmState(null);
+                  }}
+                  className="w-full min-h-[40px] px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer"
+                >
+                  Timpa Semua Menjadi A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkConfirmState(null)}
+                  className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Safe Archive / Permanent Delete Custom Item Modal */}
+        {deleteItemTarget && (
+          <div
+            className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !isDeletingItem) {
+                setDeleteItemTarget(null);
+              }
+            }}
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-base font-bold text-slate-900">
+                    Kelola Materi &ldquo;{deleteItemTarget.titleLatin}&rdquo;
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    <strong>Hapus permanen</strong> akan ikut menghapus seluruh nilai siswa pada materi ini di semua kelas &amp; semester. Jika hanya ingin tidak dipakai lagi, pilih <strong>Sembunyikan</strong> agar nilai lama tetap aman.
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={isDeletingItem}
+                  onClick={() => void handleConfirmArchiveItem()}
+                  className="w-full min-h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {isDeletingItem ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Archive className="w-3.5 h-3.5" />
+                  )}
+                  <span>Sembunyikan Saja (Aman)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingItem}
+                  onClick={() => void handleConfirmDeleteItemPermanent()}
+                  className="w-full min-h-[40px] px-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  Hapus Permanen Beserta Nilainya
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingItem}
+                  onClick={() => setDeleteItemTarget(null)}
+                  className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -379,26 +379,26 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm animate-fade-in text-slate-900"
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm animate-fade-in text-slate-900"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !editingToken && !pendingConfirm) onClose();
       }}
     >
-      <div className="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden animate-scale-up">
+      <div className="w-full sm:max-w-5xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] rounded-none sm:rounded-2xl bg-white border-0 sm:border sm:border-slate-200 shadow-2xl flex flex-col overflow-hidden animate-scale-up">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+        <div className="px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2.5 flex-shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
               <Key className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
-                <span>Manajemen Token &amp; Lisensi Komersial</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
+                <span className="truncate">Manajemen Token &amp; Lisensi</span>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
                   Super Admin
                 </span>
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
                 Kontrol kuota pengguna, pantau akun yang aktif memakai token, atur durasi fleksibel, dan cetak token massal
               </p>
             </div>
@@ -407,22 +407,22 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel lisensi dan token"
-            className="w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer"
+            className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Action Bar & Search */}
-        <div className="px-6 py-3.5 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-shrink-0">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5 pointer-events-none" />
+        <div className="px-4 sm:px-6 py-2.5 sm:py-3.5 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 flex-shrink-0">
+          <div className="relative flex-1 sm:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode token, nama guru/pengguna, sekolah, atau batch..."
-              className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15"
+              className="w-full min-h-[40px] rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2 text-base sm:text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15"
             />
           </div>
 
@@ -430,11 +430,11 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
             <button
               type="button"
               onClick={loadTokens}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
               title="Refresh status real-time"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
+              <span>Refresh</span>
             </button>
 
             <button
@@ -444,7 +444,7 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
                 setFormMode('single');
                 setCustomCode(generateRandomTokenCode('AF'));
               }}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
+              className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>{isCreating ? 'Tutup Form' : 'Terbitkan Token'}</span>
@@ -453,7 +453,7 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
         </div>
 
         {/* Body content (Scrollable) */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-slate-50/40">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 sm:space-y-5 bg-slate-50/40">
           {successMessage && (
             <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between gap-2 animate-fade-in">
               <div className="flex items-center gap-2">
@@ -862,7 +862,7 @@ export const AdminTokenManagerModal: React.FC<AdminTokenManagerModalProps> = ({
               <span className="text-[11px] text-amber-700 font-semibold">Sinkronisasi Langsung</span>
             </div>
 
-            <div className="divide-y divide-slate-200 max-h-[460px] overflow-y-auto">
+            <div className="divide-y divide-slate-200">
               {filteredTokens.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-500">
                   Tidak ada token yang cocok dengan filter pencarian.
