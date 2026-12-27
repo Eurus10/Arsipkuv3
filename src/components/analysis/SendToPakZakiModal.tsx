@@ -549,7 +549,7 @@ export const SendToPakZakiModal: React.FC<SendToPakZakiModalProps> = ({
                         <span className="text-[11px] font-bold uppercase text-center leading-tight">
                           {branding.personalQrisMerchantName || 'QRIS PAK ZAKI'}
                         </span>
-                        <span className="text-[9px] text-slate-500 mt-1 font-mono">
+                        <span className="text-[11px] text-slate-500 mt-1 font-mono">
                           NMID: {branding.personalQrisNmid || 'ID1020304050607'}
                         </span>
                       </div>

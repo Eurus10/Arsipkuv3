@@ -66,38 +66,44 @@ export const RaporNotificationPopover: React.FC<RaporNotificationPopoverProps> =
   const actionItemsCount = notifications.filter((n) => n.type !== 'success').length;
 
   return (
-    <div
-      ref={popoverRef}
-      className="absolute right-0 top-full mt-2.5 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-    >
-      {/* Popover Header */}
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 bg-slate-50/80">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-            <Bell className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">Notifikasi</h3>
-              {actionItemsCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[10px] font-bold text-rose-600">
-                  {actionItemsCount} Perlu Perhatian
-                </span>
-              )}
+    <>
+      <div
+        className="sm:hidden fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] z-40"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        ref={popoverRef}
+        className="fixed inset-x-3 top-[66px] sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2.5 w-auto sm:w-[356px] max-w-full rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
+        {/* Popover Header */}
+        <div className="flex items-center justify-between gap-2 px-3.5 py-3 border-b border-slate-200 bg-slate-50/80">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+              <Bell className="w-3.5 h-3.5" />
             </div>
-            <p className="text-[10px] text-slate-500 font-normal">Pemberitahuan kelengkapan nilai & sistem</p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-[13px] font-bold text-slate-900 tracking-tight">Notifikasi</h3>
+                {actionItemsCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[10px] font-bold text-rose-600">
+                    {actionItemsCount} Info
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] text-slate-500 font-normal truncate">Kelengkapan nilai &amp; informasi sistem</p>
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-          title="Tutup"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            title="Tutup"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
       {/* Notification Items List */}
       <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
@@ -183,11 +189,12 @@ export const RaporNotificationPopover: React.FC<RaporNotificationPopoverProps> =
       </div>
 
       {/* Popover Footer */}
-      <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-center">
+      <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-200 text-center">
         <p className="text-[10px] text-slate-500 font-normal">
           Dihitung otomatis berdasarkan data penilaian aktual.
         </p>
       </div>
-    </div>
+      </div>
+    </>
   );
 };

@@ -862,7 +862,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
               >
                 {/* Header Formal */}
                 <div className="text-center border-b-2 border-slate-900 pb-4 mb-6">
-                  <h1 className="text-base sm:text-lg font-black tracking-wide uppercase text-slate-900">
+                  <h1 className="text-base sm:text-lg font-bold tracking-wide uppercase text-slate-900">
                     MODUL AJAR KURIKULUM MERDEKA (RPP PLUS)
                   </h1>
                   <h2 className="text-sm sm:text-base font-bold text-slate-800 uppercase mt-0.5">
@@ -875,7 +875,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                 {/* BAGIAN I: INFORMASI UMUM */}
                 <div className="mb-6 space-y-3">
-                  <h3 className="text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
+                  <h3 className="text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
                     I. INFORMASI UMUM
                   </h3>
 
@@ -938,7 +938,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                 {/* BAGIAN II: KOMPONEN INTI */}
                 <div className="mb-6 space-y-3">
-                  <h3 className="text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
+                  <h3 className="text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
                     II. KOMPONEN INTI
                   </h3>
 
@@ -1010,7 +1010,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                 {/* BAGIAN III: KEGIATAN PEMBELAJARAN LANGKAH-LANGKAH */}
                 <div className="mb-6 space-y-3">
-                  <h3 className="text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
+                  <h3 className="text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
                     III. KEGIATAN PEMBELAJARAN
                   </h3>
 
@@ -1078,7 +1078,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                 {/* BAGIAN IV: ASESMEN */}
                 <div className="mb-6 space-y-3">
-                  <h3 className="text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
+                  <h3 className="text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
                     IV. ASESMEN & PENILAIAN
                   </h3>
 
@@ -1167,7 +1167,7 @@ export const ModulAjarGeneratorModal: React.FC<ModulAjarGeneratorModalProps> = (
 
                 {/* BAGIAN V: PENGAYAAN DAN REMEDIAL */}
                 <div className="mb-6 space-y-2">
-                  <h3 className="text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
+                  <h3 className="text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 px-3 py-1.5 rounded uppercase tracking-wide">
                     V. PENGAYAAN DAN REMEDIAL
                   </h3>
                   <div className="border border-slate-200 rounded-lg p-3 space-y-2">

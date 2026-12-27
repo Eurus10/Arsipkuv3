@@ -39,6 +39,11 @@ import { DEFAULT_CLASS_TEACHERS } from '../../types/raporSts';
 import { MASTER_CLASSES } from '../../data/masterExamData';
 import { useModalNavigation } from '../../utils/modalNavigation';
 import { SchoolBookPencilLoader } from '../common/LazyViewLoader';
+import {
+  isSupabaseConfigured,
+  SUPABASE_CONFIG_UPDATED_EVENT,
+  syncSupabaseConfigFromCloud,
+} from '../../services/supabase';
 
 interface CompletedAnalysisDownloadBoxModalProps {
   isOpen: boolean;
@@ -173,9 +178,26 @@ export const CompletedAnalysisDownloadBoxModal: React.FC<
     return roleMatch ? normalizeClassId(roleMatch[1]) : null;
   }, [activeTeacher]);
 
+  const [isSupabaseReady, setIsSupabaseReady] = useState<boolean>(() => isSupabaseConfigured());
+
+  const refreshSubmissionsWithCloudSync = async () => {
+    setIsRefreshing(true);
+    try {
+      await syncSupabaseConfigFromCloud();
+      const ready = isSupabaseConfigured();
+      setIsSupabaseReady(ready);
+      const items = await fetchSubmissionsFromSupabase(true);
+      setSubmissions(items);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     setFeedback(null);
+    setIsSupabaseReady(isSupabaseConfigured());
+
     const unsubSubs = subscribeToAnalysisSubmissions((items) => {
       setSubmissions(items);
     });
@@ -184,10 +206,16 @@ export const CompletedAnalysisDownloadBoxModal: React.FC<
       () => {}
     );
 
-    setIsRefreshing(true);
-    void fetchSubmissionsFromSupabase(true).finally(() => setIsRefreshing(false));
+    const handleConfigUpdated = () => {
+      setIsSupabaseReady(isSupabaseConfigured());
+      void refreshSubmissionsWithCloudSync();
+    };
+    window.addEventListener(SUPABASE_CONFIG_UPDATED_EVENT, handleConfigUpdated);
+
+    void refreshSubmissionsWithCloudSync();
 
     return () => {
+      window.removeEventListener(SUPABASE_CONFIG_UPDATED_EVENT, handleConfigUpdated);
       unsubSubs();
       unsubStudents();
     };
@@ -578,8 +606,7 @@ export const CompletedAnalysisDownloadBoxModal: React.FC<
             <button
               type="button"
               onClick={() => {
-                setIsRefreshing(true);
-                void fetchSubmissionsFromSupabase(true).finally(() => setIsRefreshing(false));
+                void refreshSubmissionsWithCloudSync();
               }}
               disabled={isRefreshing}
               className="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
@@ -682,16 +709,22 @@ export const CompletedAnalysisDownloadBoxModal: React.FC<
               subtitle="Memeriksa berkas analisis yang sudah lengkap..."
             />
           ) : filteredEntries.length === 0 ? (
-            <div className="py-12 px-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 text-center space-y-2">
+            <div className="py-12 px-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 text-center space-y-2.5">
               <FileSpreadsheet className="w-9 h-9 text-slate-400 mx-auto" />
               <p className="text-sm font-bold text-slate-800">
-                Belum Ada Berkas Analisis yang Lengkap 100%
+                {!isSupabaseReady
+                  ? 'Koneksi Server Berkas Belum Tersambung'
+                  : 'Belum Ada Berkas Analisis yang Lengkap 100%'}
               </p>
               <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                {!isAdmin && activeTeacher
+                {!isSupabaseReady
+                  ? 'Domain ini belum menerima pengaturan database Supabase sekolah. Tekan tombol "Segarkan" di kanan atas atau minta Admin menyimpan ulang Pengaturan Supabase di menu Antrean Setoran Analisis.'
+                  : !isAdmin && activeTeacher
                   ? homeroomClassLabel
-                    ? `Belum ada berkas analisis lengkap milik ${activeTeacher.name} maupun mapel lain di Kelas ${homeroomClassLabel}.`
-                    : `Belum ada berkas analisis lengkap atas nama ${activeTeacher.name}.`
+                    ? `Belum ada berkas analisis lengkap 100% milik ${activeTeacher.name} maupun mapel lain di Kelas ${homeroomClassLabel}.${submissions.length > 0 ? ` (Terdapat ${submissions.length} setoran lain di server yang belum 100% selesai, berstatus revisi, atau milik kelas lain.)` : ''}`
+                    : `Belum ada berkas analisis lengkap 100% atas nama ${activeTeacher.name}.${submissions.length > 0 ? ` (Terdapat ${submissions.length} setoran lain di server yang belum 100% selesai atau berstatus revisi.)` : ''}`
+                  : submissions.length > 0
+                  ? `Terdapat ${submissions.length} setoran di server, namun belum ada yang berstatus lengkap 100% tanpa revisi.`
                   : 'Berkas akan otomatis tampil di kotak unduhan ini setelah semua siswa pada mata pelajaran atau kelas tersebut selesai dianalisis dan tidak berstatus revisi.'}
               </p>
             </div>

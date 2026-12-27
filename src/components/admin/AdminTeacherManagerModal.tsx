@@ -46,12 +46,11 @@ import {
   UnregisteredTeacherSignal,
 } from '../../services/teacherStorage';
 import {
-  getCachedTeacherAccessCodeConfig,
-  normalizeSchoolAccessCode,
-  saveTeacherAccessCodeConfig,
-  subscribeToTeacherAccessCodeConfig,
-  type TeacherAccessCodeConfig,
-} from '../../services/teacherAccessCodeService';
+  fetchTeachersPasswordStatusMap,
+  resetTeacherPortalPassword,
+  type TeacherPasswordStatusInfo,
+} from '../../services/teacherPortalAuthService';
+import { TEACHER_PORTAL_PASSWORD_SQL } from '../../constants/teacherPortalSql';
 
 export type TeacherFilterStatus =
   | 'all'
@@ -141,10 +140,17 @@ export const AdminTeacherManagerModal: React.FC<
   type PendingConfirmation =
     | { type: 'delete'; teacher: TeacherUser }
     | { type: 'kick'; teacherId: string; deviceId: string; teacherName: string; deviceName: string }
+    | { type: 'reset_password'; teacher: TeacherUser }
     | null;
 
   const [pendingConfirmation, setPendingConfirmation] =
     useState<PendingConfirmation>(null);
+
+  const [passwordStatusMap, setPasswordStatusMap] =
+    useState<Record<string, TeacherPasswordStatusInfo>>({});
+  const [passwordSchemaReady, setPasswordSchemaReady] = useState<boolean>(true);
+  const [copiedPortalSql, setCopiedPortalSql] = useState<boolean>(false);
+  const [isCheckingPasswordSchema, setIsCheckingPasswordSchema] = useState<boolean>(false);
 
   const [unregisteredSignals, setUnregisteredSignals] =
     useState<UnregisteredTeacherSignal[]>([]);
@@ -157,12 +163,6 @@ export const AdminTeacherManagerModal: React.FC<
 
   const [isProcessingUnregistered, setIsProcessingUnregistered] =
     useState<string | null>(null);
-
-  const [accessCodeDraft, setAccessCodeDraft] = useState<TeacherAccessCodeConfig>(() =>
-    getCachedTeacherAccessCodeConfig()
-  );
-  const [isSavingAccessCode, setIsSavingAccessCode] = useState(false);
-  const [copiedAccessCode, setCopiedAccessCode] = useState(false);
 
   // =====================================================
   // SUPABASE REALTIME LISTENER & UNREGISTERED SIGNALS
@@ -206,7 +206,7 @@ export const AdminTeacherManagerModal: React.FC<
 
             setError(
               bootstrapError?.message ||
-                'Gagal membuat data awal whitelist guru.'
+                'Gagal menyiapkan data awal akun guru.'
             );
 
             setTeachers([]);
@@ -229,7 +229,7 @@ export const AdminTeacherManagerModal: React.FC<
 
         setError(
           err?.message ||
-            'Gagal mengambil data whitelist guru dari Supabase.'
+            'Gagal mengambil data akun guru dari server.'
         );
 
         setTeachers([]);
@@ -247,16 +247,16 @@ export const AdminTeacherManagerModal: React.FC<
         }
       );
 
-    const unsubAccessCode = subscribeToTeacherAccessCodeConfig((cfg) => {
+    void fetchTeachersPasswordStatusMap().then((res) => {
       if (!isMounted) return;
-      setAccessCodeDraft(cfg);
+      setPasswordSchemaReady(res.schemaReady);
+      setPasswordStatusMap(res.statusMap);
     });
 
     return () => {
       isMounted = false;
 
       try {
-        unsubAccessCode?.();
         unsubSignals?.();
         unsubscribe?.();
       } catch (unsubscribeError) {
@@ -345,10 +345,10 @@ export const AdminTeacherManagerModal: React.FC<
       });
       setTeachers((current) => [newTeacher, ...current.filter((t) => t.id !== newTeacher.id)]);
       await dismissUnregisteredTeacherSignal(signal.id);
-      setSuccessMessage(`Guru "${signal.name}" berhasil didaftarkan ke whitelist. Sesi perangkat guru akan segera aktif.`);
+      setSuccessMessage(`Guru "${signal.name}" berhasil masuk ke Daftar Akun Guru. Sesi perangkatnya bakal segera aktif.`);
     } catch (err: any) {
       console.error('Error adding unregistered teacher:', err);
-      setError(err?.message || 'Gagal mendaftarkan guru ke whitelist.');
+      setError(err?.message || 'Gagal mendaftarkan guru.');
     } finally {
       setIsProcessingUnregistered(null);
     }
@@ -545,7 +545,7 @@ export const AdminTeacherManagerModal: React.FC<
       });
 
       setSuccessMessage(
-        `Guru "${name.trim()}" berhasil ditambahkan ke whitelist.`
+        `Guru "${name.trim()}" berhasil ditambahkan ke Daftar Akun Guru.`
       );
 
       setName('');
@@ -719,11 +719,54 @@ export const AdminTeacherManagerModal: React.FC<
 
       setSuccessMessage('Sesi perangkat berhasil dicabut.');
     } catch (err: any) {
-      console.error('Error kicking teacher device:', err);
-      setError(err?.message || 'Gagal mengeluarkan perangkat.');
+      setError(err?.message || 'Gagal mencabut sesi perangkat.');
     } finally {
       setProcessingTeacherId(null);
       setProcessingDeviceId(null);
+    }
+  };
+
+  const refreshPasswordStatuses = async () => {
+    setIsCheckingPasswordSchema(true);
+    try {
+      const res = await fetchTeachersPasswordStatusMap();
+      setPasswordSchemaReady(res.schemaReady);
+      setPasswordStatusMap(res.statusMap);
+    } finally {
+      setIsCheckingPasswordSchema(false);
+    }
+  };
+
+  const executeResetPassword = async (t: TeacherUser) => {
+    setPendingConfirmation(null);
+    setError('');
+    setSuccessMessage('');
+    setProcessingTeacherId(t.id);
+
+    try {
+      const res = await resetTeacherPortalPassword(t.id);
+      if (!res.success) {
+        if (res.schemaMissing) {
+          setPasswordSchemaReady(false);
+        }
+        setError(res.message);
+        return;
+      }
+
+      setPasswordStatusMap((prev) => ({
+        ...prev,
+        [t.id]: { hasPassword: false, passwordUpdatedAt: null },
+      }));
+      setTeachers((prev) =>
+        prev.map((item) =>
+          item.id === t.id ? { ...item, activeSessions: [] } : item
+        )
+      );
+      setSuccessMessage(res.message);
+    } catch (err: any) {
+      setError(err?.message || 'Gagal mereset password guru.');
+    } finally {
+      setProcessingTeacherId(null);
     }
   };
 
@@ -896,20 +939,20 @@ export const AdminTeacherManagerModal: React.FC<
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-emerald-700 mb-0.5">
-                <span>Whitelist Guru SDIT AL FIKRI</span>
+                <span>Daftar Akun Guru SDIT AL FIKRI</span>
                 <span aria-hidden="true" className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1 text-cyan-700">
                   <Radio className="w-3 h-3 text-cyan-600 flex-shrink-0" />
-                  <span>Sinkronisasi Langsung</span>
+                  <span>Pembaruan Otomatis</span>
                 </span>
               </div>
 
               <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-tight break-words">
-                Kelola Akses &amp; Monitoring Perangkat Guru
+                Kelola Akun &amp; Perangkat Aktif Guru
               </h2>
 
               <p className="hidden sm:block text-xs text-slate-500 mt-0.5 max-w-3xl leading-5">
-                Kelola identitas login guru, alias panggilan, status akses, perangkat aktif, dan kuota sesi dalam satu panel.
+                Atur nama login guru, nama panggilan, status aktif, reset password, dan daftar perangkat yang sedang dipakai di sini.
               </p>
             </div>
           </div>
@@ -917,7 +960,7 @@ export const AdminTeacherManagerModal: React.FC<
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup panel whitelist guru"
+            aria-label="Tutup panel akun guru"
             className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -1071,105 +1114,54 @@ export const AdminTeacherManagerModal: React.FC<
         )}
 
         {/* =================================================
-            KODE SEKOLAH MASUK GURU (OPSI B)
+            SQL 013 PASSWORD SYSTEM NOTICE (IF NOT APPLIED YET)
         ================================================= */}
-        <div className="mb-4 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-              <KeyRound className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                  Kode Sekolah untuk Login Guru Baru
-                </h3>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                    accessCodeDraft.enabled
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : 'bg-slate-200 border-slate-300 text-slate-600'
-                  }`}
-                >
-                  {accessCodeDraft.enabled ? 'Aktif' : 'Nonaktif'}
-                </span>
+        {!passwordSchemaReady && (
+          <div className="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-slate-800 space-y-2.5 animate-fade-in">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center shrink-0">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs sm:text-sm font-bold text-rose-950">
+                    Skrip SQL Password Guru (013) Belum Dijalankan di Supabase
+                  </h4>
+                  <p className="text-[11px] text-rose-900/90 mt-0.5 leading-relaxed">
+                    Salin SQL ini lalu jalankan 1 kali di <strong>SQL Editor Supabase</strong> agar seluruh guru wajib membuat password pribadi dan Admin bisa mereset password guru dari sini.
+                  </p>
+                </div>
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                Guru yang sudah login tidak perlu masuk ulang. Kode ini hanya diminta saat guru masuk dari perangkat baru agar orang luar tidak bisa menebak nama guru.
-              </p>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                      void navigator.clipboard.writeText(TEACHER_PORTAL_PASSWORD_SQL);
+                      setCopiedPortalSql(true);
+                      setTimeout(() => setCopiedPortalSql(false), 2500);
+                    }
+                  }}
+                  className="h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedPortalSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedPortalSql ? 'SQL 013 Tersalin' : 'Salin SQL Password (013)'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isCheckingPasswordSchema}
+                  onClick={() => void refreshPasswordStatuses()}
+                  className="h-9 px-3 rounded-xl bg-white hover:bg-slate-50 border border-rose-200 text-rose-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isCheckingPasswordSchema ? 'animate-spin' : ''}`} />
+                  <span>Cek Ulang</span>
+                </button>
+              </div>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer px-2.5 py-1.5 rounded-xl bg-white border border-slate-200">
-              <input
-                type="checkbox"
-                checked={accessCodeDraft.enabled}
-                onChange={(e) =>
-                  setAccessCodeDraft((prev) => ({ ...prev, enabled: e.target.checked }))
-                }
-                className="accent-emerald-600"
-              />
-              <span>Wajibkan Kode</span>
-            </label>
-
-            <input
-              type="text"
-              value={accessCodeDraft.accessCode}
-              onChange={(e) =>
-                setAccessCodeDraft((prev) => ({
-                  ...prev,
-                  accessCode: normalizeSchoolAccessCode(e.target.value),
-                }))
-              }
-              placeholder="Contoh: ALFIKRI"
-              className="h-9 w-36 px-3 rounded-xl bg-white border border-slate-200 focus:border-emerald-600 text-xs font-bold tracking-wider text-slate-900 uppercase outline-none"
-            />
-
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                  void navigator.clipboard.writeText(accessCodeDraft.accessCode);
-                  setCopiedAccessCode(true);
-                  setTimeout(() => setCopiedAccessCode(false), 2000);
-                }
-              }}
-              className="h-9 px-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-              title="Salin Kode Sekolah"
-            >
-              {copiedAccessCode ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-              <span>{copiedAccessCode ? 'Tersalin' : 'Salin'}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isSavingAccessCode || !accessCodeDraft.accessCode.trim()}
-              onClick={async () => {
-                setIsSavingAccessCode(true);
-                setError('');
-                try {
-                  const saved = await saveTeacherAccessCodeConfig(accessCodeDraft, 'Admin');
-                  setAccessCodeDraft(saved);
-                  setSuccessMessage(
-                    `Kode Sekolah "${saved.accessCode}" (${saved.enabled ? 'Aktif' : 'Nonaktif'}) berhasil disimpan ke server.`
-                  );
-                } catch (saveErr: any) {
-                  setError(saveErr?.message || 'Gagal menyimpan Kode Sekolah.');
-                } finally {
-                  setIsSavingAccessCode(false);
-                }
-              }}
-              className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{isSavingAccessCode ? 'Menyimpan...' : 'Simpan Kode'}</span>
-            </button>
-          </div>
-        </div>
+        )}
 
         {/* =================================================
             UNREGISTERED TEACHERS DETECTED ALERT BANNER
@@ -1183,13 +1175,13 @@ export const AdminTeacherManagerModal: React.FC<
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
-                    <span>Terdeteksi Sesi Guru Belum Terdaftar di Whitelist</span>
+                    <span>Ada Guru Aktif yang Belum Terdaftar</span>
                     <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
                       {pendingUnregistered.length} Guru
                     </span>
                   </h4>
                   <p className="text-[11px] text-amber-800">
-                    Guru berikut terdeteksi aktif di aplikasi namun namanya belum ada di whitelist. Daftarkan agar sesi perangkatnya tercatat.
+                    Nama berikut terdeteksi sempat dipakai login tapi belum ada di Daftar Akun Guru. Daftarkan supaya perangkatnya tercatat rapi.
                   </p>
                 </div>
               </div>
@@ -1232,7 +1224,7 @@ export const AdminTeacherManagerModal: React.FC<
                       className="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>{isProcessingUnregistered === signal.id ? 'Mendaftarkan...' : 'Daftarkan ke Whitelist'}</span>
+                      <span>{isProcessingUnregistered === signal.id ? 'Mendaftarkan...' : 'Daftarkan Akun Guru'}</span>
                     </button>
 
                     <button
@@ -1310,6 +1302,26 @@ export const AdminTeacherManagerModal: React.FC<
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                  void navigator.clipboard.writeText(TEACHER_PORTAL_PASSWORD_SQL);
+                  setCopiedPortalSql(true);
+                  setTimeout(() => setCopiedPortalSql(false), 2500);
+                }
+              }}
+              className="min-h-[42px] px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+              title="Salin skrip SQL Password Guru (013) versi terbaru untuk Supabase SQL Editor"
+            >
+              {copiedPortalSql ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedPortalSql ? 'SQL 013 Tersalin' : 'Salin SQL 013'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -1456,7 +1468,7 @@ export const AdminTeacherManagerModal: React.FC<
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
-                Tambah Guru ke Whitelist
+                Tambah Akun Guru Baru
               </h3>
               <button
                 type="button"
@@ -1625,7 +1637,7 @@ export const AdminTeacherManagerModal: React.FC<
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-cyan-800 uppercase tracking-wider">Alias Login Guru</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[9px] font-bold text-cyan-700">LOGIN</span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-[11px] font-bold text-cyan-700">LOGIN</span>
                   </div>
                   <p className="text-[11px] leading-4 text-slate-500 mt-1">
                     Alias hanya menjadi nama panggilan saat login. Semua alias tetap mengarah ke ID guru yang sama.
@@ -1723,11 +1735,11 @@ export const AdminTeacherManagerModal: React.FC<
             ) : filterStatus === 'offline' ? (
               <p>Tidak ada guru yang sedang offline.</p>
             ) : filterStatus === 'never_logged_in' ? (
-              <p>Semua guru dalam whitelist sudah pernah login ke portal minimal 1 kali.</p>
+              <p>Semua guru yang terdaftar sudah pernah masuk ke portal minimal 1 kali.</p>
             ) : filterStatus === 'blocked' ? (
               <p>Tidak ada akun guru yang sedang diblokir.</p>
             ) : (
-              <p>Belum ada data guru di whitelist.</p>
+              <p>Belum ada data guru terdaftar.</p>
             )}
 
             {(filterStatus !== 'all' || search) && (
@@ -1803,7 +1815,7 @@ export const AdminTeacherManagerModal: React.FC<
                             {t.roleTitle || 'Guru SDIT AL FIKRI'}
                           </p>
 
-                          <div className="text-[9.5px] text-slate-400 font-mono mt-0.5 truncate">
+                          <div className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
                             ID: {t.id}
                           </div>
                         </div>
@@ -1843,6 +1855,21 @@ export const AdminTeacherManagerModal: React.FC<
                           className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-700 rounded-lg border border-slate-200 hover:border-amber-200 transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingConfirmation({
+                              type: 'reset_password',
+                              teacher: t,
+                            })
+                          }
+                          disabled={processingTeacherId === t.id}
+                          title="Reset password guru (guru wajib buat password baru)"
+                          className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center bg-slate-50 hover:bg-sky-50 text-slate-600 hover:text-sky-700 rounded-lg border border-slate-200 hover:border-sky-200 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
                         </button>
 
                         <button
@@ -1906,6 +1933,23 @@ export const AdminTeacherManagerModal: React.FC<
                       ) : (
                         <div className="px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-500">
                           Belum pernah login
+                        </div>
+                      )}
+
+                      {passwordSchemaReady && (
+                        <div
+                          className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border ${
+                            passwordStatusMap[t.id]?.hasPassword
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-amber-50 border-amber-200 text-amber-800'
+                          }`}
+                        >
+                          <KeyRound className="w-3 h-3 shrink-0" />
+                          <span className="font-semibold">
+                            {passwordStatusMap[t.id]?.hasPassword
+                              ? 'Password Aktif'
+                              : 'Belum Ada Password'}
+                          </span>
                         </div>
                       )}
 
@@ -2070,12 +2114,16 @@ export const AdminTeacherManagerModal: React.FC<
                   >
                     {pendingConfirmation.type === 'delete'
                       ? 'Hapus data guru?'
+                      : pendingConfirmation.type === 'reset_password'
+                      ? 'Reset password guru?'
                       : 'Cabut sesi perangkat?'}
                   </h3>
 
                   <p className="mt-1 text-xs leading-5 text-slate-600">
                     {pendingConfirmation.type === 'delete'
-                      ? `Guru "${pendingConfirmation.teacher.name}" akan dihapus dari daftar whitelist akses.`
+                      ? `Akun guru "${pendingConfirmation.teacher.name}" akan dihapus dari Daftar Akun Guru.`
+                      : pendingConfirmation.type === 'reset_password'
+                      ? `Password pribadi milik "${pendingConfirmation.teacher.name}" akan dihapus dan seluruh sesi aktifnya diputus. Guru tersebut wajib membuat password baru saat masuk portal.`
                       : `Sesi ${pendingConfirmation.deviceName} milik ${pendingConfirmation.teacherName} akan dicabut.`}
                   </p>
                 </div>
@@ -2095,6 +2143,8 @@ export const AdminTeacherManagerModal: React.FC<
                   onClick={() => {
                     if (pendingConfirmation.type === 'delete') {
                       void executeDeleteTeacher(pendingConfirmation.teacher);
+                    } else if (pendingConfirmation.type === 'reset_password') {
+                      void executeResetPassword(pendingConfirmation.teacher);
                     } else {
                       void executeKickDevice(
                         pendingConfirmation.teacherId,
@@ -2102,10 +2152,16 @@ export const AdminTeacherManagerModal: React.FC<
                       );
                     }
                   }}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className={`px-4 py-2 rounded-xl text-white text-xs font-semibold transition-colors cursor-pointer ${
+                    pendingConfirmation.type === 'reset_password'
+                      ? 'bg-sky-600 hover:bg-sky-700'
+                      : 'bg-rose-600 hover:bg-rose-700'
+                  }`}
                 >
                   {pendingConfirmation.type === 'delete'
                     ? 'Ya, Hapus'
+                    : pendingConfirmation.type === 'reset_password'
+                    ? 'Ya, Reset Password'
                     : 'Ya, Cabut Sesi'}
                 </button>
               </div>

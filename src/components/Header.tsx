@@ -38,7 +38,7 @@ export const Header: React.FC<HeaderProps> = ({
           className={`w-8 h-8 rounded-xl flex items-center justify-center overflow-hidden ${
             isImageLogo
               ? 'bg-transparent shadow-none p-0'
-              : 'bg-emerald-600 text-white font-black text-xs shadow-xs p-0.5'
+              : 'bg-emerald-600 text-white font-semibold text-xs shadow-xs p-0.5'
           }`}
         >
           {isImageLogo ? (

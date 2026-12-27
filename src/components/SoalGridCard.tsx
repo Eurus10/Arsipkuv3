@@ -495,7 +495,7 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
             ==================================================== */}
 
         <div className="mt-4">
-          <h3 className="font-heading text-xl font-black tracking-tight text-slate-900">
+          <h3 className="font-heading text-xl font-bold tracking-tight text-slate-900">
             T.P. {yearGroup.schoolYear}
           </h3>
 
@@ -513,17 +513,17 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
             ==================================================== */}
 
         <div className="mb-2.5 mt-4 flex items-center justify-between">
-          <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
             Jenis Ujian
           </span>
 
           {configuredCount === 4 ? (
-            <span className="inline-flex items-center gap-1.5 text-[9px] font-bold text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
               <CircleCheck className="h-3.5 w-3.5 text-emerald-600" />
               Semua tersedia
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[9px] font-bold text-amber-700">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700">
               <CircleAlert className="h-3.5 w-3.5 text-amber-600" />
               {configuredCount}/4 tersedia
             </span>
@@ -654,7 +654,7 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
                   <div className="mt-2">
                     <div
                       className={`
-                        text-sm font-black tracking-tight
+                        text-sm font-bold tracking-tight
                         ${
                           hasDriveLink
                             ? theme.examBtnText
@@ -667,7 +667,7 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
 
                     <div
                       className={`
-                        mt-0.5 truncate text-[9px] font-semibold
+                        mt-0.5 truncate text-[11px] font-semibold
                         ${
                           hasDriveLink
                             ? theme.examSubText
@@ -704,12 +704,12 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="h-3 w-3 text-amber-500" />
 
-                  <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                     Ujian Lainnya
                   </span>
                 </div>
 
-                <span className="text-[9px] font-bold text-slate-600">
+                <span className="text-[11px] font-bold text-slate-600">
                   {yearGroup.otherDocs.length}
                 </span>
               </div>
@@ -745,7 +745,7 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
                         rounded-xl
                         border
                         px-2.5 py-1.5
-                        text-[9px] font-bold
+                        text-[11px] font-bold
                         transition-all
                         cursor-pointer
 
@@ -772,7 +772,7 @@ export const SoalGridCard: React.FC<SoalGridCardProps> = ({
             </>
           ) : (
             <div className="flex min-h-[38px] items-end">
-              <span className="text-[9px] font-medium text-slate-400">
+              <span className="text-[11px] font-medium text-slate-400">
                 Tidak ada ujian tambahan
               </span>
             </div>

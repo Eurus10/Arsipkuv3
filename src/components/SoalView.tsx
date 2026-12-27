@@ -420,7 +420,7 @@ export const SoalView: React.FC<SoalViewProps> = ({
             <h1
               className="
                 font-heading
-                text-2xl font-black
+                text-2xl font-bold
                 tracking-tight text-white
                 sm:text-3xl lg:text-4xl
               "
@@ -460,11 +460,11 @@ export const SoalView: React.FC<SoalViewProps> = ({
               </div>
 
               <div className="min-w-0">
-                <h3 className="text-sm font-black tracking-wide text-white">
+                <h3 className="text-sm font-bold tracking-wide text-white">
                   SDIT AL FIKRI
                 </h3>
 
-                <p className="mt-0.5 text-[9px] leading-relaxed text-emerald-100/70">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-emerald-100/70">
                   Religius, Berprestasi dan Berwawasan Lingkungan
                 </p>
               </div>
@@ -744,7 +744,7 @@ export const SoalView: React.FC<SoalViewProps> = ({
           </div>
 
           <div>
-            <h2 className="font-heading text-xs font-black uppercase tracking-[0.14em] text-slate-900 sm:text-sm">
+            <h2 className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-slate-900 sm:text-sm">
               Daftar Tahun Pelajaran
             </h2>
 
@@ -928,7 +928,7 @@ export const SoalView: React.FC<SoalViewProps> = ({
                       </div>
 
                       <div className="min-w-0">
-                        <h3 className="text-sm font-black text-slate-900">
+                        <h3 className="text-sm font-bold text-slate-900">
                           T.P. {group.schoolYear}
                         </h3>
 
@@ -1016,12 +1016,12 @@ export const SoalView: React.FC<SoalViewProps> = ({
                     <div className="flex shrink-0 items-center gap-2">
                       {configuredCount ===
                       4 ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[9px] font-bold text-emerald-800">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
                           <CircleCheck className="h-3 w-3 text-emerald-600" />
                           Lengkap
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[9px] font-bold text-amber-800">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
                           <CircleAlert className="h-3 w-3 text-amber-600" />
                           {configuredCount}/4
                         </span>
@@ -1062,7 +1062,7 @@ export const SoalView: React.FC<SoalViewProps> = ({
                   {group.otherDocs.length >
                     0 && (
                     <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-                      <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
                         Ujian Lainnya
                       </span>
 
@@ -1100,7 +1100,7 @@ export const SoalView: React.FC<SoalViewProps> = ({
                                   rounded-lg
                                   border
                                   px-2 py-1
-                                  text-[9px]
+                                  text-[11px]
                                   font-bold
                                   transition-all
                                   cursor-pointer
@@ -1188,7 +1188,7 @@ export const SoalView: React.FC<SoalViewProps> = ({
                 </div>
 
                 <div>
-                  <h3 className="text-base font-black text-slate-900 sm:text-lg">
+                  <h3 className="text-base font-bold text-slate-900 sm:text-lg">
                     Ujian T.P.{' '}
                     {
                       selectedYearModal.schoolYear
@@ -1278,12 +1278,12 @@ export const SoalView: React.FC<SoalViewProps> = ({
                           {item.label}
                         </h4>
 
-                        <p className="mt-0.5 truncate text-[9px] text-slate-500">
+                        <p className="mt-0.5 truncate text-[11px] text-slate-500">
                           {item.description}
                         </p>
 
                         <p
-                          className={`mt-0.5 text-[9px] font-semibold ${
+                          className={`mt-0.5 text-[11px] font-semibold ${
                             hasDrive
                               ? 'text-emerald-700'
                               : 'text-slate-400'

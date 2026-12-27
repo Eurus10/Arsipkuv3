@@ -154,7 +154,7 @@ export const UploadSoalView: React.FC<UploadSoalViewProps> = ({
               )}
             </div>
 
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight font-heading">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight font-heading">
               {config.title || 'Folder Google Drive Pengumpulan Soal Ujian'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -387,7 +387,7 @@ export const UploadSoalView: React.FC<UploadSoalViewProps> = ({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+                        <span className="px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
                           {sub.classLevel}
                         </span>
                         <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200">
@@ -418,7 +418,7 @@ export const UploadSoalView: React.FC<UploadSoalViewProps> = ({
 
                     {/* Subject & Exam Title */}
                     <div>
-                      <h4 className="text-base font-extrabold text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">
+                      <h4 className="text-base font-bold text-slate-900 tracking-tight group-hover:text-blue-600 transition-colors">
                         {sub.subject}
                       </h4>
                       <p className="text-xs text-slate-500 font-semibold mt-0.5">

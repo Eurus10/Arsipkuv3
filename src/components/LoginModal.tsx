@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Lock, Eye, EyeOff, ShieldAlert, Check, X } from 'lucide-react';
+import { Lock, Eye, EyeOff, ShieldAlert, Check, X, ShieldCheck, UserCheck } from 'lucide-react';
 import { loginAdmin, loginAdminWithGoogle } from '../services/auth';
 
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  onBackToTeacherLogin?: () => void;
 }
 
 export const LoginModal: React.FC<LoginModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  onBackToTeacherLogin,
 }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,10 +30,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setShowPassword(false);
       setIsSubmitting(false);
       setIsGoogleSubmitting(false);
-      // Auto focus password input
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         inputRef.current?.focus();
-      }, 100);
+      });
     }
   }, [isOpen]);
 
@@ -40,7 +41,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim()) {
-      setError('Silakan masukkan kata sandi admin.');
+      setError('Ketik kata sandi admin dulu ya.');
       return;
     }
 
@@ -53,11 +54,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       if (ok) {
         onSuccess();
       } else {
-        setError('Kata sandi salah atau gagal autentikasi. Silakan coba lagi.');
+        setError('Kata sandinya belum pas nih. Coba cek dan ketik ulang ya.');
       }
     } catch {
       setIsSubmitting(false);
-      setError('Terjadi kesalahan saat masuk. Silakan coba lagi.');
+      setError('Yah, ada kendala waktu masuk. Coba sekali lagi ya.');
     }
   };
 
@@ -79,64 +80,71 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Dark Blur Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity animate-fade-in"
-        onClick={onClose}
-      />
-
-      {/* Modal Card */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="relative w-full max-w-md bg-[#181B26] border border-[#2B3247] rounded-3xl p-6 sm:p-7 shadow-2xl z-10 text-slate-100 animate-scale-up"
-      >
+    <div
+      className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs font-sans"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-login-modal-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {/* Modal Card (Seragam tema terang dengan Login Guru — tanpa flick animasi) */}
+      <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-2xl overflow-hidden text-slate-800 max-h-[92dvh] overflow-y-auto">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white hover:bg-[#222738] rounded-xl transition-colors"
-          title="Tutup"
+          aria-label="Tutup"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Header with Icon */}
-        <div className="flex items-center gap-3.5 mb-5">
-          <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-400/10">
+        {/* Centered Header matching TeacherAuthModal */}
+        <div className="flex flex-col items-center text-center mb-5">
+          <div className="w-13 h-13 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mb-3 shadow-xs">
             <Lock className="w-6 h-6" />
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-white font-heading">
-              Autentikasi Pengelola
-            </h3>
-            <p className="text-xs text-slate-400">
-              Khusus Administrator SDIT AL FIKRI
-            </p>
-          </div>
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Area Pengelola</span>
+          </p>
+          <h3
+            id="admin-login-modal-title"
+            className="text-lg sm:text-xl font-bold text-slate-900 font-heading"
+          >
+            Masuk Mode Admin
+          </h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-sm leading-relaxed">
+            Khusus Admin SDIT AL FIKRI untuk mengatur arsip, akun guru, dan pengaturan sekolah.
+          </p>
         </div>
 
         {/* Protection Note */}
-        <div className="p-3.5 bg-[#12141D] rounded-2xl border border-[#232838] mb-5 flex items-start gap-3">
-          <ShieldAlert className="w-4 h-4 text-sky-400 flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Menu <strong className="text-amber-400">Pengaturan &amp; Kelola Data</strong> hanya dapat diakses oleh admin untuk mencegah perubahan atau penghapusan data arsip oleh publik.
+        <div className="mb-4 p-3.5 bg-amber-50/70 rounded-2xl border border-amber-200/80 flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-slate-700 leading-relaxed">
+            Menu <strong className="text-slate-900">Pengaturan &amp; Kelola Data</strong> dikunci khusus untuk admin biar data arsip sekolah tetap aman dan rapi.
           </p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-4 p-3 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs rounded-xl flex items-center gap-2">
-            <X className="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl flex items-start gap-2 leading-relaxed">
+            <X className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
             <span className="font-medium">{error}</span>
           </div>
         )}
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Kata Sandi Admin <span className="text-rose-400">*</span>
+            <label
+              htmlFor="admin-password-input"
+              className="block text-xs font-bold text-slate-700 mb-1.5"
+            >
+              Kata Sandi Admin <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <input
@@ -148,15 +156,15 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   setPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Masukkan kata sandi..."
-                className="w-full bg-[#12141D] border border-[#282E40] text-sm text-slate-100 placeholder-slate-400 px-4 py-3 pr-11 rounded-2xl focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-all font-medium"
+                placeholder="Masukkan kata sandi admin..."
+                className="w-full h-11 bg-slate-50 border border-slate-200 focus:bg-white focus:border-amber-500 rounded-xl pl-3.5 pr-11 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-medium"
                 autoComplete="current-password"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-200 transition-colors"
-                title={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -167,25 +175,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
           </div>
 
-          {/* Remember me checkbox & Hint */}
-          <div className="flex items-center justify-between pt-1">
-            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          {/* Remember me checkbox */}
+          <div className="flex items-center justify-between pt-0.5">
+            <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded-md bg-[#12141D] border-[#2A3144] text-amber-400 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-amber-400"
+                className="w-4 h-4 rounded-md bg-white border-slate-300 text-emerald-600 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-emerald-600"
               />
               <span>Ingat sesi di perangkat ini</span>
             </label>
           </div>
 
           {/* Submit Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 text-xs font-semibold text-slate-300 hover:text-white bg-[#12141D] hover:bg-[#202534] border border-[#272D3E] rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
             >
               Batal
             </button>
@@ -193,7 +201,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               id="admin-login-submit-btn"
               type="submit"
               disabled={isSubmitting || isGoogleSubmitting}
-              className="px-5 py-2.5 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 rounded-xl shadow-lg shadow-amber-400/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <span>Memverifikasi...</span>
@@ -208,12 +216,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         </form>
 
         {/* Divider & Google Admin Sign-In for Cloud Security */}
-        <div className="mt-5 pt-4 border-t border-[#262C3F]">
+        <div className="mt-5 pt-4 border-t border-slate-200 space-y-2.5">
           <button
             type="button"
             onClick={handleGoogleLogin}
             disabled={isSubmitting || isGoogleSubmitting}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#12141D] hover:bg-[#1E2333] border border-[#2C334A] text-slate-200 text-xs font-semibold flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -239,9 +247,23 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 : 'Masuk dengan Google Admin (Cloud Sync)'}
             </span>
           </button>
-          <p className="mt-2 text-[10px] text-center text-slate-400 leading-relaxed">
-            Direkomendasikan agar perubahan checklist Tracking Soal tersinkron aman ke Firestore.
+
+          <p className="text-[11px] text-center text-slate-500 leading-relaxed">
+            Disarankan pakai Google Admin biar perubahan data dan ceklis Tracking Soal otomatis tersimpan aman di server.
           </p>
+
+          {onBackToTeacherLogin && (
+            <div className="pt-2 border-t border-slate-100 text-center">
+              <button
+                type="button"
+                onClick={onBackToTeacherLogin}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition-colors cursor-pointer"
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>Kembali ke Login Guru</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

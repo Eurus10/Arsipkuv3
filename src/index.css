@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+}
+
 :root {
   --portal-bg: #F8FAFC;
   --portal-card-bg: #FFFFFF;
@@ -17,21 +24,34 @@
 
 @layer base {
   html {
+    font-size: 14px;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     touch-action: manipulation;
   }
 
+  @media (min-width: 640px) {
+    html {
+      font-size: 15px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 15.5px;
+    }
+  }
+
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     background-color: #F8FAFC;
     color: #0F172A;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
   }
-  
+
   h1, h2, h3, .font-heading {
-    font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-heading);
   }
 }
 
@@ -136,9 +156,9 @@ input[type="number"].no-spin-button {
   width: 100%;
   min-height: 42px;
   border-radius: 12px;
-  border: 1px solid #273044;
-  background: #0f1420;
-  color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
   padding: 0 12px;
   font-size: 13px;
   font-weight: 600;
@@ -148,9 +168,9 @@ input[type="number"].no-spin-button {
 
 .print-select:focus,
 .print-field input:focus {
-  border-color: rgba(56, 189, 248, 0.75);
-  background: #131929;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  border-color: #176B45;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(23, 107, 69, 0.14);
 }
 
 .print-field {
@@ -160,7 +180,7 @@ input[type="number"].no-spin-button {
 }
 
 .print-field > span {
-  color: #94a3b8;
+  color: #475569;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;

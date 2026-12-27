@@ -188,7 +188,7 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-extrabold text-slate-900">{student.name}</h3>
+                <h3 className="text-base font-bold text-slate-900">{student.name}</h3>
                 <span className="text-xs font-semibold text-slate-500">
                   · Kelas {student.classId}
                 </span>
@@ -210,7 +210,7 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
           {/* SECTION 1: PRESTASI & PERINGKAT */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-amber-700 text-xs tracking-wide">
+              <div className="flex items-center gap-2 font-semibold text-amber-700 text-xs tracking-wide">
                 <Award className="w-4 h-4 text-amber-600" />
                 <span>Prestasi &amp; Peringkat Kelas</span>
               </div>
@@ -286,7 +286,7 @@ export const StudentCriteriaModal: React.FC<StudentCriteriaModalProps> = ({
           {/* SECTION 2: HAMBATAN & PERHATIAN KHUSUS (DIBAGI RATA SEMUA) */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-rose-700 text-xs tracking-wide">
+              <div className="flex items-center gap-2 font-semibold text-rose-700 text-xs tracking-wide">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 <span>Hambatan &amp; Perhatian Khusus</span>
               </div>

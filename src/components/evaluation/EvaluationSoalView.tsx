@@ -771,7 +771,7 @@ const handleDeleteQuestion = (
               <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                 <FileQuestion className="w-4 h-4" />
               </div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Generator & Editor Naskah Soal Evaluasi
               </h2>
             </div>
@@ -882,7 +882,7 @@ const handleDeleteQuestion = (
           <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-4">
 
             <div>
-              <h3 className="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-2">
                 <FileQuestion className="w-4 h-4 text-emerald-700" />
                 1. Sumber Pembuatan Naskah Soal
               </h3>
@@ -925,7 +925,7 @@ const handleDeleteQuestion = (
 
                 </div>
 
-                <div className="mt-3 text-sm font-extrabold text-slate-900">
+                <div className="mt-3 text-sm font-bold text-slate-900">
                   Buat Naskah Soal Baru
                 </div>
 
@@ -966,7 +966,7 @@ const handleDeleteQuestion = (
 
                 </div>
 
-                <div className="mt-3 text-sm font-extrabold text-slate-900">
+                <div className="mt-3 text-sm font-bold text-slate-900">
                   Gunakan Kisi-Kisi
                 </div>
 
@@ -991,7 +991,7 @@ const handleDeleteQuestion = (
               <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-4">
 
                 <div className="border-b border-slate-200 pb-3">
-                  <h3 className="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center gap-2">
+                  <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-emerald-700" />
                     2. Identitas Naskah Soal & Mode AI
                   </h3>
@@ -1153,11 +1153,11 @@ const handleDeleteQuestion = (
                   <div className="lg:col-span-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 flex flex-col justify-between">
                     <div>
                       <div className="text-xs font-bold text-slate-900 flex items-center justify-between mb-2">
-                        <span className="flex items-center gap-1.5 text-emerald-800 font-extrabold">
+                        <span className="flex items-center gap-1.5 text-emerald-800 font-semibold">
                           <Sparkles className="w-4 h-4 text-emerald-700" />
                           Gaya Penulisan Soal AI
                         </span>
-                        <span className="text-[9px] text-slate-500">Pilih Mode</span>
+                        <span className="text-[11px] text-slate-500">Pilih Mode</span>
                       </div>
 
                       <div className="space-y-2.5">
@@ -1171,9 +1171,9 @@ const handleDeleteQuestion = (
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                               Ringkas & Padat
-                              <span className="text-[9px] px-1.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded font-semibold">
+                              <span className="text-[11px] px-1.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded font-semibold">
                                 Default
                               </span>
                             </span>
@@ -1200,7 +1200,7 @@ const handleDeleteQuestion = (
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                               Detail & Naratif
                             </span>
                             <input
@@ -1229,7 +1229,7 @@ const handleDeleteQuestion = (
               {/* KONFIGURASI */}
               <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-4">
 
-                <h3 className="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-2">
                   <Layers className="w-4 h-4 text-emerald-700" />
                   3. Konfigurasi Jumlah & Bentuk Soal
                 </h3>
@@ -1244,7 +1244,7 @@ const handleDeleteQuestion = (
                         Bagian I. Pilihan Ganda
                       </span>
 
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                         No. 1 s.d. {pgCount}
                       </span>
 
@@ -1279,7 +1279,7 @@ const handleDeleteQuestion = (
                           }`}
                         >
                           <div>A-C</div>
-                          <div className="text-[9px] font-medium mt-0.5 opacity-75">
+                          <div className="text-[11px] font-medium mt-0.5 opacity-75">
                             3 pilihan
                           </div>
                         </button>
@@ -1296,7 +1296,7 @@ const handleDeleteQuestion = (
                           }`}
                         >
                           <div>A-D</div>
-                          <div className="text-[9px] font-medium mt-0.5 opacity-75">
+                          <div className="text-[11px] font-medium mt-0.5 opacity-75">
                             4 pilihan
                           </div>
                         </button>
@@ -1314,7 +1314,7 @@ const handleDeleteQuestion = (
                         Bagian II. Isian Singkat
                       </span>
 
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
                         No. 1 s.d. {isianCount}
                       </span>
 
@@ -1344,7 +1344,7 @@ const handleDeleteQuestion = (
                         Bagian III. Bentuk Khusus
                       </span>
 
-                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
                         No. 1 s.d. {partCCount}
                       </span>
 
@@ -1402,7 +1402,7 @@ const handleDeleteQuestion = (
                   onClick={
                     handleGenerateQuestions
                   }
-                  className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-black text-xs rounded-xl shadow-md shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
+                  className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold text-xs rounded-xl shadow-md shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
                 >
                   <Sparkles className="w-4 h-4 animate-spin-slow" />
 
@@ -1428,7 +1428,7 @@ const handleDeleteQuestion = (
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
-                    <h3 className="text-xs font-black text-emerald-800 uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-2">
                       <BookOpen className="w-4 h-4 text-emerald-700" />
                       2. Pilih Sumber Kisi-Kisi & Mode AI
                     </h3>
@@ -1438,7 +1438,7 @@ const handleDeleteQuestion = (
                   </div>
 
                   {selectedBlueprintId && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-black">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
                       <Check className="w-3.5 h-3.5" />
                       KISI-KISI TERHUBUNG
                     </span>
@@ -1496,7 +1496,7 @@ const handleDeleteQuestion = (
                                       </span>
                                     )}
 
-                                    <span className="text-xs font-black text-slate-900">
+                                    <span className="text-xs font-semibold text-slate-900">
                                       {bp.subjectName}
                                     </span>
 
@@ -1599,11 +1599,11 @@ const handleDeleteQuestion = (
                   <div className="lg:col-span-5 xl:col-span-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 flex flex-col justify-between">
                     <div>
                       <div className="text-xs font-bold text-slate-900 flex items-center justify-between mb-2">
-                        <span className="flex items-center gap-1.5 text-emerald-800 font-extrabold">
+                        <span className="flex items-center gap-1.5 text-emerald-800 font-semibold">
                           <Sparkles className="w-4 h-4 text-emerald-700" />
                           Gaya Penulisan Soal AI
                         </span>
-                        <span className="text-[9px] text-slate-500">Pilih Mode</span>
+                        <span className="text-[11px] text-slate-500">Pilih Mode</span>
                       </div>
 
                       <div className="space-y-2.5">
@@ -1617,9 +1617,9 @@ const handleDeleteQuestion = (
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                               Ringkas & Padat
-                              <span className="text-[9px] px-1.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded font-semibold">
+                              <span className="text-[11px] px-1.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded font-semibold">
                                 Default
                               </span>
                             </span>
@@ -1646,7 +1646,7 @@ const handleDeleteQuestion = (
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                               Detail & Naratif
                             </span>
                             <input
@@ -1686,7 +1686,7 @@ const handleDeleteQuestion = (
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                 Kisi-Kisi Terhubung & Siap
                               </div>
-                              <div className="text-[11px] text-slate-900 mt-1 font-extrabold">
+                              <div className="text-[11px] text-slate-900 mt-1 font-semibold">
                                 {activeBp.subjectName} • Kls {activeBp.className}
                               </div>
                               <div className="text-[10px] text-slate-600 mt-0.5">
@@ -1729,7 +1729,7 @@ const handleDeleteQuestion = (
                   onClick={
                     handleGenerateQuestions
                   }
-                  className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs rounded-xl shadow-md shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
+                  className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs rounded-xl shadow-md shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
                 >
 
                   <Sparkles className="w-4 h-4 animate-spin-slow" />
@@ -1823,7 +1823,7 @@ const handleDeleteQuestion = (
 
                 <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
 
-                  <span className="text-xs font-black text-emerald-800">
+                  <span className="text-xs font-semibold text-emerald-800">
                     Bagian I. Pilihan Ganda
                     {' '}
                     (Nomor 1 s.d.
@@ -1854,7 +1854,7 @@ const handleDeleteQuestion = (
 
                             <div className="flex items-center gap-2">
 
-                              <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-black text-xs">
+                              <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-semibold text-xs">
                                 {q.number}
                               </span>
 
@@ -2113,7 +2113,7 @@ const handleDeleteQuestion = (
 
                 <div className="px-4 py-2.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between">
 
-                  <span className="text-xs font-black text-sky-800">
+                  <span className="text-xs font-semibold text-sky-800">
                     Bagian II. Isian Singkat
                     {' '}
                     (Nomor 1 s.d.
@@ -2144,7 +2144,7 @@ const handleDeleteQuestion = (
 
                             <div className="flex items-center gap-2">
 
-                              <span className="w-6 h-6 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-center font-black text-xs">
+                              <span className="w-6 h-6 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-center font-semibold text-xs">
                                 {q.number}
                               </span>
 
@@ -2354,7 +2354,7 @@ const handleDeleteQuestion = (
 
                 <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
 
-                  <span className="text-xs font-black text-amber-800">
+                  <span className="text-xs font-semibold text-amber-800">
                     Bagian III. Menjodohkan / Uraian
                     {' '}
                     (Nomor 1 s.d.
@@ -2383,7 +2383,7 @@ const handleDeleteQuestion = (
 
                           <div className="flex items-center gap-2">
 
-                            <span className="w-7 h-7 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center font-black text-xs">
+                            <span className="w-7 h-7 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center font-semibold text-xs">
                               {q.number}
                             </span>
 
@@ -2543,7 +2543,7 @@ const handleDeleteQuestion = (
 
                                 <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
 
-                                  <span className="text-[11px] font-black text-sky-700">
+                                  <span className="text-[11px] font-semibold text-sky-700">
                                     KOLOM A
                                     {' '}
                                     (Pernyataan / Stimulus)
@@ -2571,7 +2571,7 @@ const handleDeleteQuestion = (
 
                                 <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
 
-                                  <span className="text-[11px] font-black text-amber-700">
+                                  <span className="text-[11px] font-semibold text-amber-700">
                                     KOLOM B
                                     {' '}
                                     (Pilihan Pasangan)

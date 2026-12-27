@@ -798,85 +798,53 @@ export const TemplateDownloadSection: React.FC<
     switch (category) {
       case 'analisis_soal':
         return {
-          cardBg:
-            'bg-gradient-to-br from-[#121E28] via-[#14232F] to-[#111A24]',
-          cardBorder:
-            'border-cyan-500/30 hover:border-cyan-400/70',
-          hoverGlow:
-            'group-hover:shadow-cyan-500/15',
-          ambientGradient:
-            'from-cyan-500/20 to-teal-500/0',
-          iconBg:
-            'bg-cyan-500/15 border border-cyan-500/30 text-cyan-300',
-          badgeBg:
-            'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
-          btnBg:
-            'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold shadow-cyan-500/20',
-          titleHover:
-            'group-hover:text-cyan-300',
+          cardBg: 'bg-white',
+          cardBorder: 'border-cyan-200 hover:border-cyan-400',
+          hoverGlow: 'group-hover:shadow-cyan-500/10',
+          ambientGradient: 'from-cyan-50 to-teal-50/0',
+          iconBg: 'bg-cyan-50 border border-cyan-200 text-cyan-700',
+          badgeBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+          btnBg: 'bg-cyan-600 hover:bg-cyan-700 text-white font-bold shadow-cyan-500/20',
+          titleHover: 'group-hover:text-cyan-700',
           buttonIcon: Download,
         };
 
       case 'rapor':
         return {
-          cardBg:
-            'bg-gradient-to-br from-[#241A14] via-[#2A1E14] to-[#1A1412]',
-          cardBorder:
-            'border-amber-500/30 hover:border-amber-400/70',
-          hoverGlow:
-            'group-hover:shadow-amber-500/15',
-          ambientGradient:
-            'from-amber-500/20 to-orange-500/0',
-          iconBg:
-            'bg-amber-500/15 border border-amber-500/30 text-amber-300',
-          badgeBg:
-            'bg-amber-500/15 text-amber-300 border-amber-500/30',
-          btnBg:
-            'bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold shadow-amber-500/20',
-          titleHover:
-            'group-hover:text-amber-300',
+          cardBg: 'bg-white',
+          cardBorder: 'border-amber-200 hover:border-amber-400',
+          hoverGlow: 'group-hover:shadow-amber-500/10',
+          ambientGradient: 'from-amber-50 to-orange-50/0',
+          iconBg: 'bg-amber-50 border border-amber-200 text-amber-700',
+          badgeBg: 'bg-amber-50 text-amber-700 border-amber-200',
+          btnBg: 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-amber-500/20',
+          titleHover: 'group-hover:text-amber-700',
           buttonIcon: Download,
         };
 
       case 'folder_soal':
         return {
-          cardBg:
-            'bg-gradient-to-br from-[#12221E] via-[#142A24] to-[#0F1B18]',
-          cardBorder:
-            'border-emerald-500/30 hover:border-emerald-400/70',
-          hoverGlow:
-            'group-hover:shadow-emerald-500/15',
-          ambientGradient:
-            'from-emerald-500/20 to-teal-500/0',
-          iconBg:
-            'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300',
-          badgeBg:
-            'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-          btnBg:
-            'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold shadow-emerald-500/20',
-          titleHover:
-            'group-hover:text-emerald-300',
+          cardBg: 'bg-white',
+          cardBorder: 'border-emerald-200 hover:border-emerald-400',
+          hoverGlow: 'group-hover:shadow-emerald-500/10',
+          ambientGradient: 'from-emerald-50 to-teal-50/0',
+          iconBg: 'bg-emerald-50 border border-emerald-200 text-emerald-700',
+          badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          btnBg: 'bg-[#176B45] hover:bg-[#125335] text-white font-bold shadow-emerald-500/20',
+          titleHover: 'group-hover:text-[#176B45]',
           buttonIcon: FolderOpen,
         };
 
       case 'tracking_soal':
         return {
-          cardBg:
-            'bg-gradient-to-br from-[#1E122E] via-[#251538] to-[#180E24]',
-          cardBorder:
-            'border-purple-500/30 hover:border-purple-400/70',
-          hoverGlow:
-            'group-hover:shadow-purple-500/15',
-          ambientGradient:
-            'from-purple-500/20 to-indigo-500/0',
-          iconBg:
-            'bg-purple-500/15 border border-purple-500/30 text-purple-300',
-          badgeBg:
-            'bg-purple-500/15 text-purple-300 border-purple-500/30',
-          btnBg:
-            'bg-purple-500 hover:bg-purple-400 text-white font-bold shadow-purple-500/20',
-          titleHover:
-            'group-hover:text-purple-300',
+          cardBg: 'bg-white',
+          cardBorder: 'border-purple-200 hover:border-purple-400',
+          hoverGlow: 'group-hover:shadow-purple-500/10',
+          ambientGradient: 'from-purple-50 to-indigo-50/0',
+          iconBg: 'bg-purple-50 border border-purple-200 text-purple-700',
+          badgeBg: 'bg-purple-50 text-purple-700 border-purple-200',
+          btnBg: 'bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-purple-500/20',
+          titleHover: 'group-hover:text-purple-700',
           buttonIcon: ClipboardList,
         };
     }
@@ -1446,7 +1414,7 @@ export const TemplateDownloadSection: React.FC<
                   <rect x="40" y="44" width="16" height="7" rx="2.5" fill="#d1fae5" />
                   <rect x="20" y="55" width="16" height="7" rx="2.5" fill="#d1fae5" />
                   <rect x="40" y="55" width="16" height="7" rx="2.5" fill="#ecfeff" />
-                  <text x="38" y="21.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
+                  <text x="38" y="21.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="700" fontFamily="Plus Jakarta Sans, sans-serif">
                     XLSX
                   </text>
                   <circle cx="58" cy="56" r="14" fill="#0891b2" stroke="#ffffff" strokeWidth="2.5" />
@@ -1639,7 +1607,7 @@ export const TemplateDownloadSection: React.FC<
 
       {showScoreCalculator && (
         <div
-          className="fixed inset-0 z-[65] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md"
+          className="fixed inset-0 z-[65] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (
               event.target ===
@@ -1650,34 +1618,32 @@ export const TemplateDownloadSection: React.FC<
           }}
         >
 
-          <div className="w-full max-w-[440px] rounded-[28px] bg-[#0B101D]/95 backdrop-blur-2xl border border-cyan-500/25 shadow-[0_20px_60px_rgba(0,0,0,0.85)] text-slate-100 overflow-hidden relative transition-all">
+          <div className="w-full max-w-[440px] rounded-[28px] bg-white border border-slate-200 shadow-2xl text-slate-800 overflow-hidden relative transition-all">
 
-            {/* Decorative Background Elements */}
-            <div className="absolute top-0 right-0 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="h-1.5 w-full bg-gradient-to-r from-cyan-500 via-[#176B45] to-amber-400" />
 
             {/* ==================================================
                 HEADER POPUP
                 ================================================== */}
-            <div className="relative px-5 pt-5 pb-4 border-b border-slate-800/80">
+            <div className="relative px-5 pt-4 pb-4 border-b border-slate-200 bg-slate-50/70">
               {/* Subtle A+ Watermark in Top Right Background */}
-              <div className="absolute top-2 right-14 opacity-10 select-none pointer-events-none flex items-center gap-1 text-cyan-300 font-black text-4xl tracking-tighter">
+              <div className="absolute top-2 right-14 opacity-10 select-none pointer-events-none flex items-center gap-1 text-cyan-700 font-bold text-4xl tracking-tighter">
                 <GraduationCap className="w-10 h-10" />
                 <span>A+</span>
               </div>
 
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400/20 to-amber-600/10 border border-amber-400/35 flex items-center justify-center flex-shrink-0 shadow-[0_0_15px_rgba(251,191,36,0.15)] text-amber-400">
-                    <Calculator className="w-5 h-5 drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]" />
+                  <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center flex-shrink-0 text-amber-600 shadow-xs">
+                    <Calculator className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-base font-black text-white tracking-tight flex items-center gap-1.5">
+                    <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
                       Kalkulator Skor Nilai
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
                     </h3>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Hitung nilai berdasarkan jumlah soal dan jawaban benar.
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Cek nilai siswa cepat dari jumlah soal &amp; jawaban benar.
                     </p>
                   </div>
                 </div>
@@ -1685,7 +1651,7 @@ export const TemplateDownloadSection: React.FC<
                 <button
                   type="button"
                   onClick={() => setShowScoreCalculator(false)}
-                  className="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer flex-shrink-0 border border-slate-700/60"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer flex-shrink-0"
                   aria-label="Tutup kalkulator"
                 >
                   <X className="w-4 h-4" />
@@ -1696,15 +1662,15 @@ export const TemplateDownloadSection: React.FC<
             {/* ==================================================
                 FORM KALKULATOR (INPUTS)
                 ================================================== */}
-            <div className="p-5 space-y-3.5">
+            <div className="p-5 space-y-3.5 bg-white">
               
               {/* JUMLAH SOAL */}
-              <div className="p-3 rounded-2xl bg-[#0F1626]/80 border border-slate-800/90 transition-all focus-within:border-slate-600">
-                <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-400 mb-1.5">
-                  <div className="w-5 h-5 rounded-md bg-slate-800 flex items-center justify-center text-slate-300">
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 transition-all focus-within:bg-white focus-within:border-slate-400">
+                <label className="flex items-center gap-2 text-[11px] font-bold text-slate-600 mb-1.5">
+                  <div className="w-5 h-5 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-600">
                     <FileText className="w-3 h-3" />
                   </div>
-                  <span>Jumlah Soal</span>
+                  <span>Total Semua Soal</span>
                 </label>
                 <input
                   type="number"
@@ -1714,17 +1680,17 @@ export const TemplateDownloadSection: React.FC<
                   value={scoreTotalQuestions}
                   onChange={(e) => setScoreTotalQuestions(e.target.value)}
                   placeholder="Contoh: 40"
-                  className="w-full bg-transparent px-1 text-base font-black text-white outline-none placeholder:text-slate-600"
+                  className="w-full bg-transparent px-1 text-base font-bold text-slate-900 outline-none placeholder:text-slate-400"
                 />
               </div>
 
               {/* SOAL BENAR */}
-              <div className="p-3 rounded-2xl bg-[#0F1626]/90 border border-cyan-400/60 shadow-[0_0_15px_rgba(34,211,238,0.12)] transition-all focus-within:border-cyan-300 focus-within:shadow-[0_0_20px_rgba(34,211,238,0.25)]">
-                <label className="flex items-center gap-2 text-[11px] font-bold text-cyan-400 mb-1.5">
-                  <div className="w-5 h-5 rounded-md bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
+              <div className="p-3 rounded-2xl bg-cyan-50/50 border border-cyan-300 transition-all focus-within:bg-white focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/15">
+                <label className="flex items-center gap-2 text-[11px] font-bold text-cyan-700 mb-1.5">
+                  <div className="w-5 h-5 rounded-md bg-cyan-100 text-cyan-700 flex items-center justify-center">
                     <CheckSquare className="w-3 h-3" />
                   </div>
-                  <span>Jumlah Soal Benar</span>
+                  <span>Jumlah Jawaban Benar</span>
                 </label>
                 <input
                   type="number"
@@ -1734,7 +1700,7 @@ export const TemplateDownloadSection: React.FC<
                   value={scoreCorrectAnswers}
                   onChange={(e) => setScoreCorrectAnswers(e.target.value)}
                   placeholder="Contoh: 33"
-                  className="w-full bg-transparent px-1 text-base font-black text-white outline-none placeholder:text-slate-600"
+                  className="w-full bg-transparent px-1 text-base font-bold text-slate-900 outline-none placeholder:text-slate-400"
                 />
               </div>
 
@@ -1758,9 +1724,9 @@ export const TemplateDownloadSection: React.FC<
 
                 if (invalid) {
                   return (
-                    <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-center">
-                      <p className="text-xs font-bold text-rose-300">
-                        Jumlah soal benar tidak boleh lebih banyak dari jumlah soal.
+                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center">
+                      <p className="text-xs font-bold text-rose-700">
+                        Jawaban benar nggak boleh lebih banyak dari total soal ya.
                       </p>
                     </div>
                   );
@@ -1768,16 +1734,16 @@ export const TemplateDownloadSection: React.FC<
 
                 if (!hasTotal || !hasCorrect) {
                   return (
-                    <div className="rounded-2xl border border-slate-800 bg-[#0F1626]/60 p-5 text-center">
-                      <div className="flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-500">
-                        <BarChart2 className="w-3.5 h-3.5 text-slate-500" />
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        <BarChart2 className="w-3.5 h-3.5 text-slate-400" />
                         <span>Hasil Skor Nilai</span>
                       </div>
-                      <div className="mt-3 text-4xl font-black text-slate-700">
+                      <div className="mt-3 text-4xl font-bold text-slate-300">
                         —
                       </div>
                       <p className="mt-1 text-[11px] text-slate-500">
-                        Masukkan jumlah soal dan jawaban benar.
+                        Isi total soal &amp; jawaban benar dulu di atas.
                       </p>
                     </div>
                   );
@@ -1786,27 +1752,25 @@ export const TemplateDownloadSection: React.FC<
                 const finalScore = Math.round((correct / total) * 100);
                 const percentage = Math.min(100, Math.max(0, finalScore));
 
-                // SVG Circle calculation
                 const radius = 42;
                 const circumference = 2 * Math.PI * radius;
                 const strokeDashoffset =
                   circumference - (percentage / 100) * circumference;
 
-                // Motivational badge
-                let motivation = 'Terus tingkatkan hasil belajarnya!';
+                let motivation = 'Terus semangat belajar ya!';
                 if (percentage >= 90)
-                  motivation = 'Sempurna! Pertahankan prestasimu!';
+                  motivation = 'Keren banget! Pertahankan nilainya!';
                 else if (percentage >= 80)
-                  motivation = 'Sangat baik! Terus tingkatkan hasil belajarnya!';
+                  motivation = 'Mantap! Sudah bagus sekali!';
                 else if (percentage >= 70)
-                  motivation = 'Bagus! Cukup memuaskan!';
-                else motivation = 'Semangat belajar dan tingkatkan lagi!';
+                  motivation = 'Bagus! Sudah tuntas, tinggal poles dikit lagi!';
+                else motivation = 'Ayo semangat lagi, pasti bisa lebih baik!';
 
                 return (
-                  <div className="relative rounded-2xl border border-cyan-500/35 bg-gradient-to-br from-cyan-950/40 via-[#0C1525]/90 to-emerald-950/30 p-4 sm:p-5 shadow-[0_0_30px_rgba(34,211,238,0.12)] overflow-hidden space-y-3.5">
+                  <div className="relative rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50/70 via-white to-emerald-50/60 p-4 sm:p-5 overflow-hidden space-y-3.5">
                     {/* Card Title */}
-                    <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-cyan-400">
-                      <BarChart2 className="w-4 h-4 text-cyan-400" />
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-700">
+                      <BarChart2 className="w-4 h-4 text-cyan-600" />
                       <span>Hasil Skor Nilai</span>
                     </div>
 
@@ -1815,39 +1779,33 @@ export const TemplateDownloadSection: React.FC<
                       {/* Left: Circular Progress Ring */}
                       <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
                         <svg className="w-28 h-28 transform -rotate-90">
-                          {/* Track Ring */}
                           <circle
                             cx="56"
                             cy="56"
                             r={radius}
-                            className="stroke-slate-800/80"
+                            className="stroke-slate-200"
                             strokeWidth="9"
                             fill="transparent"
                           />
-                          {/* Progress Ring */}
                           <circle
                             cx="56"
                             cy="56"
                             r={radius}
-                            className="stroke-cyan-400 transition-all duration-700 ease-out"
+                            className="stroke-cyan-600 transition-all duration-700 ease-out"
                             strokeWidth="9"
                             strokeDasharray={circumference}
                             strokeDashoffset={strokeDashoffset}
                             strokeLinecap="round"
                             fill="transparent"
-                            style={{
-                              filter:
-                                'drop-shadow(0px 0px 8px rgba(34, 211, 238, 0.7))',
-                            }}
                           />
                         </svg>
 
                         {/* Text inside ring */}
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                          <span className="text-3xl sm:text-4xl font-black text-white leading-none tracking-tight">
+                          <span className="text-3xl sm:text-4xl font-bold text-slate-900 leading-none tracking-tight">
                             {finalScore}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-400 mt-0.5">
+                          <span className="text-[10px] font-bold text-slate-500 mt-0.5">
                             / 100
                           </span>
                         </div>
@@ -1855,30 +1813,30 @@ export const TemplateDownloadSection: React.FC<
 
                       {/* Right: Badge & Motivational Message */}
                       <div className="flex-1 space-y-2 text-left pl-1">
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold shadow-inner">
-                          <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold">
+                          <CheckCircle2 className="w-4 h-4 text-cyan-600 shrink-0" />
                           <span>
-                            <strong className="text-white font-extrabold">
+                            <strong className="text-slate-900 font-bold">
                               {correct} dari {total}
                             </strong>{' '}
-                            soal benar
+                            benar
                           </span>
                         </div>
 
-                        <p className="text-[11px] font-medium italic text-slate-300 leading-snug">
+                        <p className="text-[11px] font-medium italic text-slate-600 leading-snug">
                           "{motivation}"
                         </p>
                       </div>
                     </div>
 
                     {/* Bottom Formula Box */}
-                    <div className="pt-2.5 border-t border-cyan-500/15 flex items-center justify-center gap-1.5 text-[10.5px] font-medium text-cyan-300/80 bg-cyan-950/30 rounded-xl py-1.5 px-3">
-                      <FlaskConical className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <div className="pt-2.5 border-t border-cyan-200 flex items-center justify-center gap-1.5 text-[10.5px] font-medium text-cyan-800 bg-cyan-50/70 rounded-xl py-1.5 px-3">
+                      <FlaskConical className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
                       <span>
-                        <strong className="font-bold text-cyan-200">
+                        <strong className="font-bold text-cyan-900">
                           Rumus:
                         </strong>{' '}
-                        (Soal Benar ÷ Jumlah Soal) × 100
+                        (Soal Benar &divide; Jumlah Soal) &times; 100
                       </span>
                     </div>
                   </div>
@@ -1889,11 +1847,11 @@ export const TemplateDownloadSection: React.FC<
             {/* ==================================================
                 FOOTER
                 ================================================== */}
-            <div className="px-5 py-3.5 border-t border-slate-800/80 flex items-center justify-end bg-[#080C16]/50">
+            <div className="px-5 py-3.5 border-t border-slate-200 flex items-center justify-end bg-slate-50/70">
               <button
                 type="button"
                 onClick={() => setShowScoreCalculator(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-bold transition-all cursor-pointer border border-slate-700/60 flex items-center gap-1.5 shadow-md active:scale-95"
+                className="px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Tutup</span>
@@ -2240,7 +2198,7 @@ export const TemplateDownloadSection: React.FC<
                                 </span>
                               </th>
                               <th className="px-1 py-2.5 text-center">
-                                <span className="inline-block text-xs font-extrabold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80">
+                                <span className="inline-block text-xs font-semibold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80">
                                   Total
                                 </span>
                               </th>
@@ -2269,7 +2227,7 @@ export const TemplateDownloadSection: React.FC<
                                   {row.essay}
                                 </td>
                                 <td className="px-1 py-2.5 text-center">
-                                  <span className="inline-flex min-w-[32px] h-6 px-1.5 items-center justify-center rounded-md bg-emerald-50 border border-emerald-200/80 text-xs sm:text-sm font-extrabold text-emerald-800 tabular-nums">
+                                  <span className="inline-flex min-w-[32px] h-6 px-1.5 items-center justify-center rounded-md bg-emerald-50 border border-emerald-200/80 text-xs sm:text-sm font-semibold text-emerald-800 tabular-nums">
                                     {Number(row.pg || 0) +
                                       Number(row.isian || 0) +
                                       Number(row.essay || 0)}

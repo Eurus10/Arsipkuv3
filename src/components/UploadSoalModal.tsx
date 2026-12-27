@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Send,
@@ -27,6 +27,8 @@ interface UploadSoalModalProps {
   onSubmit: (data: Omit<ExamSubmissionItem, 'id' | 'submittedAt'>) => Promise<void>;
   availableYears?: string[];
   config?: ExamUploadConfig;
+  defaultTeacherName?: string;
+  defaultTeacherPhone?: string;
 }
 
 const DEFAULT_YEAR_OPTIONS = ['2025/2026', '2024/2025', '2023/2024'];
@@ -37,12 +39,14 @@ export const UploadSoalModal: React.FC<UploadSoalModalProps> = ({
   onSubmit,
   availableYears = DEFAULT_YEAR_OPTIONS,
   config,
+  defaultTeacherName = '',
+  defaultTeacherPhone = '',
 }) => {
   const safeYears = availableYears && availableYears.length > 0 ? availableYears : DEFAULT_YEAR_OPTIONS;
   const initialYear = safeYears.find((y) => y !== 'Semua Tahun') || '2025/2026';
 
-  const [teacherName, setTeacherName] = useState('');
-  const [teacherPhone, setTeacherPhone] = useState('');
+  const [teacherName, setTeacherName] = useState(defaultTeacherName);
+  const [teacherPhone, setTeacherPhone] = useState(defaultTeacherPhone);
   const [subject, setSubject] = useState(SUBJECTS_SOAL[1] || 'Matematika');
   const [classLevel, setClassLevel] = useState(CLASS_LEVELS[1] || 'Kelas 1');
   const [examType, setExamType] = useState(EXAM_TYPES[1] || 'STS Ganjil (Sumatif Tengah Semester 1)');
@@ -57,16 +61,27 @@ export const UploadSoalModal: React.FC<UploadSoalModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      if (defaultTeacherName) {
+        setTeacherName((prev) => (prev.trim() ? prev : defaultTeacherName));
+      }
+      if (defaultTeacherPhone) {
+        setTeacherPhone((prev) => (prev.trim() ? prev : defaultTeacherPhone));
+      }
+    }
+  }, [isOpen, defaultTeacherName, defaultTeacherPhone]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!teacherName.trim()) {
-      setErrorMsg('Mohon lengkapi Nama Guru Pengampu.');
+      setErrorMsg('Isi nama guru pembuat soal dulu ya.');
       return;
     }
     if (!driveUrl.trim() || !isValidUrl(driveUrl)) {
-      setErrorMsg('Mohon masukkan tautan berkas / folder Google Drive yang valid.');
+      setErrorMsg('Link Google Drive soalnya belum pas nih. Pastikan diawali https://...');
       return;
     }
 
@@ -91,14 +106,14 @@ export const UploadSoalModal: React.FC<UploadSoalModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      setErrorMsg('Gagal mengirim setoran soal: ' + (err?.message || 'Terjadi kesalahan'));
+      setErrorMsg('Yah, gagal mengirim setoran soal: ' + (err?.message || 'coba lagi ya'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in font-sans">
       <div
         id="modal-upload-soal-form"
         className="w-full max-w-2xl bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-2xl relative text-slate-800 max-h-[92vh] overflow-y-auto"
@@ -119,31 +134,31 @@ export const UploadSoalModal: React.FC<UploadSoalModalProps> = ({
           </div>
           <div>
             <h3 className="text-base sm:text-xl font-bold text-slate-900 font-heading">
-              Formulir Setor Soal Ujian Guru
+              Kirim Setoran Soal Ujian
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Kirimkan berkas naskah soal ujian, kisi-kisi, dan kunci jawaban untuk panitia asesmen
+              Setor naskah soal, kisi-kisi, dan kunci jawaban buat tim panitia ujian
             </p>
           </div>
         </div>
 
-        {/* Google Drive Dropzone Quick Helper Banner */}
-        <div className="mb-5 p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-          <div className="text-xs">
-            <span className="font-bold text-slate-900 flex items-center gap-1.5 mb-0.5">
+        {/* Google Drive 3-Step Quick Helper Banner */}
+        <div className="mb-5 p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+          <div className="text-xs space-y-1">
+            <span className="font-bold text-slate-900 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Folder Google Drive Utama Tersedia
+              Cara Setor Biar Nggak Bingung:
             </span>
             <p className="text-slate-600 text-[11px] leading-relaxed">
-              Bapak/Ibu guru dapat langsung meletakkan file soal ke folder Google Drive bersama sekolah, lalu tempelkan link file pada formulir di bawah.
+              <strong>1.</strong> Klik <strong>Buka Drive</strong> &amp; taruh file soalmu di sana &rarr; <strong>2.</strong> Salin link file-nya &rarr; <strong>3.</strong> Tempel di kolom link di bawah.
             </p>
           </div>
           <button
             type="button"
             onClick={() => openExternalDriveUrl(config?.driveFolderUrl)}
-            className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+            className="flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
-            <span>Buka Drive Folder</span>
+            <span>Buka Folder Drive</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -177,13 +192,13 @@ export const UploadSoalModal: React.FC<UploadSoalModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                No. WhatsApp / Kontak (Opsional)
+                No. WhatsApp (Opsional)
               </label>
               <input
                 type="text"
                 value={teacherPhone}
                 onChange={(e) => setTeacherPhone(e.target.value)}
-                placeholder="Contoh: 081234567890"
+                placeholder="Biar panitia gampang konfirmasi"
                 className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500 transition-all placeholder:text-slate-400"
               />
             </div>

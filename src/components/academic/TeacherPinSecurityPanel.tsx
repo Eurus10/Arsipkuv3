@@ -169,7 +169,7 @@ export const TeacherPinSecurityPanel: React.FC<TeacherPinSecurityPanelProps> = (
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <span>Keamanan Akses & Reset PIN e-Rapor Guru</span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold uppercase tracking-wider">
                 Khusus Admin
               </span>
             </h3>
@@ -194,7 +194,7 @@ export const TeacherPinSecurityPanel: React.FC<TeacherPinSecurityPanelProps> = (
         <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 flex items-center justify-between shadow-xs">
           <div>
             <p className="text-[11px] text-slate-500 font-semibold">Total Guru</p>
-            <p className="text-lg font-black text-slate-900 mt-0.5">{stats.total}</p>
+            <p className="text-lg font-bold text-slate-900 mt-0.5">{stats.total}</p>
           </div>
           <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold">
             {stats.total}
@@ -204,7 +204,7 @@ export const TeacherPinSecurityPanel: React.FC<TeacherPinSecurityPanelProps> = (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 flex items-center justify-between shadow-xs">
           <div>
             <p className="text-[11px] text-emerald-800 font-semibold">PIN Terpasang</p>
-            <p className="text-lg font-black text-emerald-900 mt-0.5">{stats.withPin}</p>
+            <p className="text-lg font-bold text-emerald-900 mt-0.5">{stats.withPin}</p>
           </div>
           <div className="w-8 h-8 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center">
             <CheckCircle2 className="w-4 h-4" />
@@ -214,7 +214,7 @@ export const TeacherPinSecurityPanel: React.FC<TeacherPinSecurityPanelProps> = (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between shadow-xs">
           <div>
             <p className="text-[11px] text-slate-600 font-semibold">Belum Buat PIN</p>
-            <p className="text-lg font-black text-slate-800 mt-0.5">{stats.withoutPin}</p>
+            <p className="text-lg font-bold text-slate-800 mt-0.5">{stats.withoutPin}</p>
           </div>
           <div className="w-8 h-8 rounded-lg bg-slate-200/80 border border-slate-300 text-slate-600 flex items-center justify-center">
             <Clock className="w-4 h-4" />
@@ -224,7 +224,7 @@ export const TeacherPinSecurityPanel: React.FC<TeacherPinSecurityPanelProps> = (
         <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 flex items-center justify-between shadow-xs">
           <div>
             <p className="text-[11px] text-rose-800 font-semibold">Akun Diblokir</p>
-            <p className="text-lg font-black text-rose-900 mt-0.5">{stats.blocked}</p>
+            <p className="text-lg font-bold text-rose-900 mt-0.5">{stats.blocked}</p>
           </div>
           <div className="w-8 h-8 rounded-lg bg-rose-100 border border-rose-200 text-rose-700 flex items-center justify-center">
             <UserX className="w-4 h-4" />
@@ -447,7 +447,7 @@ export const TeacherPinSecurityPanel: React.FC<TeacherPinSecurityPanelProps> = (
                 type="button"
                 onClick={handleConfirmReset}
                 disabled={isResetting}
-                className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm shadow-amber-600/20 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-2 shadow-sm shadow-amber-600/20 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
               >
                 {isResetting ? (
                   <>

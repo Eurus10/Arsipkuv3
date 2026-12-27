@@ -66,48 +66,48 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
   const getTemplateIcon = () => {
     switch (template.category as string) {
       case 'analisis_soal':
-        return <FileSpreadsheet className="w-5 h-5 text-cyan-400" />;
+        return <FileSpreadsheet className="w-5 h-5 text-cyan-600" />;
       case 'rapor':
-        return <GraduationCap className="w-5 h-5 text-amber-400" />;
+        return <GraduationCap className="w-5 h-5 text-amber-600" />;
       case 'kop_soal':
       default:
-        return <LayoutTemplate className="w-5 h-5 text-indigo-400" />;
+        return <LayoutTemplate className="w-5 h-5 text-indigo-600" />;
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
       <div
         id="modal-edit-template"
-        className="w-full max-w-lg bg-[#181B26] border border-[#2B3245] rounded-3xl p-6 sm:p-7 shadow-2xl relative text-slate-100"
+        className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-2xl relative text-slate-800"
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-[#252B3B] transition-colors cursor-pointer"
+          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Modal Header */}
-        <div className="flex items-center gap-3 mb-5 pb-4 border-b border-[#24293A]">
-          <div className="w-10 h-10 rounded-2xl bg-[#12141D] border border-[#2B3245] flex items-center justify-center flex-shrink-0 shadow-inner">
+        <div className="flex items-center gap-3 mb-5 pb-4 border-b border-slate-200">
+          <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0 shadow-xs">
             {getTemplateIcon()}
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white font-heading">
-              Edit Link Unduhan Template
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 font-heading">
+              Edit Link Template Unduhan
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Ubah tautan file template Google Docs/Sheets/Drive untuk guru
+            <p className="text-xs text-slate-500 mt-0.5">
+              Ubah link Google Docs/Sheets/Drive biar guru gampang unduhnya
             </p>
           </div>
         </div>
 
         {/* Error Notification */}
         {errorMsg && (
-          <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
             {errorMsg}
           </div>
         )}
@@ -115,34 +115,34 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Judul Template <span className="text-amber-400">*</span>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Judul Template <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#12141D] border border-[#272D3E] rounded-xl text-sm text-slate-100 focus:outline-none focus:border-amber-400 transition-all font-medium"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500 transition-all font-medium"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Deskripsi Singkat
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Penjelasan Singkat
             </label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Contoh: Format analisis butir soal & kisi-kisi asesmen"
-              className="w-full px-3.5 py-2.5 bg-[#12141D] border border-[#272D3E] rounded-xl text-sm text-slate-100 focus:outline-none focus:border-amber-400 transition-all"
+              placeholder="Contoh: Format analisis butir soal & kisi-kisi"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500 transition-all"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Format File
               </label>
               <input
@@ -150,25 +150,25 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                 value={fileFormat}
                 onChange={(e) => setFileFormat(e.target.value)}
                 placeholder="Contoh: Excel (.xlsx) / Word (.docx)"
-                className="w-full px-3.5 py-2.5 bg-[#12141D] border border-[#272D3E] rounded-xl text-sm text-slate-100 focus:outline-none focus:border-amber-400 transition-all"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500 transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Kategori
               </label>
               <input
                 type="text"
                 disabled
                 value={template.category.replace('_', ' ').toUpperCase()}
-                className="w-full px-3.5 py-2.5 bg-[#12141D]/60 border border-[#272D3E] rounded-xl text-sm text-slate-400 cursor-not-allowed"
+                className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 cursor-not-allowed"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Tautan Google Drive / Docs / Sheets <span className="text-amber-400">*</span>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Link Google Drive / Docs / Sheets <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <LinkIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -178,27 +178,27 @@ export const EditTemplateModal: React.FC<EditTemplateModalProps> = ({
                 value={driveUrl}
                 onChange={(e) => setDriveUrl(e.target.value)}
                 placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-                className="w-full pl-10 pr-4 py-2.5 bg-[#12141D] border border-[#272D3E] rounded-xl text-sm text-slate-100 focus:outline-none focus:border-amber-400 transition-all font-mono text-xs"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-amber-500 transition-all font-mono text-xs"
               />
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Pastikan akses Google Drive / Docs diatur ke <em>"Siapa saja yang memiliki link dapat melihat/mengunduh"</em>.
+            <p className="text-[11px] text-slate-500 mt-1">
+              Pastikan izin file Drive-nya diatur ke <em>"Siapa saja yang memiliki link dapat melihat/mengunduh"</em> ya.
             </p>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-3">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-300 bg-[#12141D] hover:bg-[#202534] border border-[#272D3E] rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2 text-xs sm:text-sm font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-5 py-2 text-xs sm:text-sm font-bold text-slate-950 bg-amber-500 hover:bg-amber-400 rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5"
             >
               {isSaving ? (
                 <>

@@ -237,7 +237,7 @@ export const AcademicPeriodPanel: React.FC<AcademicPeriodPanelProps> = ({ showNo
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Periode Aktif Saat Ini</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Periode Aktif Saat Ini</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
               </div>
               <p className="text-sm font-bold text-slate-900 mt-0.5">{activePeriod.label}</p>

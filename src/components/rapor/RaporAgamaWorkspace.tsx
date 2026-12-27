@@ -21,6 +21,7 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   Settings,
@@ -48,6 +49,8 @@ import {
   ClassScoresMap,
   addCustomRaporAgamaItem,
   archiveRaporAgamaItem,
+  clearRaporAgamaMetaCache,
+  clearRaporAgamaSyncErrors,
   deleteCustomRaporAgamaItem,
   doesTeacherMatchSignature,
   fetchRaporAgamaClassScores,
@@ -55,6 +58,7 @@ import {
   fetchRaporAgamaMentors,
   fetchRaporAgamaSettings,
   filterItemsForClass,
+  getLastRaporAgamaSyncError,
   resolveRaporAgamaPermissions,
   saveRaporAgamaScoresBatch,
   updateRaporAgamaItem,
@@ -177,6 +181,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   const [supabaseConnected, setSupabaseConnected] = useState<boolean>(() =>
     isRaporAgamaSupabaseConfigured()
   );
+  const [syncErrorMessage, setSyncErrorMessage] = useState<string | null>(null);
 
   // Selected class & period (empty initially to avoid hardcoded 2C double-fetch)
   const [selectedClass, setSelectedClass] = useState<string>('');
@@ -233,6 +238,8 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
   const [isSavingItem, setIsSavingItem] = useState<boolean>(false);
   const [deleteItemTarget, setDeleteItemTarget] = useState<RaporAgamaItem | null>(null);
   const [isDeletingItem, setIsDeletingItem] = useState<boolean>(false);
+  const [showHiddenItemsModal, setShowHiddenItemsModal] = useState<boolean>(false);
+  const [restoringItemId, setRestoringItemId] = useState<string | null>(null);
   const [bulkConfirmState, setBulkConfirmState] = useState<
     | null
     | { scope: 'student_category'; category: RaporAgamaCategory; label: string }
@@ -298,6 +305,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     const loadInitial = async () => {
       setIsInitializing(true);
       try {
+        clearRaporAgamaSyncErrors();
         await syncRaporAgamaSupabaseConfigFromCloud().catch(() => false);
         if (active) {
           setSupabaseConnected(isRaporAgamaSupabaseConfigured());
@@ -312,6 +320,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
 
         if (!active) return;
 
+        setSyncErrorMessage(getLastRaporAgamaSyncError());
         setSettings(loadedSettings);
         setSchoolYear(loadedSettings.activeSchoolYear || '2026/2027');
         setSemester(loadedSettings.activeSemester === 'Genap' ? 'Genap' : 'Ganjil');
@@ -474,6 +483,20 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     return filterItemsForClass(allItems, selectedClass, false);
   }, [allItems, selectedClass]);
 
+  // Hidden/archived items for selected class that current user has permission to restore
+  const hiddenItemsForClass = useMemo(() => {
+    if (!activePermission.canManageCustomItems) return [];
+    const allowed = new Set(activePermission.editableCategories);
+    return filterItemsForClass(allItems, selectedClass, true).filter(
+      (item) => !item.active && allowed.has(item.category)
+    );
+  }, [
+    allItems,
+    selectedClass,
+    activePermission.canManageCustomItems,
+    activePermission.editableCategories,
+  ]);
+
   const perItemCategoryItems = useMemo(() => {
     return classItems.filter((item) => item.category === perItemCategory);
   }, [classItems, perItemCategory]);
@@ -508,6 +531,10 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
       setIsLoadingScores(true);
       try {
         if (opts?.forceRefreshMeta) {
+          clearRaporAgamaMetaCache();
+          clearRaporAgamaSyncErrors();
+          await syncRaporAgamaSupabaseConfigFromCloud().catch(() => false);
+          setSupabaseConnected(isRaporAgamaSupabaseConfigured());
           const [loadedSettings, loadedMentors, loadedItems] = await Promise.all([
             fetchRaporAgamaSettings({ forceRefresh: true }),
             fetchRaporAgamaMentors({ forceRefresh: true }),
@@ -525,8 +552,11 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
         });
         setScoresMap(map);
         setPendingUpdates({});
+        setSyncErrorMessage(getLastRaporAgamaSyncError());
       } catch (err: any) {
-        showNotice('error', err?.message || 'Gagal memuat nilai Rapor Agama.');
+        const msg = err?.message || 'Gagal memuat nilai Rapor Agama.';
+        setSyncErrorMessage(msg);
+        showNotice('error', msg);
       } finally {
         setIsLoadingScores(false);
       }
@@ -898,6 +928,11 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     return registerModal('rapor-agama-bulk-confirm', () => setBulkConfirmState(null));
   }, [bulkConfirmState]);
 
+  useEffect(() => {
+    if (!showHiddenItemsModal) return;
+    return registerModal('rapor-agama-hidden-items', () => setShowHiddenItemsModal(false));
+  }, [showHiddenItemsModal]);
+
   const executeNavAction = useCallback(
     (
       action:
@@ -1093,6 +1128,19 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
     }
   };
 
+  const handleRestoreHiddenItem = async (item: RaporAgamaItem) => {
+    setRestoringItemId(item.id);
+    try {
+      const updated = await updateRaporAgamaItem(item.id, { active: true }, allItems);
+      setAllItems(updated);
+      showNotice('success', `Materi "${item.titleLatin}" berhasil ditampilkan kembali.`);
+    } catch (err: any) {
+      showNotice('error', err?.message || 'Gagal mengembalikan materi.');
+    } finally {
+      setRestoringItemId(null);
+    }
+  };
+
   const getCategoryStatsForStudent = useCallback(
     (cat: RaporAgamaCategory, stuId: string) => {
       const itemsInCat = classItems.filter((i) => i.category === cat);
@@ -1261,7 +1309,11 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
 
   return (
     <>
-      <div className={`max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-3 print:hidden ${dirtyCount > 0 ? 'pb-24' : ''}`}>
+      <div
+        className={`max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-3 print:hidden ${
+          dirtyCount > 0 ? 'pb-36 md:pb-24' : 'pb-20 md:pb-6'
+        }`}
+      >
         {/* Compact Top Header */}
         <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -1460,8 +1512,8 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
           </div>
         )}
 
-        {/* Server Storage Notice (Bahasa sederhana untuk guru) */}
-        {!supabaseConnected && (
+        {/* Server Storage / Sync Warning Notice (Bahasa sederhana untuk guru) */}
+        {!supabaseConnected ? (
           <div className="px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="text-xs leading-relaxed">
               {effectiveIsAdmin ? (
@@ -1474,17 +1526,55 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                 </>
               )}
             </div>
-            {effectiveIsAdmin && onOpenAdminSettings && (
+            <div className="flex items-center gap-2 self-start sm:self-auto">
               <button
                 type="button"
-                onClick={onOpenAdminSettings}
-                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer self-start sm:self-auto"
+                onClick={() => void loadScores({ forceRefreshMeta: true })}
+                disabled={isLoadingScores}
+                className="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
               >
-                Hubungkan Server
+                Coba Hubungkan
               </button>
-            )}
+              {effectiveIsAdmin && onOpenAdminSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenAdminSettings}
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+                >
+                  Hubungkan Server
+                </button>
+              )}
+            </div>
           </div>
-        )}
+        ) : syncErrorMessage ? (
+          <div className="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50/80 text-rose-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-start gap-2 text-xs leading-relaxed">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <strong>Gangguan Koneksi Server Rapor Agama:</strong> {syncErrorMessage}. Data di layar saat ini memakai salinan terakhir di perangkat.
+              </div>
+            </div>
+            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => void loadScores({ forceRefreshMeta: true })}
+                disabled={isLoadingScores}
+                className="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+              >
+                Muat Ulang Server
+              </button>
+              {effectiveIsAdmin && onOpenAdminSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenAdminSettings}
+                  className="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+                >
+                  Cek Pengaturan
+                </button>
+              )}
+            </div>
+          </div>
+        ) : null}
 
         {/* Split Dropdown-First 2-Column Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -1782,7 +1872,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-center">
-                    <p className="text-base font-extrabold text-emerald-800 tabular-nums">
+                    <p className="text-base font-bold text-emerald-800 tabular-nums">
                       {classCompleteCount}
                     </p>
                     <p className="text-[11px] font-semibold text-emerald-700">
@@ -1790,7 +1880,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                     </p>
                   </div>
                   <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-center">
-                    <p className="text-base font-extrabold text-amber-800 tabular-nums">
+                    <p className="text-base font-bold text-amber-800 tabular-nums">
                       {Math.max(0, classStudents.length - classCompleteCount)}
                     </p>
                     <p className="text-[11px] font-semibold text-amber-700">
@@ -1906,7 +1996,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
               </div>
             )}
 
-            {/* Utility Action: Salin Nilai Ganjil + Role Note */}
+            {/* Utility Action: Salin Nilai Ganjil + Materi Tersembunyi + Role Note */}
             <div className="pt-2 border-t border-slate-200/80 space-y-2">
               {semester === 'Genap' && (
                 <button
@@ -1921,6 +2011,17 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                     <Copy className="w-3.5 h-3.5" />
                   )}
                   <span>Salin Nilai Semester Ganjil</span>
+                </button>
+              )}
+
+              {hiddenItemsForClass.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowHiddenItemsModal(true)}
+                  className="w-full h-9 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                  <span>Materi Disembunyikan ({hiddenItemsForClass.length})</span>
                 </button>
               )}
 
@@ -2335,8 +2436,10 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                     <h2 className="font-heading text-sm font-bold text-slate-900">
                       Cek Kelengkapan Kelas {selectedClass}
                     </h2>
-                    <p className="text-[11px] text-slate-500 tabular-nums">
-                      {classCompleteCount} dari {classStudents.length} siswa sudah lengkap (target peran Anda: {editableItemsForClass.length} materi)
+                    <p className="text-[11px] text-slate-500 tabular-nums leading-relaxed">
+                      {activePermission.roleMode === 'walas'
+                        ? `${classCompleteCount} dari ${classStudents.length} siswa tuntas bagian Wali Kelas (Do'a & Hadits: ${editableItemsForClass.length} materi). Tahfidz, Amaliyah & Surah Pilihan diisi ${activePermission.mentorSignatureName}.`
+                        : `${classCompleteCount} dari ${classStudents.length} siswa tuntas seluruh materi (${editableItemsForClass.length} materi pada 5 jenis penilaian).`}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -2669,7 +2772,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
 
         {/* Sticky Bottom Unsaved Reminder Bar */}
         {dirtyCount > 0 && (
-          <div className="fixed bottom-3 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-2xl z-40 pb-[env(safe-area-inset-bottom)]">
+          <div className="fixed bottom-20 md:bottom-4 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-2xl z-40 pb-[env(safe-area-inset-bottom)]">
             <div className="bg-slate-900 text-white border border-emerald-500/40 rounded-2xl px-3.5 sm:px-4 py-2.5 shadow-2xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
               <div className="min-w-0 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
@@ -2826,6 +2929,101 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                   className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   Batal
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Pulihkan Materi yang Disembunyikan */}
+        {showHiddenItemsModal && (
+          <div
+            className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !restoringItemId) {
+                setShowHiddenItemsModal(false);
+              }
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            >
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 className="font-heading text-base font-bold text-slate-900">
+                    Materi yang Disembunyikan ({hiddenItemsForClass.length})
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Materi di bawah tidak tampil di daftar penilaian kelas {selectedClass}, namun nilai lamanya tetap aman.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHiddenItemsModal(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 overflow-y-auto space-y-2">
+                {hiddenItemsForClass.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-6">
+                    Semua materi untuk kelas {selectedClass} saat ini sedang aktif.
+                  </p>
+                ) : (
+                  hiddenItemsForClass.map((item) => {
+                    const isRestoring = restoringItemId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-0.5">
+                            {RAPOR_AGAMA_CATEGORY_META[item.category].shortLabel}
+                          </span>
+                          <p className="text-xs font-bold text-slate-900 truncate">
+                            {item.titleLatin}
+                          </p>
+                          {item.titleArabic && (
+                            <p
+                              dir="rtl"
+                              style={{ fontFamily: "'Amiri', serif" }}
+                              className="text-sm text-slate-700 mt-0.5"
+                            >
+                              {item.titleArabic}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={Boolean(restoringItemId)}
+                          onClick={() => void handleRestoreHiddenItem(item)}
+                          className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                        >
+                          {isRestoring ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          )}
+                          <span>Tampilkan Lagi</span>
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="px-5 py-3 border-t border-slate-200 bg-slate-50/70 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowHiddenItemsModal(false)}
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Tutup
                 </button>
               </div>
             </div>

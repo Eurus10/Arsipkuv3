@@ -1673,7 +1673,7 @@ export const EvaluationKisiKisiView: React.FC<
                 </div>
                 <h2
                   id="kisi-mode-picker-title"
-                  className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight"
+                  className="text-base sm:text-lg font-bold text-slate-900 tracking-tight"
                 >
                   Pilih Metode Penyusunan Kisi-Kisi
                 </h2>
@@ -1709,7 +1709,7 @@ export const EvaluationKisiKisiView: React.FC<
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-extrabold text-slate-900">
+                      <h3 className="text-sm font-bold text-slate-900">
                         Input Form Manual
                       </h3>
                     </div>
@@ -1742,7 +1742,7 @@ export const EvaluationKisiKisiView: React.FC<
                     <FileUp className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-900">
                       Upload Soal (PDF / Word)
                     </h3>
                     <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
@@ -1902,7 +1902,7 @@ export const EvaluationKisiKisiView: React.FC<
           <div className="p-4 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <FileUp className="w-4 h-4 text-emerald-700" />
                   Buat Kisi-Kisi Otomatis dari File Soal (PDF / Word)
                 </h3>
@@ -1962,7 +1962,7 @@ export const EvaluationKisiKisiView: React.FC<
                     <FileText className="w-6 h-6" />
                   </div>
                   <div>
-                    <p className="text-sm font-extrabold text-slate-900">
+                    <p className="text-sm font-semibold text-slate-900">
                       {uploadedExamFile.name}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -2174,7 +2174,7 @@ export const EvaluationKisiKisiView: React.FC<
                 type="button"
                 disabled={isLoading || isParsingUploadFile || !uploadedExamFile}
                 onClick={handleGenerateFromUploadedExam}
-                className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md shadow-emerald-700/15 flex items-center gap-2 cursor-pointer transition-all disabled:cursor-not-allowed"
+                className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold text-xs rounded-xl shadow-md shadow-emerald-700/15 flex items-center gap-2 cursor-pointer transition-all disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -2322,7 +2322,7 @@ export const EvaluationKisiKisiView: React.FC<
           <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-xs font-black text-emerald-700 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-2">
                   <Layers className="w-4 h-4" />
                   2. Pengaturan Kelas, Distribusi Soal & Mode AI
                 </h3>
@@ -2338,7 +2338,7 @@ export const EvaluationKisiKisiView: React.FC<
                   Total Target:
                 </span>
 
-                <span className="text-lg font-black text-emerald-800 leading-none">
+                <span className="text-lg font-bold text-emerald-800 leading-none">
                   {totalCalculatedItems}
                 </span>
 
@@ -2424,7 +2424,7 @@ export const EvaluationKisiKisiView: React.FC<
                         <button
                           type="button"
                           onClick={() => setPgOptions('A-C')}
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-all ${
+                          className={`px-1.5 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-all ${
                             pgOptions === 'A-C'
                               ? 'bg-emerald-700 text-white'
                               : 'bg-slate-50 text-slate-500 hover:text-slate-800'
@@ -2436,7 +2436,7 @@ export const EvaluationKisiKisiView: React.FC<
                         <button
                           type="button"
                           onClick={() => setPgOptions('A-D')}
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-all ${
+                          className={`px-1.5 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-all ${
                             pgOptions === 'A-D'
                               ? 'bg-emerald-700 text-white'
                               : 'bg-slate-50 text-slate-500 hover:text-slate-800'
@@ -2528,9 +2528,9 @@ export const EvaluationKisiKisiView: React.FC<
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                           ⚡ Ringkas & Padat
-                          <span className="text-[9px] px-1.5 py-0.2 bg-emerald-500/20 text-emerald-700 border border-emerald-500/30 rounded font-semibold">
+                          <span className="text-[11px] px-1.5 py-0.2 bg-emerald-500/20 text-emerald-700 border border-emerald-500/30 rounded font-semibold">
                             Default
                           </span>
                         </span>
@@ -2559,7 +2559,7 @@ export const EvaluationKisiKisiView: React.FC<
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-slate-800">
+                        <span className="text-xs font-semibold text-slate-800">
                           📄 Detail & Lengkap
                         </span>
 
@@ -2588,7 +2588,7 @@ export const EvaluationKisiKisiView: React.FC<
           <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-4 sm:space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-xs font-black text-emerald-700 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-xs font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-2">
                   <FolderTree className="w-4 h-4" />
                   2. Struktur Bab / Materi Pokok & Bahan Ajar Guru
                 </h3>
@@ -2638,7 +2638,7 @@ export const EvaluationKisiKisiView: React.FC<
               <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-black text-emerald-700">
+                    <div className="text-xs font-semibold text-emerald-700">
                       Rekomendasi dari Acuan Kurikulum Nasional
                     </div>
 
@@ -2677,7 +2677,7 @@ export const EvaluationKisiKisiView: React.FC<
 
                           <div className="flex flex-wrap gap-1.5 mt-2">
                             {recommendation.phase && (
-                              <span className="text-[9px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
+                              <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
                                 {
                                   recommendation.phase
                                 }
@@ -2685,7 +2685,7 @@ export const EvaluationKisiKisiView: React.FC<
                             )}
 
                             {recommendation.element && (
-                              <span className="text-[9px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                                 {
                                   recommendation.element
                                 }
@@ -2709,7 +2709,7 @@ export const EvaluationKisiKisiView: React.FC<
 
                       {recommendation.curriculumGoal && (
                         <div className="mt-3">
-                          <div className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
+                          <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">
                             Capaian Pembelajaran
                           </div>
 
@@ -2724,7 +2724,7 @@ export const EvaluationKisiKisiView: React.FC<
                       {recommendation.subTopics?.length >
                         0 && (
                         <div className="mt-3">
-                          <div className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
+                          <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500">
                             Rekomendasi Sub-Materi
                           </div>
 
@@ -2772,12 +2772,12 @@ export const EvaluationKisiKisiView: React.FC<
                       {/* Header Bab */}
                       <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-xs flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold text-xs flex items-center justify-center shrink-0">
                             {idx + 1}
                           </div>
 
                           <div className="flex-1">
-                            <label className="block text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider mb-1">
+                            <label className="block text-[10px] font-semibold text-emerald-700 uppercase tracking-wider mb-1">
                               Judul Bab / Lingkup Materi {idx + 1}
                             </label>
 
@@ -2956,7 +2956,7 @@ export const EvaluationKisiKisiView: React.FC<
               onClick={
                 handleGenerate
               }
-              className="px-6 py-3 bg-gradient-to-r from-emerald-700 to-emerald-700 hover:from-emerald-800 hover:to-emerald-800 disabled:opacity-50 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-700/10 flex items-center gap-2 cursor-pointer transition-all"
+              className="px-6 py-3 bg-gradient-to-r from-emerald-700 to-emerald-700 hover:from-emerald-800 hover:to-emerald-800 disabled:opacity-50 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-700/10 flex items-center gap-2 cursor-pointer transition-all"
             >
               <Sparkles className="w-4 h-4 animate-spin-slow" />
 
@@ -3265,7 +3265,7 @@ export const EvaluationKisiKisiView: React.FC<
                       activeBlueprint
                     );
                   }}
-                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-700 to-emerald-700 hover:from-emerald-800 hover:to-emerald-800 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
+                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-700 to-emerald-700 hover:from-emerald-800 hover:to-emerald-800 text-white font-semibold text-xs rounded-xl shadow-lg shadow-emerald-700/20 flex items-center gap-2 cursor-pointer transition-all"
                 >
                   <span>
                     Lanjut Buat Naskah Soal dari Kisi-Kisi Ini →

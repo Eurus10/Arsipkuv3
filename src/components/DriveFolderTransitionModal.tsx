@@ -94,11 +94,11 @@ export const DriveFolderTransitionModal: React.FC<DriveFolderTransitionModalProp
               <FolderOpen className="w-6 h-6" />
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold uppercase tracking-wider mb-1">
                 <Sparkles className="w-3 h-3 text-emerald-600" />
                 <span>Menuju Google Drive</span>
               </div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 font-heading leading-tight">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 font-heading leading-tight">
                 {folderTitle}
               </h3>
             </div>
@@ -107,7 +107,7 @@ export const DriveFolderTransitionModal: React.FC<DriveFolderTransitionModalProp
           {/* Countdown Badge */}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 shrink-0 shadow-xs">
             <Clock className="w-3.5 h-3.5 text-amber-600 animate-spin" style={{ animationDuration: `${durationSeconds}s` }} />
-            <span className="text-xs font-black font-mono">{countdown}s</span>
+            <span className="text-xs font-semibold font-mono">{countdown}s</span>
           </div>
         </div>
 
@@ -121,7 +121,7 @@ export const DriveFolderTransitionModal: React.FC<DriveFolderTransitionModalProp
 
         {/* Core Instruction Box */}
         <div className="bg-slate-50 border border-amber-200/80 rounded-2xl p-4 mb-4 space-y-2.5 shadow-xs">
-          <div className="flex items-center gap-2 text-amber-800 text-xs font-black uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-amber-800 text-xs font-semibold uppercase tracking-wider">
             <Info className="w-4 h-4 text-amber-600 shrink-0" />
             <span>Format Penamaan File Naskah Soal</span>
           </div>

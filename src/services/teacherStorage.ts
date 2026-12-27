@@ -20,6 +20,9 @@ const TEACHERS_TABLE = 'teachers';
 const TEACHER_ALIASES_TABLE = 'teacher_login_aliases';
 const CURRENT_TEACHER_KEY = 'sdit_active_teacher_session_v1';
 const LOCAL_TEACHERS_CACHE_KEY = 'sdit_local_teachers_whitelist_v1';
+const PORTAL_SESSION_STORAGE_KEY = 'sdit_portal_teacher_session_v1';
+const SAFE_TEACHER_COLUMNS =
+  'id, name, normalized_name, role_title, status, max_devices, active_sessions, last_login_at, note, created_at, updated_at';
 
 /**
  * ============================================================
@@ -330,6 +333,7 @@ function isCurrentDeviceAuthorized(
 function clearLocalTeacherSession(): void {
   if (!isBrowser()) return;
   localStorage.removeItem(CURRENT_TEACHER_KEY);
+  localStorage.removeItem(PORTAL_SESSION_STORAGE_KEY);
 }
 
 function revokeLocalTeacherSession(message: string): {
@@ -568,7 +572,7 @@ export async function fetchAllTeachers(): Promise<TeacherUser[]> {
     try {
       const { data, error } = await supabase
         .from(TEACHERS_TABLE)
-        .select('*')
+        .select(SAFE_TEACHER_COLUMNS)
         .order('name', { ascending: true });
 
       if (error) throw new Error(error.message);
@@ -615,7 +619,7 @@ export async function bootstrapTeachersToSupabase(): Promise<TeacherUser[]> {
   const { data, error } = await supabase
     .from(TEACHERS_TABLE)
     .upsert(rows, { onConflict: 'id' })
-    .select('*');
+    .select(SAFE_TEACHER_COLUMNS);
 
   if (error) {
     console.error('[Supabase] Gagal bootstrap guru:', error);
@@ -1240,7 +1244,7 @@ export async function loginTeacherByName(
       last_login_at: nowIso,
     })
     .eq('id', matchedTeacher.id)
-    .select('*')
+    .select(SAFE_TEACHER_COLUMNS)
     .single();
 
   if (error) {
@@ -1283,6 +1287,52 @@ export async function loginTeacherByName(
 }
 
 /**
+ * Muat & simpan profil sesi guru yang aman setelah lolos autentikasi password portal (RPC 013)
+ */
+export async function syncTeacherSessionAfterPortalAuth(
+  teacherId: string
+): Promise<TeacherUser | null> {
+  if (!teacherId) return null;
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from(TEACHERS_TABLE)
+        .select(SAFE_TEACHER_COLUMNS)
+        .eq('id', teacherId)
+        .maybeSingle();
+
+      if (!error && data) {
+        const mapped = mapTeacherRow(data as TeacherRow);
+        const withAliases = (await attachLoginAliases([mapped]))[0] || mapped;
+        saveActiveTeacherSession(withAliases);
+        const cached = readTeacherCache();
+        if (cached.length > 0) {
+          saveTeacherCache(
+            cached.map((t) => (t.id === withAliases.id ? withAliases : t))
+          );
+        }
+        syncCurrentAccountToActivatedToken({
+          accountName: withAliases.name,
+          accountId: withAliases.id,
+          accountRole: withAliases.roleTitle || 'Guru SDIT AL FIKRI',
+        }).catch(() => {});
+        return withAliases;
+      }
+    } catch (err) {
+      console.warn('[Supabase] Gagal menyinkronkan profil guru pasca-login:', err);
+    }
+  }
+
+  const teachers = await fetchAllTeachers();
+  const fallback = teachers.find((t) => t.id === teacherId) || null;
+  if (fallback) {
+    saveActiveTeacherSession(fallback);
+  }
+  return fallback;
+}
+
+/**
  * ============================================================
  * JIT SERVER VERIFICATION
  * ============================================================
@@ -1319,7 +1369,7 @@ export async function verifyActiveTeacherSessionRealtime(): Promise<{
   try {
     const { data, error } = await supabase
       .from(TEACHERS_TABLE)
-      .select('*')
+      .select(SAFE_TEACHER_COLUMNS)
       .eq('id', active.id)
       .maybeSingle();
 

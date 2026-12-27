@@ -487,7 +487,7 @@ export const RaporTpSetup: React.FC<RaporTpSetupProps> = ({
                             {subj.name}
                           </p>
                           <div className="mt-1 flex items-center gap-1.5">
-                            <span className={`px-2 py-0.5 rounded-full border text-[8.5px] font-bold uppercase tracking-wider ${meta.categoryClass}`}>
+                            <span className={`px-2 py-0.5 rounded-full border text-[11px] font-bold uppercase tracking-wider ${meta.categoryClass}`}>
                               {meta.categoryLabel}
                             </span>
                           </div>
@@ -523,11 +523,11 @@ export const RaporTpSetup: React.FC<RaporTpSetupProps> = ({
                         {currentSubject.name}
                       </h2>
                       <div className="mt-1 flex items-center gap-2 flex-wrap">
-                        <span className={`px-2 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-wider ${currentMeta?.categoryClass}`}>
+                        <span className={`px-2 py-0.5 rounded-full border text-[11px] font-bold uppercase tracking-wider ${currentMeta?.categoryClass}`}>
                           {currentMeta?.categoryLabel}
                         </span>
                         {currentSubject.code && (
-                          <span className="font-mono text-[9.5px] font-bold text-slate-500">
+                          <span className="font-mono text-[11px] font-bold text-slate-500">
                             {currentSubject.code}
                           </span>
                         )}

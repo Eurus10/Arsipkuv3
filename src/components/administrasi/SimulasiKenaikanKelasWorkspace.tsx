@@ -438,7 +438,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-extrabold text-slate-900">Simulasi Kenaikan Kelas &amp; Pemetaan Rombel</h1>
+                <h1 className="text-lg font-bold text-slate-900">Simulasi Kenaikan Kelas &amp; Pemetaan Rombel</h1>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                   · Live Sync
                 </span>
@@ -627,7 +627,7 @@ export const SimulasiKenaikanKelasWorkspace: React.FC<SimulasiKenaikanKelasWorks
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-                    <h3 className="text-base font-extrabold text-slate-900">Kelas {rombel}</h3>
+                    <h3 className="text-base font-bold text-slate-900">Kelas {rombel}</h3>
                   </div>
 
                   <div className="flex items-center gap-1.5">

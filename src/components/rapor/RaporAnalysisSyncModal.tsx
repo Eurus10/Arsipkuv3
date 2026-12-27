@@ -229,29 +229,29 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-950/90 backdrop-blur-md animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !isProcessing) onClose();
       }}
     >
-      <div className="w-full max-w-2xl bg-slate-900 border border-emerald-500/30 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5 text-slate-100 max-h-[90vh] flex flex-col">
+      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5 text-slate-800 max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-white/10 shrink-0">
+        <div className="flex items-start justify-between pb-3 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500/20 to-teal-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/10 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#176B45] flex items-center justify-center shadow-xs shrink-0">
               <Zap className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Tarik Nilai dari Analisis Soal
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-200">
                   Kelas {classData.config.classLevel}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Otomatisasi Nilai STS &amp; Nilai Akhir e-Rapor
+              <p className="text-xs text-slate-500 mt-0.5">
+                Isi nilai STS &amp; nilai rapor otomatis tanpa ketik satu per satu
               </p>
             </div>
           </div>
@@ -259,7 +259,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
             type="button"
             disabled={isProcessing}
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition-all disabled:opacity-50"
+            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-all disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -269,7 +269,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
         <div className="space-y-4 overflow-y-auto pr-1 flex-1">
           {/* Mode Switcher */}
           {!syncResult && (
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950/60 border border-white/10 rounded-2xl">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 border border-slate-200 rounded-2xl">
               <button
                 type="button"
                 onClick={() => {
@@ -278,12 +278,12 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 }}
                 className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   activeMode === 'cloud'
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-black'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#176B45] text-white shadow-sm font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
                 <Zap className="w-4 h-4" />
-                <span>Data dari Server ({availableSubmissions.length} Mapel)</span>
+                <span>Ambil dari Server ({availableSubmissions.length} Mapel)</span>
               </button>
 
               <button
@@ -294,12 +294,12 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 }}
                 className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   activeMode === 'excel'
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-black'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#176B45] text-white shadow-sm font-bold'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
               >
                 <FolderUp className="w-4 h-4" />
-                <span>📁 Unggah File Excel (.xlsx)</span>
+                <span>Unggah File Excel (.xlsx)</span>
               </button>
             </div>
           )}
@@ -307,20 +307,20 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
           {/* Success Result View */}
           {syncResult ? (
             <div className="space-y-4 animate-[fadeIn_200ms_ease-out]">
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-400 mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/20">
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                <div className="w-12 h-12 rounded-full bg-white border-2 border-emerald-500 text-emerald-600 mx-auto flex items-center justify-center shadow-sm">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h4 className="text-base font-bold text-white">
+                <h4 className="text-base font-bold text-slate-900">
                   Nilai Berhasil Masuk ke Rapor!
                 </h4>
-                <p className="text-xs text-slate-300 max-w-md mx-auto">
-                  Berhasil memperbarui nilai untuk{' '}
-                  <strong className="text-emerald-300">
+                <p className="text-xs text-slate-600 max-w-md mx-auto">
+                  Berhasil mengisi nilai untuk{' '}
+                  <strong className="text-emerald-700">
                     {syncResult.totalStudentsUpdated} Siswa
                   </strong>{' '}
                   pada{' '}
-                  <strong className="text-emerald-300">
+                  <strong className="text-emerald-700">
                     {syncResult.syncedSubjects.length} Mata Pelajaran
                   </strong>
                   .
@@ -329,27 +329,27 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
 
               {/* Subject Breakdown Cards */}
               <div className="space-y-2">
-                <h5 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  Rincian Mata Pelajaran yang Tersinkron:
+                <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  Daftar Mapel yang Masuk:
                 </h5>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {syncResult.syncedSubjects.map((subj, idx) => (
                     <div
                       key={idx}
-                      className="p-3 bg-slate-950/70 border border-white/10 rounded-xl space-y-1.5"
+                      className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-white truncate">
+                        <span className="text-xs font-bold text-slate-900 truncate">
                           {subj.subjectName}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
-                          Rerata: {subj.averageScore}
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">
+                          Rata-rata: {subj.averageScore}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <span>{subj.studentCount} Siswa</span>
-                        <span className="text-emerald-400 font-medium">
-                          {subj.passedCount} Tuntas • {subj.remedialCount} Remedial
+                        <span className="text-emerald-700 font-medium">
+                          {subj.passedCount} Tuntas &bull; {subj.remedialCount} Remedial
                         </span>
                       </div>
                     </div>
@@ -358,11 +358,10 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
               </div>
 
               {/* Automatic rule reminder */}
-              <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-300 flex items-start gap-2.5">
-                <Sparkles className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-800 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">
-                  <strong>Mode Nilai STS Aktif:</strong> Nilai STS dan Nilai Akhir rapor
-                  telah diisi otomatis tanpa mengubah data Tujuan Pembelajaran (TP).
+                  <strong>Catatan:</strong> Nilai STS dan Nilai Akhir langsung terisi otomatis, sedangkan data Tujuan Pembelajaran (TP) yang sudah ada tetap aman.
                 </span>
               </div>
             </div>
@@ -371,12 +370,12 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-                    Daftar Setoran Analisis Kelas {classData.config.classLevel}
+                  <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                    Daftar Analisis Kelas {classData.config.classLevel}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
-                    Hanya STS {activeSemester === '2' ? '2 (Genap)' : '1 (Ganjil)'} &bull; {classData.config.schoolYear}
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                    STS {activeSemester === '2' ? '2 (Genap)' : '1 (Ganjil)'} &bull; {classData.config.schoolYear}
                   </span>
                 </div>
 
@@ -399,17 +398,17 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                       setIsRefreshing(false);
                     }}
                     title="Segarkan data dari server sekolah"
-                    className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-1 text-[11px] text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all cursor-pointer disabled:opacity-50"
                   >
-                    <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
-                    <span>{isRefreshing ? 'Menyegarkan...' : 'Segarkan'}</span>
+                    <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-emerald-600' : ''}`} />
+                    <span>{isRefreshing ? 'Cek data...' : 'Segarkan'}</span>
                   </button>
 
                   {availableSubmissions.length > 0 && (
                     <button
                       type="button"
                       onClick={toggleSelectAll}
-                      className="text-xs text-emerald-400 hover:text-emerald-300 font-bold cursor-pointer"
+                      className="text-xs text-[#176B45] hover:text-emerald-800 font-bold cursor-pointer"
                     >
                       {selectedSubIds.length === availableSubmissions.length
                         ? 'Batal Pilih Semua'
@@ -420,16 +419,16 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
               </div>
 
               {availableSubmissions.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl bg-slate-950/40 border border-white/5 space-y-2">
-                  <FileSpreadsheet className="w-8 h-8 text-slate-600 mx-auto" />
-                  <p className="text-xs text-slate-400">
-                    Belum ada setoran analisis STS{' '}
+                <div className="p-8 text-center rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <FileSpreadsheet className="w-8 h-8 text-slate-400 mx-auto" />
+                  <p className="text-xs text-slate-600">
+                    Belum ada kiriman analisis STS{' '}
                     <strong>{activeSemester === '2' ? '2 (Genap)' : '1 (Ganjil)'}</strong>{' '}
                     ({classData.config.schoolYear}) untuk Kelas{' '}
                     <strong>{classData.config.classLevel}</strong>.
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Hanya setoran jenis STS pada semester aktif yang ditampilkan (SAS/SAT tidak masuk ke e-Rapor STS).
+                    Menu ini khusus menarik nilai jenis STS pada semester aktif (SAS/SAT tidak masuk ke e-Rapor STS).
                   </p>
                 </div>
               ) : (
@@ -442,29 +441,29 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                         onClick={() => toggleSelectSub(sub.id)}
                         className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                           isSelected
-                            ? 'bg-emerald-500/10 border-emerald-500/50 shadow-sm'
-                            : 'bg-slate-950/40 border-white/10 hover:border-white/20'
+                            ? 'bg-emerald-50/70 border-emerald-400 shadow-xs'
+                            : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
                             className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                               isSelected
-                                ? 'bg-emerald-500 border-emerald-400 text-slate-950'
-                                : 'border-white/20 bg-slate-800'
+                                ? 'bg-[#176B45] border-[#176B45] text-white'
+                                : 'border-slate-300 bg-white'
                             }`}
                           >
                             {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                           </div>
 
                           <div className="min-w-0">
-                            <h5 className="text-xs font-bold text-white truncate">
+                            <h5 className="text-xs font-bold text-slate-900 truncate">
                               {sub.subjectName}
                             </h5>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                              <span>Guru: {sub.teacherName || 'Guru Pengampu'}</span>
+                            <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                              <span>Guru: {sub.teacherName || 'Guru Mapel'}</span>
                               <span>&bull;</span>
-                              <span className="text-emerald-300 font-semibold">
+                              <span className="text-[#176B45] font-semibold">
                                 {sub.completedStudents} Siswa
                               </span>
                               <span>&bull;</span>
@@ -474,7 +473,7 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                         </div>
 
                         <div className="shrink-0 text-right">
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 font-mono">
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-mono">
                             {sub.examType}
                           </span>
                         </div>
@@ -502,24 +501,24 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 }}
                 className={`p-6 border-2 border-dashed rounded-2xl text-center space-y-3 transition-colors ${
                   isDragging
-                    ? 'border-emerald-400 bg-emerald-500/10'
-                    : 'border-white/15 bg-slate-950/40 hover:border-white/30'
+                    ? 'border-emerald-500 bg-emerald-50'
+                    : 'border-slate-300 bg-slate-50 hover:border-emerald-400'
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#176B45] mx-auto flex items-center justify-center">
                   <FolderUp className="w-6 h-6" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-white">
-                    {uploadedFile ? uploadedFile.name : 'Pilih atau Tarik File Excel Analisis'}
+                  <h5 className="text-xs font-bold text-slate-900">
+                    {uploadedFile ? uploadedFile.name : 'Pilih atau Tarik File Excel Analisis ke Sini'}
                   </h5>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Mendukung file .xlsx multi-sheet hasil ekspor resmi Analisis Soal
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Pakai file .xlsx hasil download dari menu Analisis Soal ya
                   </p>
                 </div>
 
-                <label className="inline-block px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/20 cursor-pointer transition-colors">
-                  <span>Telusuri File...</span>
+                <label className="inline-block px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 border border-slate-200 shadow-2xs cursor-pointer transition-colors">
+                  <span>Pilih File Excel...</span>
                   <input
                     type="file"
                     accept=".xlsx, .xls"
@@ -537,20 +536,20 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3 bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs rounded-xl flex items-center gap-2 animate-[shake_150ms_ease-in-out]">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2 animate-[shake_150ms_ease-in-out]">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
               <span>{errorMessage}</span>
             </div>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-white/10 shrink-0">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-200 shrink-0">
           <button
             type="button"
             disabled={isProcessing}
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-all cursor-pointer disabled:opacity-50"
           >
             {syncResult ? 'Selesai & Tutup' : 'Batal'}
           </button>
@@ -564,20 +563,20 @@ export const RaporAnalysisSyncModal: React.FC<RaporAnalysisSyncModalProps> = ({
                 (activeMode === 'excel' && !uploadedFile)
               }
               onClick={activeMode === 'cloud' ? handleSyncCloud : handleSyncExcel}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-600 to-emerald-600 hover:from-emerald-400 hover:to-teal-500 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl bg-[#176B45] hover:bg-[#125335] active:scale-95 text-white font-semibold text-xs flex items-center gap-2 shadow-md shadow-[#176B45]/20 transition-all cursor-pointer disabled:opacity-50"
             >
               {isProcessing ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                  <span>Memproses Nilai...</span>
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>Lagi Memasukkan Nilai...</span>
                 </>
               ) : (
                 <>
                   <Zap className="w-4 h-4" />
                   <span>
                     {activeMode === 'cloud'
-                      ? `⚡ Tarik & Terapkan Nilai (${selectedSubIds.length} Mapel)`
-                      : '📥 Terapkan Nilai dari Excel'}
+                      ? `Tarik & Masukkan Nilai (${selectedSubIds.length} Mapel)`
+                      : 'Masukkan Nilai dari Excel'}
                   </span>
                 </>
               )}

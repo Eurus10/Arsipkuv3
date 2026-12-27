@@ -115,7 +115,7 @@ export const SuratOfficialGeneratorModal: React.FC<SuratOfficialGeneratorModalPr
               {/* Official KOP */}
               <div className="border-b-4 border-double border-slate-900 pb-3 mb-6 text-center">
                 <h2 className="text-sm font-bold tracking-wider text-emerald-900 uppercase">YAYASAN AL FIKRI TIGARAKSA</h2>
-                <h1 className="text-base font-black tracking-wide text-slate-900 uppercase">SEKOLAH DASAR ISLAM TERPADU AL FIKRI</h1>
+                <h1 className="text-base font-bold tracking-wide text-slate-900 uppercase">SEKOLAH DASAR ISLAM TERPADU AL FIKRI</h1>
                 <p className="text-[10px] font-sans text-slate-600">
                   Jl. Raya Tigaraksa - Cisoka Km. 1.5, Pasir Nangka, Kec. Tigaraksa, Kabupaten Tangerang, Banten
                 </p>

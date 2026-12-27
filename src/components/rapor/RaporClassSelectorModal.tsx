@@ -117,36 +117,36 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
       <div
         id="rapor-sts-class-gatekeeper-modal"
-        className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col my-auto"
+        className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col my-auto"
       >
-        {/* Top Header Glow Accent */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-emerald-500 to-amber-500" />
+        {/* Top Header Accent */}
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-[#176B45] to-amber-400" />
 
         {/* Modal Header */}
-        <div className="p-6 sm:p-7 pb-4 border-b border-slate-800/80 flex items-start justify-between gap-4">
+        <div className="p-6 sm:p-7 pb-4 border-b border-slate-200 bg-slate-50/70 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0 shadow-xs">
               <School className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase tracking-wider">
-                  E-Rapor
+                <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold uppercase tracking-wider">
+                  e-Rapor
                 </span>
                 {isAdmin && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
-                    Admin Master
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                    Mode Admin
                   </span>
                 )}
               </div>
-              <h2 className="text-lg font-black text-white font-heading mt-0.5">
-                Pilih Kelas & Autentikasi Akses
+              <h2 className="text-lg font-bold text-slate-900 font-heading mt-0.5">
+                Pilih Kelas &amp; Masuk e-Rapor
               </h2>
-              <p className="text-xs text-slate-400">
-                SDIT Al Fikri • Kurikulum Merdeka
+              <p className="text-xs text-slate-500">
+                SDIT Al Fikri &bull; Kurikulum Merdeka
               </p>
             </div>
           </div>
@@ -154,7 +154,7 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
             title="Tutup & Kembali"
           >
             <X className="w-5 h-5" />
@@ -162,11 +162,11 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-5">
+        <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-5 bg-white">
           {/* Class Grid Selection */}
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-2">
-              1. Pilih Kelas yang Akan Dikerjakan:
+            <label className="block text-xs font-bold text-slate-700 mb-2">
+              1. Mau kerjakan rapor kelas mana?
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
               {CLASS_OPTIONS.map((c) => {
@@ -179,10 +179,10 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
                       setSelectedClass(c);
                       setErrorMessage(null);
                     }}
-                    className={`py-2 px-1 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                    className={`py-2 px-1 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                       isSelected
                         ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20 scale-[1.02]'
-                        : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-amber-300 hover:bg-amber-50/40'
                     }`}
                   >
                     {c}
@@ -196,17 +196,17 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Semester */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                2. Semester:
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                2. Semester
               </label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-xs font-bold">
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => setSelectedSemester('1')}
-                  className={`py-2 rounded-lg transition-all ${
+                  className={`py-2 rounded-lg transition-all cursor-pointer ${
                     selectedSemester === '1'
-                      ? 'bg-amber-500 text-slate-950 shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   1 (Ganjil)
@@ -214,10 +214,10 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
                 <button
                   type="button"
                   onClick={() => setSelectedSemester('2')}
-                  className={`py-2 rounded-lg transition-all ${
+                  className={`py-2 rounded-lg transition-all cursor-pointer ${
                     selectedSemester === '2'
-                      ? 'bg-amber-500 text-slate-950 shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-amber-500 text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   2 (Genap)
@@ -228,8 +228,8 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
             {/* Tahun Ajaran */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-slate-300">
-                  3. Tahun Ajaran:
+                <label className="block text-xs font-bold text-slate-700">
+                  3. Tahun Ajaran
                 </label>
                 {isAdmin && !isAddingYear && (
                   <button
@@ -239,7 +239,7 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
                       setNewYearInput('');
                       setYearError(null);
                     }}
-                    className="text-[11px] text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                    className="text-[11px] text-[#176B45] hover:text-emerald-800 font-bold flex items-center gap-1 cursor-pointer transition-colors"
                     title="Admin: Tambah pilihan tahun ajaran baru"
                   >
                     <Plus className="w-3 h-3" />
@@ -259,7 +259,7 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
                         setYearError(null);
                       }}
                       placeholder="Contoh: 2027/2028"
-                      className="flex-1 bg-slate-950/90 border border-amber-500/60 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="flex-1 bg-slate-50 border border-amber-400 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                       autoFocus
                     />
                     <button
@@ -275,23 +275,23 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
                         setIsAddingYear(false);
                         setYearError(null);
                       }}
-                      className="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white font-semibold text-xs transition-colors cursor-pointer"
+                      className="px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs transition-colors cursor-pointer"
                     >
                       Batal
                     </button>
                   </div>
                   {yearError && (
-                    <p className="text-[10px] text-rose-400 font-semibold">{yearError}</p>
+                    <p className="text-[10px] text-rose-600 font-semibold">{yearError}</p>
                   )}
                 </div>
               ) : (
                 <select
                   value={selectedSchoolYear}
                   onChange={(e) => setSelectedSchoolYear(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 focus:outline-none focus:border-amber-500/60 cursor-pointer"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-amber-500 cursor-pointer"
                 >
                   {schoolYearOptions.map((yr) => (
-                    <option key={yr} value={yr} className="bg-slate-900 text-white">
+                    <option key={yr} value={yr}>
                       {yr}
                     </option>
                   ))}
@@ -303,14 +303,14 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
           {/* PIN / Password Input */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-amber-400" />
-                <span>4. Kata Sandi / PIN Kelas {selectedClass}:</span>
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-amber-600" />
+                <span>4. PIN Kelas {selectedClass}</span>
               </label>
               {isAdmin && (
-                <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+                <span className="text-[11px] text-[#176B45] font-semibold flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Bypass Admin Aktif
+                  Admin Bisa Langsung Masuk
                 </span>
               )}
             </div>
@@ -325,30 +325,30 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
                 }}
                 placeholder={
                   isAdmin
-                    ? 'Admin dapat langsung klik Masuk (atau gunakan PIN)'
-                    : `Masukkan PIN Kelas ${selectedClass}...`
+                    ? 'Admin boleh langsung klik Buka Rapor'
+                    : `Ketik PIN kelas ${selectedClass}...`
                 }
-                className="w-full bg-slate-950/90 border border-slate-700/90 rounded-xl pl-3.5 pr-11 py-2.5 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/50"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 py-2.5 text-sm font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15"
               />
               <button
                 type="button"
                 onClick={() => setShowPin(!showPin)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                title={showPin ? 'Sembunyikan' : 'Tampilkan'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                title={showPin ? 'Sembunyikan' : 'Lihat PIN'}
               >
                 {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
 
             {/* Quick helper tip */}
-            <div className="mt-2 text-[11px] text-slate-400 bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/80 flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="mt-2 text-[11px] text-slate-600 bg-amber-50/70 p-3 rounded-xl border border-amber-200/80 flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-slate-300">
-                  Default PIN: <code className="text-amber-300 font-mono px-1 py-0.5 bg-slate-900 rounded">{selectedClass.toLowerCase()}</code> atau <code className="text-amber-300 font-mono px-1 py-0.5 bg-slate-900 rounded">1234</code>
+                <p className="font-semibold text-slate-800">
+                  PIN bawaan: <code className="text-amber-800 font-mono px-1.5 py-0.5 bg-white border border-amber-200 rounded">{selectedClass.toLowerCase()}</code> atau <code className="text-amber-800 font-mono px-1.5 py-0.5 bg-white border border-amber-200 rounded">1234</code>
                 </p>
-                <p className="text-slate-400 mt-0.5">
-                  Admin dapat mengganti kata sandi tiap kelas melalui menu Pengaturan Rapor.
+                <p className="text-slate-500 mt-0.5">
+                  Kalau sudah diganti atau lupa, tinggal tanya Pak Zaki / Admin di Pengaturan Rapor ya.
                 </p>
               </div>
             </div>
@@ -356,35 +356,35 @@ export const RaporClassSelectorModal: React.FC<RaporClassSelectorModalProps> = (
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-800">
+          <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
             >
-              Kembali ke Dashboard
+              Kembali
             </button>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20 transition-all cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-xs flex items-center gap-2 shadow-md shadow-amber-500/20 transition-all cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                  <span>Memverifikasi...</span>
+                  <span>Cek PIN...</span>
                 </>
               ) : (
                 <>
-                  <span>Buka Lembar Kerja Rapor Kelas {selectedClass}</span>
+                  <span>Buka Rapor Kelas {selectedClass}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

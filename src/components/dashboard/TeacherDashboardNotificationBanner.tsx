@@ -12,6 +12,8 @@ import {
   Sparkles,
   ExternalLink,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   CheckCheck,
   RotateCcw,
   Trash2,
@@ -23,6 +25,7 @@ import {
   markTeacherNotificationRead,
   markAllTeacherNotificationsRead,
   deleteTeacherNotification,
+  isSyntheticNotificationId,
 } from '../../services/teacherNotificationService';
 import { AnalysisSubmissionItem } from '../../types/analysisSubmissionTypes';
 import {
@@ -204,8 +207,8 @@ function useUnifiedTeacherNotifications(
           } else if (sStat.status === 'telah_diprint') {
             results.push({
               id: `sub-prt-mapel-${sub.id}-${sName}`,
-              title: `🖨️ Soal ${sName} Selesai Dicetak`,
-              message: `Berkas fisik soal ${sName} (${sub.className}) telah selesai dicetak di ruang TU oleh Pak Zaki. Silakan ambil di meja TU.`,
+              title: `✓ ${sName} (${sub.className})`,
+              message: 'Sudah diprint.',
               type: 'print',
               submissionId: sub.id,
               subjectName: sName,
@@ -227,8 +230,8 @@ function useUnifiedTeacherNotifications(
           const latestAdminMsg = adminMsgs[adminMsgs.length - 1];
           results.push({
             id: `sub-msg-${sub.id}-${latestAdminMsg.id}`,
-            title: `💬 Pesan Baru dari Pak Zaki`,
-            message: `Di setoran ${sub.subjectName} (${sub.className}): "${latestAdminMsg.text}"`,
+            title: `Pesan · ${sub.subjectName} (${sub.className})`,
+            message: latestAdminMsg.text,
             type: 'chat',
             submissionId: sub.id,
             subjectName: sub.subjectName,
@@ -244,8 +247,8 @@ function useUnifiedTeacherNotifications(
       if (sub.status === 'telah_diprint' && (!sub.subjectStatuses || Object.keys(sub.subjectStatuses).length <= 1)) {
         results.push({
           id: `sub-prt-${sub.id}`,
-          title: `🖨️ Soal ${sub.subjectName} Selesai Dicetak`,
-          message: `Berkas fisik lembar analisis & soal ${sub.subjectName} (${sub.className}) telah selesai dicetak di ruang TU.`,
+          title: `✓ ${sub.subjectName} (${sub.className})`,
+          message: 'Sudah diprint.',
           type: 'print',
           submissionId: sub.id,
           subjectName: sub.subjectName,
@@ -259,8 +262,8 @@ function useUnifiedTeacherNotifications(
       if (sub.status === 'disetujui') {
         results.push({
           id: `sub-app-${sub.id}`,
-          title: `✓ Analisis ${sub.subjectName} Disetujui`,
-          message: `Lembar analisis ${sub.subjectName} (${sub.className}) telah diverifikasi dan disetujui Pak Zaki.`,
+          title: `✓ ${sub.subjectName} (${sub.className})`,
+          message: 'Disetujui.',
           type: 'approved',
           submissionId: sub.id,
           subjectName: sub.subjectName,
@@ -304,19 +307,23 @@ function useUnifiedTeacherNotifications(
   const dismissNotification = (id: string) => {
     saveDismissedId(id);
     setDismissedIds((prev) => (prev.includes(id) ? prev : [id, ...prev]));
-    markTeacherNotificationRead(id);
+    if (!isSyntheticNotificationId(id)) {
+      void markTeacherNotificationRead(id);
+    }
   };
 
   const dismissAll = () => {
     combinedNotifications.forEach((n) => saveDismissedId(n.id));
     setDismissedIds(combinedNotifications.map((n) => n.id));
-    markAllTeacherNotificationsRead(activeTeacher?.id, activeTeacher?.name);
+    void markAllTeacherNotificationsRead(activeTeacher?.id, activeTeacher?.name);
   };
 
   const clearNotification = (id: string) => {
     saveClearedId(id);
     setClearedIds((prev) => (prev.includes(id) ? prev : [id, ...prev]));
-    deleteTeacherNotification(id).catch(() => {});
+    if (!isSyntheticNotificationId(id)) {
+      deleteTeacherNotification(id).catch(() => {});
+    }
   };
 
   const clearAll = () => {
@@ -327,7 +334,9 @@ function useUnifiedTeacherNotifications(
       return Array.from(set);
     });
     explicitNotifs.forEach((n) => {
-      deleteTeacherNotification(n.id).catch(() => {});
+      if (!isSyntheticNotificationId(n.id)) {
+        deleteTeacherNotification(n.id).catch(() => {});
+      }
     });
   };
 
@@ -358,6 +367,7 @@ export const TeacherDashboardNotificationBanner: React.FC<
   const [activeChatSubmission, setActiveChatSubmission] =
     useState<AnalysisSubmissionItem | null>(null);
   const [isChatModalOpen, setIsChatModalOpen] = useState<boolean>(false);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
   // Find the top unread, high-priority notification to show as prominent banner
   const unreadNotifications = useMemo(() => {
@@ -426,122 +436,155 @@ export const TeacherDashboardNotificationBanner: React.FC<
     ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
     : 'bg-amber-100 text-amber-700 border-amber-200';
 
+  const labelText = isRevision
+    ? 'Revisi'
+    : isPrint
+    ? 'Dicetak'
+    : isChat
+    ? 'Pesan Baru'
+    : isApproved
+    ? 'Disetujui'
+    : 'Info';
+
+  const actionText =
+    topNotification.linkAction === 'discussion'
+      ? 'Balas'
+      : topNotification.linkAction === 'rapor'
+      ? 'Rapor'
+      : 'Buka';
+
+  const badgeClass = isRevision
+    ? 'bg-rose-100 text-rose-800 border-rose-200'
+    : isPrint
+    ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
+    : isChat
+    ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+    : isApproved
+    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    : 'bg-amber-100 text-amber-800 border-amber-200';
+
+  const actionBtnClass = isRevision
+    ? 'bg-rose-600 hover:bg-rose-700 text-white'
+    : isPrint
+    ? 'bg-cyan-600 hover:bg-cyan-700 text-white'
+    : isChat
+    ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+    : 'bg-emerald-600 hover:bg-emerald-700 text-white';
+
   return (
     <>
       <div
-        className={`mb-6 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all animate-[fadeIn_200ms_ease-out] relative overflow-hidden group ${cardBorderClass}`}
+        className={`mb-4 px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl border transition-all animate-[fadeIn_200ms_ease-out] ${cardBorderClass}`}
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div
-              className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs ${iconBgClass}`}
-            >
-              {isRevision && <AlertCircle className="w-5 h-5 animate-pulse" />}
-              {isPrint && <Printer className="w-5 h-5 animate-bounce" />}
-              {isChat && <MessageSquare className="w-5 h-5" />}
-              {isApproved && <CheckCircle2 className="w-5 h-5" />}
-              {isAnnouncement && <Megaphone className="w-5 h-5" />}
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                    isRevision
-                      ? 'bg-rose-100 text-rose-800 border-rose-200'
-                      : isPrint
-                      ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
-                      : isChat
-                      ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
-                      : isApproved
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                      : 'bg-amber-100 text-amber-800 border-amber-200'
-                  }`}
-                >
-                  {isRevision
-                    ? '⚠️ Perlu Revisi Analisis'
-                    : isPrint
-                    ? '🖨️ Soal Selesai Dicetak'
-                    : isChat
-                    ? '💬 Pesan Diskusi Masuk'
-                    : isApproved
-                    ? '✓ Analisis Disetujui'
-                    : '📢 Pengumuman Rapor & Analisis'}
-                </span>
-
-                {unreadNotifications.length > 1 && (
-                  <span className="text-[11px] font-bold text-slate-500">
-                    +{unreadNotifications.length - 1} pemberitahuan lainnya
-                  </span>
-                )}
-
-                <span className="text-[10px] text-slate-400">
-                  {new Date(topNotification.createdAt).toLocaleDateString('id-ID', {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
-
-              <h4 className="text-sm sm:text-base font-bold text-slate-900">
-                {topNotification.title}
-              </h4>
-
-              <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
-                {topNotification.message}
-              </p>
-            </div>
+        <div className="flex items-start gap-2.5 sm:gap-3">
+          {/* Compact static icon */}
+          <div
+            className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${iconBgClass}`}
+          >
+            {isRevision && <AlertCircle className="w-4 h-4" />}
+            {isPrint && <Printer className="w-4 h-4" />}
+            {isChat && <MessageSquare className="w-4 h-4" />}
+            {isApproved && <CheckCircle2 className="w-4 h-4" />}
+            {isAnnouncement && <Megaphone className="w-4 h-4" />}
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2 self-end sm:self-center shrink-0 w-full sm:w-auto justify-end">
+          {/* Main compact text area (tap to expand full message) */}
+          <button
+            type="button"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            className="flex-1 min-w-0 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border leading-none ${badgeClass}`}
+              >
+                {labelText}
+              </span>
+              {unreadNotifications.length > 1 && (
+                <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                  +{unreadNotifications.length - 1} lainnya
+                </span>
+              )}
+              <span className="text-[10px] text-slate-400">
+                {new Date(topNotification.createdAt).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'short',
+                })}
+              </span>
+            </div>
+
+            <h4 className="text-xs font-bold text-slate-900 leading-snug truncate mt-1">
+              {topNotification.title}
+            </h4>
+
+            <p
+              className={`text-[11px] text-slate-600 leading-relaxed mt-0.5 ${
+                isExpanded ? 'whitespace-pre-line break-words' : 'line-clamp-1'
+              }`}
+            >
+              {topNotification.message}
+            </p>
+          </button>
+
+          {/* Compact right action controls */}
+          <div className="flex items-center gap-1 shrink-0 self-start mt-0.5">
             <button
               type="button"
               onClick={() => handleActionClick(topNotification)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer ${
-                isRevision
-                  ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                  : isPrint
-                  ? 'bg-cyan-600 hover:bg-cyan-700 text-white'
-                  : isChat
-                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-              }`}
+              className={`h-7 px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap ${actionBtnClass}`}
             >
-              <span>
-                {topNotification.linkAction === 'discussion'
-                  ? 'Balas Diskusi'
-                  : topNotification.linkAction === 'rapor'
-                  ? 'Buka E-Rapor'
-                  : 'Buka Analisis Soal'}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>{actionText}</span>
+              <ArrowRight className="w-3 h-3 shrink-0" />
             </button>
 
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              className="w-7 h-7 rounded-lg bg-white/80 hover:bg-white text-slate-400 hover:text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-colors"
+              title={isExpanded ? 'Ringkas pesan' : 'Baca pesan lengkap'}
+            >
+              {isExpanded ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => handleDismiss(topNotification.id, e)}
+              className="w-7 h-7 rounded-lg bg-white/80 hover:bg-white text-slate-400 hover:text-slate-700 border border-slate-200/80 flex items-center justify-center cursor-pointer transition-colors"
+              title="Tutup & tandai dibaca"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Optional footer row only when expanded */}
+        {isExpanded && (
+          <div className="mt-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2 pl-10">
+            <span className="text-[10px] text-slate-400">
+              {new Date(topNotification.createdAt).toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </span>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 clearNotification(topNotification.id);
               }}
-              className="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 cursor-pointer transition-all"
-              title="Bersihkan Notifikasi Ini dari Dashboard"
+              className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer"
             >
-              <Trash2 className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => handleDismiss(topNotification.id, e)}
-              className="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-400 hover:text-slate-700 border border-slate-200 cursor-pointer transition-all"
-              title="Tutup & Tandai Sudah Dibaca"
-            >
-              <X className="w-4 h-4" />
+              <Trash2 className="w-3 h-3" />
+              <span>Hapus dari beranda</span>
             </button>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Direct Chat Modal */}
@@ -628,12 +671,12 @@ export const TeacherNotificationBell: React.FC<TeacherNotificationBellProps> = (
         type="button"
         id="btn-teacher-notification-bell"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition-all cursor-pointer shadow-md group shrink-0"
+        className="relative p-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 transition-all cursor-pointer shadow-2xs shrink-0"
         title="Pemberitahuan Setoran & Pesan Rapor"
       >
-        <Bell className="w-4 h-4 text-slate-300 group-hover:text-amber-400 transition-colors" />
+        <Bell className="w-4 h-4 text-slate-600" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white font-black text-[10px] flex items-center justify-center border-2 border-slate-900 animate-pulse shadow-md">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white shadow-xs tabular-nums">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -641,15 +684,15 @@ export const TeacherNotificationBell: React.FC<TeacherNotificationBellProps> = (
 
       {/* Floating Notification Panel: FIXED Positioned to prevent ANY cut-off or clipping */}
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex justify-end items-start p-2 sm:p-6 pointer-events-none animate-[fadeIn_150ms_ease-out]">
+        <div className="fixed inset-0 z-[100] pointer-events-none animate-[fadeIn_150ms_ease-out]">
           {/* Backdrop for closing */}
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs pointer-events-auto"
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] pointer-events-auto"
             onClick={() => setIsOpen(false)}
           />
 
           {/* Floating Dropdown Drawer Container */}
-          <div className="relative mt-14 sm:mt-16 w-full sm:w-[420px] max-w-full bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl text-slate-800 space-y-3.5 backdrop-blur-xl pointer-events-auto flex flex-col max-h-[calc(100vh-4.5rem)] sm:max-h-[82vh] overflow-hidden">
+          <div className="fixed inset-x-3 top-14 sm:inset-x-auto sm:right-6 sm:top-16 sm:w-[400px] bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-4 shadow-2xl text-slate-800 space-y-3 pointer-events-auto flex flex-col max-h-[calc(100dvh-4.5rem)] sm:max-h-[82vh] overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2">
@@ -774,7 +817,7 @@ export const TeacherNotificationBell: React.FC<TeacherNotificationBellProps> = (
                           <span className="text-sm">
                             {isRevision ? '⚠️' : isPrint ? '🖨️' : isChat ? '💬' : isApproved ? '✓' : '📢'}
                           </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${badgeBg}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${badgeBg}`}>
                             {badgeLabel}
                           </span>
                           {!n.isRead && (
@@ -825,7 +868,7 @@ export const TeacherNotificationBell: React.FC<TeacherNotificationBellProps> = (
                           <ChevronRight className="w-3.5 h-3.5" />
                         </span>
                         {!n.isRead && (
-                          <span className="text-[9px] text-slate-500 italic">
+                          <span className="text-[11px] text-slate-500 italic">
                             Klik untuk membuka
                           </span>
                         )}

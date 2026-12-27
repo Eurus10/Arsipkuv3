@@ -497,7 +497,7 @@ export const BackupRestorePanel: React.FC<BackupRestorePanelProps> = ({
               <p className="text-xs text-slate-500">
                 Anda akan memulihkan data e-Rapor untuk periode:
               </p>
-              <p className="text-sm font-black text-amber-700">
+              <p className="text-sm font-semibold text-amber-700">
                 {validationResult.summary.periodLabel}
               </p>
             </div>

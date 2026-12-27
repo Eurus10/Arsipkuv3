@@ -206,20 +206,20 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-3 bg-black/80 backdrop-blur-none sm:backdrop-blur-sm">
-      <div className="w-full sm:max-w-[680px] bg-[#181B26] border-0 sm:border sm:border-[#2B3245] rounded-none sm:rounded-[20px] shadow-2xl text-slate-100 h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-3 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
+      <div className="w-full sm:max-w-[680px] bg-white border-0 sm:border sm:border-slate-200 rounded-none sm:rounded-[20px] shadow-2xl text-slate-800 h-[100dvh] sm:h-auto sm:max-h-[92dvh] overflow-hidden flex flex-col">
 
-        <div className="flex items-center justify-between gap-3 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 sm:py-3 border-b border-[#24293A] flex-shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 sm:py-3.5 border-b border-slate-200 bg-slate-50/70 flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center flex-shrink-0">
               <FolderUp className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-white truncate">
-                Pengaturan Folder & Info Butir Soal
+              <h3 className="text-sm font-bold text-slate-900 truncate">
+                Atur Folder &amp; Ketentuan Butir Soal
               </h3>
-              <p className="text-[10px] text-slate-400 mt-0.5 truncate">
-                Atur folder dan ketentuan soal STS, SAS, dan US.
+              <p className="text-[10px] text-slate-500 mt-0.5 truncate">
+                Atur link folder Drive dan jumlah soal STS, SAS, dan US.
               </p>
             </div>
           </div>
@@ -227,45 +227,45 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg text-slate-400 hover:text-white hover:bg-[#252B3B] flex items-center justify-center flex-shrink-0 cursor-pointer"
+            className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center flex-shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="overflow-y-auto min-h-0">
+        <div className="overflow-y-auto min-h-0 bg-white">
           {errorMsg && (
-            <div className="mx-3.5 mt-3 p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-[10px] text-rose-300">
+            <div className="mx-3.5 mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-[10px] text-rose-700 font-medium">
               {errorMsg}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="p-3.5 space-y-3.5">
 
-            <section className="rounded-2xl border border-[#272D3E] bg-[#12141D] p-3">
+            <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
               <div className="flex items-center gap-2 mb-2.5">
-                <div className="w-6 h-6 rounded-lg bg-amber-400/10 border border-amber-400/20 flex items-center justify-center">
-                  <FolderUp className="w-3.5 h-3.5 text-amber-400" />
+                <div className="w-6 h-6 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center">
+                  <FolderUp className="w-3.5 h-3.5 text-amber-600" />
                 </div>
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-700">
                     Folder Pengumpulan Soal
                   </div>
-                  <div className="text-[8px] text-slate-500">
-                    Pengaturan dasar pengumpulan.
+                  <div className="text-[11px] text-slate-500">
+                    Link folder Drive tempat guru setor soal.
                   </div>
                 </div>
               </div>
 
               <div className="relative mb-2">
-                <LinkIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+                <LinkIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                 <input
                   type="url"
                   required
                   value={driveFolderUrl}
                   onChange={(e) => setDriveFolderUrl(e.target.value)}
                   placeholder="https://drive.google.com/drive/folders/..."
-                  className="w-full h-9 pl-8 pr-3 bg-[#0F1219] border border-[#272D3E] rounded-lg text-[10px] text-slate-100 focus:outline-none focus:border-amber-400 font-mono"
+                  className="w-full h-9 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-[10px] text-slate-900 focus:outline-none focus:border-amber-500 font-mono"
                 />
               </div>
 
@@ -275,51 +275,51 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                   value={activePeriod}
                   onChange={(e) => setActivePeriod(e.target.value)}
                   placeholder="Periode ujian"
-                  className="h-8 px-2.5 bg-[#0F1219] border border-[#272D3E] rounded-lg text-[9px] text-slate-100 focus:outline-none focus:border-amber-400"
+                  className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-900 focus:outline-none focus:border-amber-500"
                 />
                 <input
                   type="text"
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
                   placeholder="Deadline"
-                  className="h-8 px-2.5 bg-[#0F1219] border border-[#272D3E] rounded-lg text-[9px] text-slate-100 focus:outline-none focus:border-amber-400"
+                  className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-900 focus:outline-none focus:border-amber-500"
                 />
                 <input
                   type="text"
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
                   placeholder="Format file"
-                  className="h-8 px-2.5 bg-[#0F1219] border border-[#272D3E] rounded-lg text-[9px] text-slate-100 focus:outline-none focus:border-amber-400 font-mono"
+                  className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-900 focus:outline-none focus:border-amber-500 font-mono"
                 />
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[#272D3E] bg-[#12141D] overflow-hidden">
-              <div className="px-3 py-2.5 border-b border-[#272D3E] flex items-center gap-2">
-                <div className="w-6 h-6 rounded-lg bg-cyan-400/10 border border-cyan-400/20 flex items-center justify-center">
-                  <Settings className="w-3.5 h-3.5 text-cyan-400" />
+            <section className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+              <div className="px-3 py-2.5 border-b border-slate-200 flex items-center gap-2 bg-white">
+                <div className="w-6 h-6 rounded-lg bg-cyan-50 border border-cyan-200 flex items-center justify-center">
+                  <Settings className="w-3.5 h-3.5 text-cyan-600" />
                 </div>
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-wider text-cyan-400">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-cyan-700">
                     Ketentuan Butir Soal
                   </div>
-                  <div className="text-[8px] text-slate-500">
-                    Ubah jumlah Bagian A, B, dan C.
+                  <div className="text-[11px] text-slate-500">
+                    Ubah jumlah Bagian A, B, dan C untuk tiap ujian.
                   </div>
                 </div>
               </div>
 
               <div className="p-2.5">
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0F1219] border border-[#272D3E] mb-2.5">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 mb-2.5">
                   {examBreakdowns.slice(0, 3).map((breakdown, index) => (
                     <button
                       key={breakdown.id}
                       type="button"
                       onClick={() => setActiveBreakdownTab(index)}
-                      className={`h-8 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                      className={`h-8 rounded-lg text-[10px] font-semibold transition-all cursor-pointer ${
                         activeBreakdownTab === index
-                          ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                          : 'text-slate-500 hover:text-white hover:bg-[#1B2030]'
+                          ? 'bg-cyan-600 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                       }`}
                     >
                       {index === 0 ? 'STS' : index === 1 ? 'SAS' : 'US'}
@@ -329,16 +329,8 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
 
                 {examBreakdowns[activeBreakdownTab] && (
                   <>
-                    {/* ==================================================
-                        TABEL COMPACT
-                        Hanya A / B / C.
-                        Tidak ada kolom Total dan tidak ada horizontal scroll.
-                        ================================================== */}
-
-                    <div className="w-full max-w-full overflow-hidden rounded-xl border border-[#293246]">
-
+                    <div className="w-full max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
                       <table className="w-full table-fixed border-collapse">
-
                         <colgroup>
                           <col className="w-[42%]" />
                           <col className="w-[14%]" />
@@ -348,14 +340,14 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                         </colgroup>
 
                         <thead>
-                          <tr className="bg-[#0F151E] border-b border-[#293246]">
-                            <th className="px-2 py-2 text-left text-[8px] font-extrabold uppercase tracking-wide text-cyan-300">
+                          <tr className="bg-slate-50 border-b border-slate-200">
+                            <th className="px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                               Kelas / Mapel
                             </th>
-                            <th className="px-1 py-2 text-center text-[9px] font-black text-cyan-300">A</th>
-                            <th className="px-1 py-2 text-center text-[9px] font-black text-amber-300">B</th>
-                            <th className="px-1 py-2 text-center text-[9px] font-black text-purple-300">C</th>
-                            <th className="px-1 py-2 text-center text-[8px] font-black text-rose-300">Aksi</th>
+                            <th className="px-1 py-2 text-center text-[11px] font-semibold text-cyan-700">A</th>
+                            <th className="px-1 py-2 text-center text-[11px] font-semibold text-amber-700">B</th>
+                            <th className="px-1 py-2 text-center text-[11px] font-semibold text-purple-700">C</th>
+                            <th className="px-1 py-2 text-center text-[11px] font-semibold text-rose-600">Aksi</th>
                           </tr>
                         </thead>
 
@@ -366,7 +358,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                           ).map((row, rowIndex) => (
                             <tr
                               key={row.id}
-                              className="border-b border-[#222C3A] last:border-b-0"
+                              className="border-b border-slate-100 last:border-b-0"
                             >
                               <td className="min-w-0 px-2 py-1.5">
                                 <input
@@ -380,7 +372,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                                       e.target.value
                                     )
                                   }
-                                  className="block w-full min-w-0 h-7 rounded-md border border-[#303849] bg-[#0C1017] px-2 text-[9px] font-bold text-white outline-none focus:border-cyan-400/60"
+                                  className="block w-full min-w-0 h-7 rounded-md border border-slate-200 bg-slate-50 px-2 text-[11px] font-bold text-slate-900 outline-none focus:bg-white focus:border-cyan-500"
                                 />
                               </td>
 
@@ -399,7 +391,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                                       e.target.value
                                     )
                                   }
-                                  className="block w-full min-w-0 h-7 rounded-md border border-[#303849] bg-[#0C1017] px-1 text-center text-[10px] font-black text-white outline-none focus:border-cyan-400/60"
+                                  className="block w-full min-w-0 h-7 rounded-md border border-slate-200 bg-slate-50 px-1 text-center text-[10px] font-semibold text-slate-900 outline-none focus:bg-white focus:border-cyan-500"
                                 />
                               </td>
 
@@ -418,7 +410,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                                       e.target.value
                                     )
                                   }
-                                  className="block w-full min-w-0 h-7 rounded-md border border-[#303849] bg-[#0C1017] px-1 text-center text-[10px] font-black text-white outline-none focus:border-cyan-400/60"
+                                  className="block w-full min-w-0 h-7 rounded-md border border-slate-200 bg-slate-50 px-1 text-center text-[10px] font-semibold text-slate-900 outline-none focus:bg-white focus:border-cyan-500"
                                 />
                               </td>
 
@@ -437,7 +429,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                                       e.target.value
                                     )
                                   }
-                                  className="block w-full min-w-0 h-7 rounded-md border border-[#303849] bg-[#0C1017] px-1 text-center text-[10px] font-black text-white outline-none focus:border-cyan-400/60"
+                                  className="block w-full min-w-0 h-7 rounded-md border border-slate-200 bg-slate-50 px-1 text-center text-[10px] font-semibold text-slate-900 outline-none focus:bg-white focus:border-cyan-500"
                                 />
                               </td>
 
@@ -456,7 +448,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                                       activeBreakdownTab
                                     ).length <= 1
                                   }
-                                  className="mx-auto flex h-7 w-7 items-center justify-center rounded-md border border-rose-400/20 bg-rose-400/5 text-rose-300 hover:bg-rose-400/15 hover:border-rose-400/40 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                  className="mx-auto flex h-7 w-7 items-center justify-center rounded-md border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                                   title="Hapus ketentuan"
                                   aria-label="Hapus ketentuan"
                                 >
@@ -466,29 +458,27 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
                             </tr>
                           ))}
                         </tbody>
-
                       </table>
-
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleAddQuestionRule(activeBreakdownTab)}
-                      className="mt-2.5 w-full h-8 rounded-lg border border-dashed border-cyan-400/30 bg-cyan-400/5 hover:bg-cyan-400/10 hover:border-cyan-400/50 text-[9px] font-black text-cyan-300 flex items-center justify-center gap-1.5 transition-colors"
+                      className="mt-2.5 w-full h-8 rounded-lg border border-dashed border-cyan-300 bg-cyan-50/70 hover:bg-cyan-50 text-[11px] font-semibold text-cyan-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Tambah Ketentuan
                     </button>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-2.5">
-                      <div className="rounded-lg border border-cyan-400/15 bg-cyan-400/5 px-2.5 py-1.5">
-                        <div className="text-[9px] font-black text-cyan-300">A · Pilihan Ganda</div>
+                      <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1.5">
+                        <div className="text-[11px] font-semibold text-cyan-700">A · Pilihan Ganda</div>
                       </div>
-                      <div className="rounded-lg border border-amber-400/15 bg-amber-400/5 px-2.5 py-1.5">
-                        <div className="text-[9px] font-black text-amber-300">B · Isian</div>
+                      <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5">
+                        <div className="text-[11px] font-semibold text-amber-700">B · Isian</div>
                       </div>
-                      <div className="rounded-lg border border-purple-400/15 bg-purple-400/5 px-2.5 py-1.5">
-                        <div className="text-[9px] font-black text-purple-300">C · Essay / Menjodohkan</div>
+                      <div className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5">
+                        <div className="text-[11px] font-semibold text-purple-700">C · Essay / Menjodohkan</div>
                       </div>
                     </div>
                   </>
@@ -496,12 +486,12 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
               </div>
             </section>
 
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="px-3.5 py-2 rounded-lg bg-[#12141D] hover:bg-[#202534] border border-[#272D3E] text-slate-300 text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 Batal
               </button>
@@ -509,7 +499,7 @@ export const EditExamConfigModal: React.FC<EditExamConfigModalProps> = ({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-[10px] font-black text-slate-950 shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[10px] font-semibold text-slate-950 shadow-sm transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
               >
                 {isSaving ? (
                   <>

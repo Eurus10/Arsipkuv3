@@ -387,6 +387,23 @@
         "scores",
         "updatedAt"
       ]
+    },
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Profil personal guru termasuk nama sapaan, kontak WhatsApp, peran mengajar, bio, dan foto profil",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 100 },
+        "nickname": { "type": "string", "maxLength": 60 },
+        "roleTitle": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 120 },
+        "subjectsNote": { "type": "string", "maxLength": 140 },
+        "bio": { "type": "string", "maxLength": 300 },
+        "photoUrl": { "type": "string", "maxLength": 120000 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "updatedAt"]
     }
   },
   "firestore": {
@@ -425,6 +442,10 @@
     "/grade6_transcript_simulations/{simId}": {
       "schema": "Grade6TranscriptSimulation",
       "description": "Koleksi simpanan simulasi rekap transkrip 4 semester Kelas 6"
+    },
+    "/teacher_profiles/{teacherId}": {
+      "schema": "TeacherProfile",
+      "description": "Koleksi profil personal dan foto profil guru"
     }
   }
 }

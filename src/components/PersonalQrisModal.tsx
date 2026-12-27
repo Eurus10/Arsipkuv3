@@ -47,6 +47,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Edit Form State
   const [formData, setFormData] = useState<Partial<AppBranding>>({
@@ -105,39 +106,43 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMsg(null);
     try {
       const dataUrl = await processLogoImage(file);
       setFormData((prev) => ({ ...prev, personalAvatarUrl: dataUrl }));
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal memproses gambar avatar.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memproses gambar avatar.');
     }
   };
 
   const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMsg(null);
     try {
       const dataUrl = await processQrisImage(file);
       setFormData((prev) => ({ ...prev, personalQrisImageUrl: dataUrl }));
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal memproses gambar QRIS.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memproses gambar QRIS.');
     }
   };
 
   const handleHeaderBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMsg(null);
     try {
       const dataUrl = await processBannerImage(file);
       setFormData((prev) => ({ ...prev, headerBgImageUrl: dataUrl }));
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal memproses foto banner.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memproses foto banner.');
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
+    setErrorMsg(null);
     try {
       const updated: AppBranding = {
         ...branding,
@@ -170,7 +175,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
       }, 1000);
     } catch (err) {
       console.error('Failed to save personal profile/QRIS:', err);
-      alert('Gagal menyimpan perubahan. Silakan coba lagi.');
+      setErrorMsg('Belum berhasil menyimpan perubahan nih. Coba lagi ya.');
     } finally {
       setIsSaving(false);
     }
@@ -183,31 +188,30 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
       link.download = `QRIS-Pribadi-${(formData.personalName || 'Personal').replace(/\s+/g, '-')}.png`;
       link.click();
     } else {
-      alert('Silakan upload gambar QRIS asli Anda pada menu "Edit QRIS & Profil" untuk mengunduh versi gambar cetak.');
+      setErrorMsg('Belum ada gambar QRIS yang diunggah. Admin bisa upload di tab "Edit QRIS & Profil" dulu ya.');
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-[440px] bg-gradient-to-b from-[#161B29] via-[#121622] to-[#0D101A] border border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden my-auto">
-        {/* Ambient Top Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-20 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-[440px] bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden my-auto text-slate-800">
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#176B45] via-emerald-400 to-teal-400" />
 
         {/* Modal Header */}
-        <div className="relative z-10 px-4 sm:px-5 pt-3.5 pb-2.5 flex items-center justify-between border-b border-slate-800">
+        <div className="relative z-10 px-4 sm:px-5 pt-3.5 pb-2.5 flex items-center justify-between border-b border-slate-200 bg-slate-50/70">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 flex items-center justify-center shadow-md shadow-emerald-500/20 text-slate-950">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#176B45]">
               <QrCode className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-black text-white">QRIS & Profil Personal</h3>
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <h3 className="text-sm font-bold text-slate-900">QRIS &amp; Info Pengelola</h3>
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   Dukungan
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Pindai QRIS untuk memberikan dukungan
+              <p className="text-[11px] text-slate-500">
+                Scan QRIS buat kirim apresiasi atau dukungan
               </p>
             </div>
           </div>
@@ -215,7 +219,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -223,15 +227,15 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
 
         {/* Tab Selector (Hanya Muncul untuk Akun Admin) */}
         {isAdmin && (
-          <div className="relative z-10 px-4 sm:px-5 pt-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800 w-full">
+          <div className="relative z-10 px-4 sm:px-5 pt-2.5 flex items-center justify-between gap-2 bg-white">
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 w-full">
               <button
                 type="button"
-                onClick={() => setActiveTab('view')}
+                onClick={() => { setActiveTab('view'); setErrorMsg(null); }}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === 'view'
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#176B45] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <QrCode className="w-3.5 h-3.5" />
@@ -239,23 +243,29 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('edit')}
+                onClick={() => { setActiveTab('edit'); setErrorMsg(null); }}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeTab === 'edit'
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#176B45] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit QRIS & Profil</span>
+                <span>Edit QRIS &amp; Banner</span>
               </button>
             </div>
           </div>
         )}
 
+        {errorMsg && (
+          <div className="mx-4 mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+            {errorMsg}
+          </div>
+        )}
+
         {/* TAB 1: VIEW QRIS CARD */}
         {activeTab === 'view' && (
-          <div className="relative z-10 p-3 sm:p-4 space-y-2.5">
+          <div className="relative z-10 p-3 sm:p-4 space-y-2.5 bg-white">
             {/* The QRIS Display - Full Image Focus without Redundant Outer Headers */}
             <div
               ref={qrisCardRef}
@@ -320,16 +330,16 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
 
             {/* Optional Direct Account Number / E-Wallet Info */}
             {formData.personalQrisAccountNumber && (
-              <div className="p-2.5 rounded-xl bg-[#141A29] border border-slate-700/80 flex items-center justify-between gap-3">
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-lg bg-emerald-50 border border-emerald-200 text-[#176B45] flex items-center justify-center shrink-0">
                     <CreditCard className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold text-slate-400">
+                    <p className="text-[10px] font-semibold text-slate-500">
                       {formData.personalQrisBankName || 'Transfer Manual'}:
                     </p>
-                    <p className="text-xs font-black text-white tracking-wider truncate font-mono">
+                    <p className="text-xs font-semibold text-slate-900 tracking-wider truncate font-mono">
                       {formData.personalQrisAccountNumber}
                     </p>
                   </div>
@@ -340,16 +350,16 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                   onClick={() =>
                     handleCopy(formData.personalQrisAccountNumber || '', 'account_no')
                   }
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
                 >
                   {copiedField === 'account_no' ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">Tersalin</span>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700">Tersalin</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-slate-400" />
+                      <Copy className="w-3.5 h-3.5 text-slate-500" />
                       <span>Salin</span>
                     </>
                   )}
@@ -362,20 +372,20 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadQris}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Unduh Gambar QRIS</span>
+                <Download className="w-3.5 h-3.5 text-[#176B45]" />
+                <span>Simpan Gambar QRIS</span>
               </button>
 
               {isAdmin && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('edit')}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/30 transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#176B45] hover:bg-[#125335] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Ganti QRIS & Foto</span>
+                  <span>Ganti QRIS &amp; Banner</span>
                 </button>
               )}
             </div>
@@ -384,22 +394,22 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
 
         {/* TAB 2: EDIT QRIS & PROFILE (HANYA UNTUK ADMIN) */}
         {isAdmin && activeTab === 'edit' && (
-          <form onSubmit={handleSave} className="relative z-10 p-5 sm:p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+          <form onSubmit={handleSave} className="relative z-10 p-5 sm:p-6 space-y-4 max-h-[70vh] overflow-y-auto bg-white">
             {saveSuccess && (
-              <div className="p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2 animate-fade-in">
-                <Check className="w-4 h-4" /> Perubahan berhasil disimpan!
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-fade-in">
+                <Check className="w-4 h-4 text-emerald-600" /> Mantap! Perubahan berhasil disimpan.
               </div>
             )}
 
             {/* Profile Section */}
-            <div className="space-y-3 pb-4 border-b border-slate-800">
-              <h4 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5" /> Informasi Identitas Pribadi
+            <div className="space-y-3 pb-4 border-b border-slate-200">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#176B45] flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" /> Info Pengelola Portal
               </h4>
 
               {/* Avatar Uploader */}
               <div className="flex items-center gap-3">
-                <div className="relative w-14 h-14 rounded-full bg-slate-800 border-2 border-emerald-500/40 overflow-hidden flex items-center justify-center shadow-inner shrink-0">
+                <div className="relative w-14 h-14 rounded-full bg-slate-100 border-2 border-emerald-200 overflow-hidden flex items-center justify-center shadow-xs shrink-0">
                   {formData.personalAvatarUrl ? (
                     <img
                       src={formData.personalAvatarUrl}
@@ -423,24 +433,24 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                     <button
                       type="button"
                       onClick={() => avatarInputRef.current?.click()}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700 flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-lg border border-slate-200 flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                      <Upload className="w-3.5 h-3.5 text-[#176B45]" />
                       <span>Unggah Foto Profil</span>
                     </button>
                     {formData.personalAvatarUrl && (
                       <button
                         type="button"
                         onClick={() => setFormData((prev) => ({ ...prev, personalAvatarUrl: '' }))}
-                        className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/30 cursor-pointer"
+                        className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg border border-rose-200 cursor-pointer"
                         title="Hapus Foto"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
-                  <p className="text-[10px] text-slate-400">
-                    Akan tampil pada logo avatar di pojok kanan atas.
+                  <p className="text-[10px] text-slate-500">
+                    Ditampilkan sebagai foto info pengelola portal.
                   </p>
                 </div>
               </div>
@@ -448,8 +458,8 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
               {/* Name & Role Inputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                    Nama Pribadi / Inisiator
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Nama Pemilik / Pengelola
                   </label>
                   <input
                     type="text"
@@ -458,13 +468,13 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       setFormData((prev) => ({ ...prev, personalName: e.target.value }))
                     }
                     placeholder="Nama Lengkap / Panggilan"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                    Peran / Status
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Peran / Jabatan
                   </label>
                   <input
                     type="text"
@@ -473,7 +483,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       setFormData((prev) => ({ ...prev, personalRole: e.target.value }))
                     }
                     placeholder="Contoh: Pengembang / Guru"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -481,17 +491,17 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
 
             {/* QRIS Configuration Section */}
             <div className="space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <QrCode className="w-3.5 h-3.5" /> Konfigurasi QRIS Pribadi
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#176B45] flex items-center gap-1.5">
+                <QrCode className="w-3.5 h-3.5" /> Pengaturan QRIS
               </h4>
 
               {/* QRIS Image Upload */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  Gambar Barcode QRIS Asli (PNG/JPG)
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Gambar Barcode QRIS (PNG/JPG)
                 </label>
                 <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-xl bg-white border border-slate-300 p-1 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                  <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-200 p-1 flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
                     {formData.personalQrisImageUrl ? (
                       <img
                         src={formData.personalQrisImageUrl}
@@ -515,7 +525,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       <button
                         type="button"
                         onClick={() => qrisInputRef.current?.click()}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-md shadow-emerald-600/30 flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#176B45] hover:bg-[#125335] text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>Pilih Gambar QRIS</span>
@@ -526,15 +536,15 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                           onClick={() =>
                             setFormData((prev) => ({ ...prev, personalQrisImageUrl: '' }))
                           }
-                          className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/30 cursor-pointer"
+                          className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg border border-rose-200 cursor-pointer"
                           title="Hapus QRIS"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
-                    <p className="text-[10px] text-slate-400">
-                      Upload tangkapan layar/file QRIS m-banking atau e-wallet Anda.
+                    <p className="text-[10px] text-slate-500">
+                      Upload gambar QRIS m-banking atau e-wallet kamu.
                     </p>
                   </div>
                 </div>
@@ -543,7 +553,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
               {/* Merchant / NMID Inputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Nama Merchant / Pemilik
                   </label>
                   <input
@@ -556,12 +566,12 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       }))
                     }
                     placeholder="DUKUNGAN PENGEMBANG"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     NMID / Kode QRIS
                   </label>
                   <input
@@ -571,7 +581,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       setFormData((prev) => ({ ...prev, personalQrisNmid: e.target.value }))
                     }
                     placeholder="ID1020304050607"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
@@ -579,7 +589,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
               {/* Manual Bank/E-Wallet Option */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Nama Bank / E-Wallet (Opsional)
                   </label>
                   <input
@@ -589,12 +599,12 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       setFormData((prev) => ({ ...prev, personalQrisBankName: e.target.value }))
                     }
                     placeholder="BSI / DANA / BCA / Mandiri"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
                     Nomor Rekening / No HP (Opsional)
                   </label>
                   <input
@@ -607,15 +617,15 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       }))
                     }
                     placeholder="08123456789 atau 7123456789"
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
 
               {/* Support Description Note */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                  Pesan / Catatan Apresiasi
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Pesan / Catatan Singkat
                 </label>
                 <textarea
                   rows={2}
@@ -626,16 +636,16 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                       personalQrisDescription: e.target.value,
                     }))
                   }
-                  placeholder="Pesan terima kasih atas dukungan..."
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500 resize-none"
+                  placeholder="Terima kasih banyak atas dukungannya..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 resize-none"
                 />
               </div>
             </div>
 
             {/* Dashboard Header Banner Background Photo Section */}
-            <div className="space-y-3 pt-3 border-t border-slate-800">
-              <h4 className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                <ImageIcon className="w-3.5 h-3.5" /> Foto Latar Belakang Banner "Portal Arsip & AI"
+            <div className="space-y-3 pt-3 border-t border-slate-200">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5" /> Foto Banner Halaman Beranda
               </h4>
 
               <div className="space-y-2">
@@ -648,19 +658,19 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                 />
 
                 {/* Banner Preview */}
-                <div className="relative w-full h-24 sm:h-28 rounded-2xl overflow-hidden border border-slate-700 bg-slate-900 shadow-inner group">
+                <div className="relative w-full h-24 sm:h-28 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-xs group">
                   <img
                     src={formData.headerBgImageUrl || DEFAULT_BRANDING.headerBgImageUrl}
                     alt="Banner Preview"
                     className="w-full h-full object-cover object-center brightness-75 group-hover:brightness-90 transition-all"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-transparent flex items-center p-3 sm:p-4 pointer-events-none">
+                  <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/80 via-emerald-950/40 to-transparent flex items-center p-3 sm:p-4 pointer-events-none">
                     <div>
-                      <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wide">
+                      <span className="text-[10px] font-bold text-amber-300 uppercase tracking-wide">
                         Pratinjau Banner
                       </span>
-                      <h5 className="text-xs sm:text-sm font-extrabold text-white leading-tight">
-                        Portal Arsip & AI Assistant Guru
+                      <h5 className="text-xs sm:text-sm font-semibold text-white leading-tight">
+                        Portal Arsip &amp; Alat Bantu Guru
                       </h5>
                     </div>
                   </div>
@@ -670,7 +680,7 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                   <button
                     type="button"
                     onClick={() => headerBgInputRef.current?.click()}
-                    className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-white border border-amber-500/40 text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all"
+                    className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Ganti Foto Banner</span>
@@ -684,34 +694,34 @@ export const PersonalQrisModal: React.FC<PersonalQrisModalProps> = ({
                         headerBgImageUrl: DEFAULT_BRANDING.headerBgImageUrl,
                       }))
                     }
-                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg border border-slate-700 flex items-center gap-1.5 cursor-pointer transition-all"
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-200 flex items-center gap-1.5 cursor-pointer transition-all"
                     title="Gunakan Foto Template Asli"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Foto Default Template</span>
+                    <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Foto Bawaan</span>
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-400 leading-normal">
-                  Foto ini akan menjadi latar belakang judul utama dashboard dengan efek overlay gelap transparan sehingga teks tetap jelas dan tajam di komputer maupun ponsel.
+                <p className="text-[10px] text-slate-500 leading-normal">
+                  Foto ini muncul jadi latar di kotak sambutan paling atas beranda.
                 </p>
               </div>
             </div>
 
             {/* Form Actions */}
-            <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-800">
+            <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setActiveTab('view')}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md shadow-emerald-600/30 cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-[#176B45] hover:bg-[#125335] text-white font-bold text-xs shadow-sm cursor-pointer disabled:opacity-50"
               >
-                {isSaving ? 'Menyimpan...' : 'Simpan QRIS & Profil'}
+                {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </div>
           </form>

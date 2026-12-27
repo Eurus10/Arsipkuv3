@@ -430,7 +430,7 @@ export const RaporSettingsModal: React.FC<RaporSettingsModalProps> = ({
                                 isActiveClass ? 'bg-emerald-50/60' : 'hover:bg-slate-50/80'
                               }`}
                             >
-                              <td className="py-2 px-3 text-center font-black">
+                              <td className="py-2 px-3 text-center font-bold">
                                 <span
                                   className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
                                     isActiveClass
@@ -680,9 +680,9 @@ export const RaporSettingsModal: React.FC<RaporSettingsModalProps> = ({
               <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <h4 className="text-xs font-bold text-teal-900">Sinkronisasi Cloud Aktif (Dual Cloud Engine)</h4>
+                  <h4 className="text-xs font-bold text-teal-900">Data Rapor Tersimpan Otomatis di Server</h4>
                   <p className="text-[11px] text-teal-800 leading-relaxed">
-                    Setiap catatan guru, absensi, dan ekstrakurikuler kini disimpan secara terpusat dan otomatis tersinkronisasi ke <strong>Cloud Supabase</strong> dan <strong>Cloud Firestore</strong>. Guru dapat mengerjakan rapor di laptop masing-masing tanpa khawatir catatan hilang saat reload atau ganti perangkat, dan Admin dapat langsung menarik data catatan ini saat cetak rapor dan leger.
+                    Semua catatan guru, absensi, dan ekstrakurikuler otomatis tersimpan rapi di server sekolah. Guru bisa lanjut mengerjakan rapor dari laptop maupun HP tanpa takut data hilang, dan Admin langsung bisa tarik datanya saat cetak rapor.
                   </p>
                 </div>
               </div>
@@ -691,7 +691,7 @@ export const RaporSettingsModal: React.FC<RaporSettingsModalProps> = ({
               <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700">
                       Skema Database Supabase
                     </span>
                     <h5 className="text-xs font-bold text-slate-900">
@@ -757,7 +757,7 @@ CREATE POLICY "Allow all write on student_additional_info" ON public.student_add
                   </button>
                 </div>
 
-                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-200 max-h-48 overflow-y-auto custom-scrollbar shadow-inner">
+                <div className="p-3 bg-slate-100 rounded-xl border border-slate-200 text-[11px] font-mono text-slate-800 max-h-48 overflow-y-auto custom-scrollbar shadow-inner">
                   <pre className="whitespace-pre-wrap leading-relaxed">
 {`-- MIGRATION 012: CATATAN GURU, ABSENSI & EKSTRAKURIKULER
 CREATE TABLE IF NOT EXISTS public.student_additional_info (

@@ -214,7 +214,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`w-12 h-12 rounded-2xl flex items-center justify-center hover:scale-105 transition-all group cursor-pointer overflow-hidden ${
               isImageLogo
                 ? 'bg-transparent shadow-none p-0'
-                : 'bg-emerald-600 text-white font-black text-sm shadow-xs p-1'
+                : 'bg-emerald-600 text-white font-bold text-sm shadow-xs p-1'
             }`}
             title="SDIT AL FIKRI - Beranda"
           >
@@ -273,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                   {/* Badge Counter for Regular items */}
                   {item.count !== undefined && item.count > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-100 text-[9px] font-bold text-slate-700 border border-slate-200 flex items-center justify-center shadow-xs">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-100 text-[11px] font-bold text-slate-700 border border-slate-200 flex items-center justify-center shadow-xs">
                       {item.count}
                     </span>
                   )}
@@ -391,7 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <h5 className="text-xs font-bold text-indigo-950 group-hover:text-indigo-700 transition-colors">
                       e-Rapor Kurikulum Merdeka
                     </h5>
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">
+                    <span className="text-[11px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">
                       Utama
                     </span>
                   </div>
@@ -424,7 +424,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <BookOpenCheck className="w-4 h-4" />
                   </div>
                   {documentCounts.soal > 0 && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
+                    <span className="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
                       {documentCounts.soal}
                     </span>
                   )}
@@ -433,7 +433,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <h5 className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors">
                     Bank Soal
                   </h5>
-                  <p className="text-[9.5px] text-slate-500 truncate">Soal STS, SAS, SAT</p>
+                  <p className="text-[11px] text-slate-500 truncate">Soal STS, SAS, SAT</p>
                 </div>
               </button>
 
@@ -458,7 +458,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <ListChecks className="w-4 h-4" />
                   </div>
                   {pendingSubmissionsCount > 0 && (
-                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-amber-500 text-white shadow-xs animate-pulse">
+                    <span className="text-[11px] font-semibold px-1.5 py-0.2 rounded-full bg-amber-500 text-white shadow-xs animate-pulse">
                       {pendingSubmissionsCount}
                     </span>
                   )}
@@ -467,7 +467,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <h5 className="text-xs font-bold text-slate-900 group-hover:text-cyan-700 transition-colors">
                     Tracking Soal
                   </h5>
-                  <p className="text-[9.5px] text-slate-500 truncate">Monitoring & Print</p>
+                  <p className="text-[11px] text-slate-500 truncate">Monitoring & Print</p>
                 </div>
               </button>
 
@@ -492,7 +492,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <GraduationCap className="w-4 h-4" />
                   </div>
                   {documentCounts.rapor > 0 && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                    <span className="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
                       {documentCounts.rapor}
                     </span>
                   )}
@@ -501,7 +501,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <h5 className="text-xs font-bold text-slate-900 group-hover:text-rose-700 transition-colors">
                     Arsip Rapor
                   </h5>
-                  <p className="text-[9.5px] text-slate-500 truncate">Rekap Nilai & Leger</p>
+                  <p className="text-[11px] text-slate-500 truncate">Rekap Nilai & Leger</p>
                 </div>
               </button>
 
@@ -526,7 +526,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Award className="w-4 h-4" />
                   </div>
                   {documentCounts.sertifikat > 0 && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
+                    <span className="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
                       {documentCounts.sertifikat}
                     </span>
                   )}
@@ -535,7 +535,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <h5 className="text-xs font-bold text-slate-900 group-hover:text-purple-700 transition-colors">
                     Sertifikat
                   </h5>
-                  <p className="text-[9.5px] text-slate-500 truncate">Piagam & Prestasi</p>
+                  <p className="text-[11px] text-slate-500 truncate">Piagam & Prestasi</p>
                 </div>
               </button>
             </div>
@@ -603,17 +603,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </span>
                       {isAdmin ? (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
+                          <span className="text-[11px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
                             Aktif
                           </span>
                           {pendingAnalysisCount > 0 && (
-                            <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-amber-500 text-white animate-pulse">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.2 rounded bg-amber-500 text-white animate-pulse">
                               {pendingAnalysisCount} Setoran Baru
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-200">
+                        <span className="text-[11px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 border border-amber-200">
                           Terkunci
                         </span>
                       )}

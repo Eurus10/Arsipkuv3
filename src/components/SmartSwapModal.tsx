@@ -95,7 +95,7 @@ export const SmartSwapModal: React.FC<SmartSwapModalProps> = ({
         {sourceRow && (
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-shrink-0">
             <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-black flex items-center justify-center flex-shrink-0">
+              <span className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold flex items-center justify-center flex-shrink-0">
                 {upperSourceCode}
               </span>
               <div>
@@ -185,7 +185,7 @@ export const SmartSwapModal: React.FC<SmartSwapModalProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     {/* Teacher Target Info */}
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center flex-shrink-0 mt-0.5">
                         {rec.targetTeacherCode}
                       </span>
                       <div className="min-w-0">

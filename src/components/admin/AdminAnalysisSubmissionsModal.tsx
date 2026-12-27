@@ -1006,9 +1006,9 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
       const res = await testSupabaseConnection(supabaseUrlInput, supabaseKeyInput);
       setSupabaseTestFeedback(res);
       if (res.success) {
-        saveStoredSupabaseConfig(supabaseUrlInput, supabaseKeyInput);
+        await saveStoredSupabaseConfig(supabaseUrlInput, supabaseKeyInput);
         setIsConfiguredSupabase(true);
-        setActionSuccessMsg('Konfigurasi Supabase berhasil disimpan!');
+        setActionSuccessMsg('Konfigurasi Supabase disimpan & disinkronkan ke semua domain!');
         setTimeout(() => setActionSuccessMsg(null), 3000);
         void handleRefreshSupabase();
       }
@@ -1117,7 +1117,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate">
+                <h2 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight truncate">
                   Pusat Cetak Dokumen
                 </h2>
                 <span className="hidden md:inline-block text-xs text-slate-400 font-semibold">
@@ -1235,7 +1235,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
               <p className="text-[10px] sm:text-xs font-semibold text-slate-600 truncate">
                 Total Dokumen
               </p>
-              <p className="text-base sm:text-xl font-black text-slate-900 tabular-nums leading-tight mt-0.5">
+              <p className="text-base sm:text-xl font-bold text-slate-900 tabular-nums leading-tight mt-0.5">
                 {totalCount}
               </p>
             </div>
@@ -1258,7 +1258,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
               <p className="text-[10px] sm:text-xs font-semibold text-slate-600 truncate">
                 Belum Dicetak
               </p>
-              <p className="text-base sm:text-xl font-black text-amber-600 tabular-nums leading-tight mt-0.5">
+              <p className="text-base sm:text-xl font-bold text-amber-600 tabular-nums leading-tight mt-0.5">
                 {unprintedCount}
               </p>
             </div>
@@ -1281,7 +1281,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
               <p className="text-[10px] sm:text-xs font-semibold text-slate-600 truncate">
                 Sudah Dicetak
               </p>
-              <p className="text-base sm:text-xl font-black text-emerald-700 tabular-nums leading-tight mt-0.5">
+              <p className="text-base sm:text-xl font-bold text-emerald-700 tabular-nums leading-tight mt-0.5">
                 {printedCount}
               </p>
             </div>
@@ -1467,7 +1467,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                               <span className="underline underline-offset-2">Lihat</span>
                             </button>
                           ) : (
-                            <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-xs inline-block whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-semibold text-xs inline-block whitespace-nowrap">
                               {classTokens.join(', ')}
                             </span>
                           )}
@@ -1649,7 +1649,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                           {classTokens.length} Kelas · Lihat
                         </button>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-extrabold text-[11px] whitespace-nowrap shrink-0">
+                        <span className="px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#00875A] font-semibold text-[11px] whitespace-nowrap shrink-0">
                           {classTokens.join(', ')}
                         </span>
                       )}
@@ -1846,7 +1846,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                       <span className="px-2 py-0.5 rounded-md bg-[#E6F4EA] text-[#00875A] text-[11px] font-bold tabular-nums">
                         {modalClasses.length} Kelas
                       </span>
-                      <h4 className="text-sm sm:text-base font-black text-slate-900 truncate">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 truncate">
                         Daftar Kelas Diampu
                       </h4>
                     </div>
@@ -1868,7 +1868,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                   {modalClasses.map((cls) => (
                     <div
                       key={cls}
-                      className="px-3 py-2 rounded-xl bg-[#F6FAF8] border border-emerald-200/80 text-center text-xs font-extrabold text-[#00875A]"
+                      className="px-3 py-2 rounded-xl bg-[#F6FAF8] border border-emerald-200/80 text-center text-xs font-semibold text-[#00875A]"
                     >
                       Kelas {cls}
                     </div>
@@ -1918,7 +1918,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <BookOpen className="w-4 h-4 text-[#00875A] shrink-0" />
-                      <h4 className="text-sm sm:text-base font-black text-slate-900">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900">
                         Checklist Mapel · {classDisplayLabel}
                       </h4>
                       <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold tabular-nums">
@@ -2188,7 +2188,7 @@ export const AdminAnalysisSubmissionsModal: React.FC<AdminAnalysisSubmissionsMod
                     <Database className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                       Pengaturan Koneksi Supabase
                     </h3>
                     <p className="text-xs text-slate-500">

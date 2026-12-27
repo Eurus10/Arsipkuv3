@@ -771,7 +771,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <Users className="w-4 h-4" />
           </span>
           <span className="text-sm font-medium text-emerald-950 truncate">
-            Whitelist Guru
+            Daftar Akun Guru
           </span>
         </button>
 
@@ -1867,15 +1867,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-base font-semibold text-slate-900">
-                      Sinkronisasi Cloud &amp; Cadangan Data
+                      Cadangan &amp; Penyimpanan Otomatis
                     </h2>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <CloudCheck className="w-3.5 h-3.5" />
-                      <span>Cloud Aktif</span>
+                      <span>Tersambung</span>
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Tautan Google Drive otomatis tersinkronisasi ke cloud agar aman diakses lintas perangkat.
+                    Link Google Drive otomatis tersimpan di server biar aman dibuka dari perangkat mana saja.
                   </p>
                 </div>
               </div>
@@ -1941,9 +1941,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <div className="flex items-start gap-2.5">
                 <CloudCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-900 block">Sinkronisasi Otomatis</span>
+                  <span className="font-semibold text-slate-900 block">Simpan Otomatis</span>
                   <p className="text-slate-500 text-xs mt-0.5">
-                    Perubahan yang disimpan langsung terbaca oleh seluruh guru dan perangkat lain.
+                    Perubahan yang disimpan langsung kelihatan oleh semua guru dan perangkat lain.
                   </p>
                 </div>
               </div>

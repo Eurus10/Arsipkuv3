@@ -485,7 +485,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
               <Users className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">
+              <h2 className="text-sm sm:text-xl font-bold text-slate-900 tracking-tight truncate">
                 Generator Absensi &amp; Rekap Kehadiran
               </h2>
               <p className="hidden sm:block text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -803,7 +803,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                         max={31}
                         value={effectiveDays}
                         onChange={(e) => setEffectiveDays(Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 1)))}
-                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <span className="text-xs font-medium text-slate-500 select-none">hari</span>
                     </div>
@@ -845,7 +845,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                         min={0}
                         value={customSakit}
                         onChange={(e) => setCustomSakit(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0))}
-                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-bold text-amber-700 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <span className="text-xs font-medium text-slate-500 select-none">siswa</span>
                     </div>
@@ -888,7 +888,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                         min={0}
                         value={customIzin}
                         onChange={(e) => setCustomIzin(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0))}
-                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-extrabold text-blue-700 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-bold text-blue-700 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <span className="text-xs font-medium text-slate-500 select-none">siswa</span>
                     </div>
@@ -918,7 +918,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                   {/* 4. Alpha */}
                   <div className="bg-slate-50/80 border border-slate-200 hover:border-rose-300 rounded-xl p-3 flex flex-col justify-between space-y-2 transition-all">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                      <div className="w-4 h-4 rounded-full bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 text-[10px] font-black shrink-0">
+                      <div className="w-4 h-4 rounded-full bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 text-[10px] font-semibold shrink-0">
                         !
                       </div>
                       <span className="truncate">Alpha</span>
@@ -931,7 +931,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                         min={0}
                         value={customAlpha}
                         onChange={(e) => setCustomAlpha(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0))}
-                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-extrabold text-rose-700 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-14 bg-transparent text-center text-2xl sm:text-3xl font-bold text-rose-700 tabular-nums outline-none focus:bg-white rounded transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <span className="text-xs font-medium text-slate-500 select-none">siswa</span>
                     </div>
@@ -1037,7 +1037,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                                 {r.totalH}
                               </td>
                               <td className="py-1 px-2 text-center">
-                                <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-700 font-mono tabular-nums">
+                                <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 font-mono tabular-nums">
                                   {r.rate.toFixed(1)}%
                                 </span>
                               </td>
@@ -1053,7 +1053,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                           <td className="py-2.5 px-1.5 text-center text-blue-700 tabular-nums">{periodTotals.sumI}</td>
                           <td className="py-2.5 px-1.5 text-center text-rose-700 tabular-nums">{periodTotals.sumA}</td>
                           <td className="py-2.5 px-1.5 text-center text-emerald-700 font-mono tabular-nums">{periodTotals.sumH}</td>
-                          <td className="py-2.5 px-2 text-center text-emerald-700 font-extrabold font-mono tabular-nums">
+                          <td className="py-2.5 px-2 text-center text-emerald-700 font-bold font-mono tabular-nums">
                             {periodTotals.avgRate}%
                           </td>
                         </tr>
@@ -1128,7 +1128,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                   
                   {/* Center Text in Gauge */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl sm:text-3xl font-extrabold text-emerald-700 tracking-tight font-mono tabular-nums">
+                    <span className="text-2xl sm:text-3xl font-bold text-emerald-700 tracking-tight font-mono tabular-nums">
                       {displayRate}%
                     </span>
                     <span className="text-xs font-semibold text-slate-500 mt-0.5">
@@ -1146,7 +1146,7 @@ export const AbsensiGeneratorModal: React.FC<AbsensiGeneratorModalProps> = ({
                       <span>Jumlah Siswa</span>
                     </div>
                     <div className="flex items-baseline gap-1 mt-0.5">
-                      <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight tabular-nums">
+                      <span className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
                         {activeStudentCount}
                       </span>
                       <span className="text-xs text-slate-500 font-normal">siswa</span>

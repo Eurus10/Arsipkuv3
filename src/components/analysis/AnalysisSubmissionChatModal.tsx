@@ -4,15 +4,12 @@ import {
   Send,
   Trash2,
   MessageSquare,
-  Sparkles,
   ShieldCheck,
-  User,
   Clock,
-  Printer,
+  Check,
   AlertCircle,
   CheckCircle2,
   Eraser,
-  CornerDownLeft,
 } from 'lucide-react';
 import {
   AnalysisSubmissionItem,
@@ -33,6 +30,77 @@ interface AnalysisSubmissionChatModalProps {
   currentUserName: string;
 }
 
+/**
+ * Ringkas log sistem panjang menjadi info centang singkat & rapi
+ * (termasuk pesan lama yang sudah tersimpan di database).
+ */
+function formatCompactSystemLog(text: string): {
+  label: string;
+  tone: 'print' | 'approved' | 'revision' | 'neutral';
+} {
+  const raw = (text || '').trim();
+  const lower = raw.toLowerCase();
+
+  // Tangkap nama mapel jika ada pola "mapel X (Kelas)" atau "mapel X:"
+  const mapelMatch = raw.match(/mapel\s+([^(:\n]+?)(?:\s*\(|\s*:|\.)/i);
+  const mapelName = mapelMatch ? mapelMatch[1].trim() : '';
+
+  if (
+    lower.includes('selesai dicetak') ||
+    lower.includes('telah dicetak') ||
+    lower.includes('telah di-print') ||
+    lower.includes('sudah diprint') ||
+    lower.includes('dicetak fisik')
+  ) {
+    return {
+      label: mapelName ? `${mapelName} · Sudah diprint` : 'Sudah diprint',
+      tone: 'print',
+    };
+  }
+
+  if (lower.includes('disetujui') || lower.includes('menyetujui')) {
+    return {
+      label: mapelName ? `${mapelName} · Disetujui` : 'Disetujui',
+      tone: 'approved',
+    };
+  }
+
+  if (lower.includes('revisi')) {
+    const noteMatch = raw.match(/Catatan:\s*"([^"]+)"/i);
+    if (noteMatch) {
+      return {
+        label: `${mapelName ? `${mapelName}: ` : ''}${noteMatch[1]}`,
+        tone: 'revision',
+      };
+    }
+    return {
+      label: mapelName ? `${mapelName} · Perlu revisi` : 'Perlu revisi',
+      tone: 'revision',
+    };
+  }
+
+  if (lower.includes('antrean menunggu') || lower.includes('status antrean')) {
+    return {
+      label: mapelName ? `${mapelName} · Menunggu` : 'Menunggu dicek',
+      tone: 'neutral',
+    };
+  }
+
+  return { label: raw, tone: 'neutral' };
+}
+
+function getShortName(name: string): string {
+  const clean = (name || '').trim();
+  if (!clean) return 'Guru';
+  const parts = clean.split(/\s+/);
+  if (parts.length === 1) return parts[0];
+  // Pertahankan sapaan seperti "Pak Zaki" atau "Bu Ani"
+  if (/^(pak|bu|bapak|ibu|ust|ust\.|ustadz|ustadzah)$/i.test(parts[0])) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return parts[0];
+}
+
 export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalProps> = ({
   isOpen,
   onClose,
@@ -43,12 +111,12 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const messages: SubmissionChatMessage[] = submission?.messages || [];
 
-  // Auto-scroll to bottom on open or messages change
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -57,7 +125,10 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
     if (isOpen) {
       setTimeout(() => {
         scrollToBottom();
-      }, 100);
+      }, 80);
+    } else {
+      setPendingDeleteId(null);
+      setShowClearConfirm(false);
     }
   }, [isOpen, messages.length]);
 
@@ -90,9 +161,12 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
   };
 
   const handleDeleteMessage = async (msgId: string) => {
-    if (confirm('Hapus pesan ini dari riwayat obrolan?')) {
-      await deleteSubmissionChatMessage(submission.id, msgId);
+    if (pendingDeleteId !== msgId) {
+      setPendingDeleteId(msgId);
+      return;
     }
+    setPendingDeleteId(null);
+    await deleteSubmissionChatMessage(submission.id, msgId);
   };
 
   const handleClearHistory = async () => {
@@ -100,65 +174,58 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
     setShowClearConfirm(false);
   };
 
-  // Quick reply shortcuts
+  // Balasan cepat yang singkat & santai
   const adminQuickReplies = [
-    '🖨️ Sudah diprint, silakan ambil berkas fisik di meja TU.',
-    '⚠️ Mohon periksa kembali bobot soal dan kelengkapan nilai.',
-    '✅ Format sudah rapi, analisis telah disetujui.',
-    '👍 Terima kasih, berkas sudah diterima dengan baik.',
+    '✓ Sudah diprint',
+    'Cek lagi nilainya ya',
+    '✓ Sudah sesuai',
+    'Terima kasih',
   ];
 
   const guruQuickReplies = [
-    '🔄 Sudah selesai saya perbaiki pak, mohon dicek kembali.',
-    '🙏 Siap Pak Zaki, terima kasih banyak informasinya.',
-    '📄 Lembar analisis sudah lengkap untuk seluruh siswa.',
-    '❓ Pak Zaki, mohon arahan untuk bagian yang perlu disesuaikan.',
+    'Sudah diperbaiki',
+    'Siap, terima kasih',
+    'Data sudah lengkap',
+    'Mohon arahannya',
   ];
 
   const quickReplies = currentUserRole === 'admin' ? adminQuickReplies : guruQuickReplies;
 
-  // Status badge config
+  // Status badge tema terang & ringkas
   const statusConfig = {
     telah_diprint: {
-      label: 'Telah di-Print',
-      bg: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
-      icon: Printer,
+      label: 'Diprint',
+      bg: 'bg-teal-50 text-teal-700 border-teal-200',
+      icon: Check,
     },
     disetujui: {
       label: 'Disetujui',
-      bg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+      bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       icon: CheckCircle2,
     },
     revisi: {
-      label: 'Perlu Revisi',
-      bg: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+      label: 'Revisi',
+      bg: 'bg-rose-50 text-rose-700 border-rose-200',
       icon: AlertCircle,
     },
     menunggu: {
-      label: 'Menunggu Verifikasi',
-      bg: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      label: 'Menunggu',
+      bg: 'bg-amber-50 text-amber-700 border-amber-200',
       icon: Clock,
     },
   }[submission.status] || {
     label: submission.status,
-    bg: 'bg-slate-700 text-slate-300 border-slate-600',
+    bg: 'bg-slate-100 text-slate-600 border-slate-200',
     icon: Clock,
   };
 
   const StatusIcon = statusConfig.icon;
 
-  const formatTime = (timestamp: number) => {
-    const d = new Date(timestamp);
-    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  };
+  const formatTime = (timestamp: number) =>
+    new Date(timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-  const formatDate = (timestamp: number) => {
-    const d = new Date(timestamp);
-    return d.toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-    });
-  };
+  const formatDate = (timestamp: number) =>
+    new Date(timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 
   const activeTeacher = getActiveTeacherSession();
   const isAuthorized =
@@ -173,26 +240,26 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
   if (!isAuthorized) {
     return (
       <div
-        className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+        className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-[fadeIn_150ms_ease-out]"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl p-6 text-center space-y-4 shadow-2xl font-sans text-slate-800">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto shadow-xs">
-            <ShieldCheck className="w-6 h-6" />
+        <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 text-center space-y-3 shadow-2xl font-sans text-slate-800">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-5 h-5" />
           </div>
-          <div className="space-y-1.5">
-            <h3 className="text-sm font-bold text-slate-900">Ruang Diskusi Privat</h3>
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-slate-900">Obrolan Privat</h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Ruang obrolan ini bersifat privat antara <strong className="text-slate-800">Pak Zaki (Admin)</strong> dan{' '}
-              <strong className="text-emerald-700">{submission.teacherName}</strong>. Guru lain tidak memiliki akses ke percakapan ini.
+              Khusus antara <strong className="text-slate-800">Pak Zaki</strong> dan{' '}
+              <strong className="text-emerald-700">{submission.teacherName}</strong>.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer border border-slate-200 shadow-xs"
+            className="w-full h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
           >
             Tutup
           </button>
@@ -203,88 +270,78 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-none sm:backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
+      className="fixed inset-0 z-[80] flex flex-col sm:items-center sm:justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-xs animate-[fadeIn_150ms_ease-out]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl flex flex-col h-[100dvh] sm:h-[88dvh] sm:max-h-[680px] overflow-hidden font-sans text-slate-800">
-        {/* ====================================================
-            HEADER
-            ==================================================== */}
-        <div className="px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0 shadow-xs">
-              <MessageSquare className="w-5 h-5" />
+      <div className="w-full sm:max-w-lg bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-2xl shadow-2xl flex flex-col h-[100dvh] sm:h-[82dvh] sm:max-h-[600px] overflow-hidden font-sans text-slate-800">
+        {/* RINGKAS HEADER PROFIL */}
+        <div className="px-3.5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-4 sm:py-3 bg-white border-b border-slate-200/80 flex items-center justify-between gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-600 shrink-0">
+              <MessageSquare className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-bold text-slate-900 truncate">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h3 className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
                   {submission.subjectName}
                 </h3>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold shrink-0 leading-none">
                   {submission.className}
                 </span>
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold border flex items-center gap-1 ${statusConfig.bg}`}
+                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold border inline-flex items-center gap-0.5 shrink-0 leading-none ${statusConfig.bg}`}
                 >
                   <StatusIcon className="w-2.5 h-2.5" />
                   {statusConfig.label}
                 </span>
               </div>
-              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 truncate flex-wrap">
-                <span>Guru: <strong className="text-slate-800">{submission.teacherName}</strong></span>
-                <span>•</span>
-                <span>TP {submission.schoolYear}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1">
-                  🔒 Obrolan Privat
-                </span>
-              </div>
+              <p className="text-[10.5px] text-slate-500 truncate mt-0.5">
+                {getShortName(submission.teacherName)} · {submission.schoolYear}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {currentUserRole === 'admin' && (
+          <div className="flex items-center gap-1 shrink-0">
+            {currentUserRole === 'admin' && messages.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowClearConfirm(true)}
-                className="w-8 h-8 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 flex items-center justify-center transition-all cursor-pointer shadow-xs"
-                title="Bersihkan seluruh riwayat chat"
+                className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                title="Bersihkan riwayat chat"
               >
-                <Eraser className="w-4 h-4" />
+                <Eraser className="w-3.5 h-3.5" />
               </button>
             )}
 
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200 flex items-center justify-center transition-all cursor-pointer shadow-xs"
-              title="Tutup ruang diskusi"
+              className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              title="Tutup"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Clear Confirm Banner for Admin */}
+        {/* Konfirmasi hapus semua (Admin) */}
         {showClearConfirm && (
-          <div className="px-4 py-2.5 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-3 text-xs text-rose-800 shrink-0">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>Bersihkan seluruh riwayat percakapan lembar analisis ini?</span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="px-3.5 py-2 bg-rose-50 border-b border-rose-200 flex items-center justify-between gap-2 text-[11px] text-rose-800 shrink-0">
+            <span className="truncate font-medium">Hapus semua pesan ini?</span>
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={handleClearHistory}
-                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] cursor-pointer"
+                className="px-2 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
               >
-                Ya, Bersihkan
+                Hapus
               </button>
               <button
                 type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-100/50 text-slate-700 text-[11px] cursor-pointer"
+                className="px-2 py-1 rounded-md bg-white border border-rose-200 text-slate-700 cursor-pointer"
               >
                 Batal
               </button>
@@ -292,152 +349,160 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
           </div>
         )}
 
-        {/* ====================================================
-            MESSAGES THREAD LIST
-            ==================================================== */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 space-y-3 overscroll-contain bg-slate-50/50">
+        {/* DAFTAR PESAN */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2.5 sm:px-4 sm:py-3 space-y-2 overscroll-contain bg-slate-50/70">
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                <MessageSquare className="w-6 h-6" />
-              </div>
-              <p className="text-xs font-semibold text-slate-700">
-                Belum ada percakapan untuk lembar analisis ini.
-              </p>
-              <p className="text-[11px] text-slate-500 max-w-xs">
-                Kirim catatan atau gunakan template pesan cepat di bawah untuk memulai koordinasi antara Guru &amp; Pak Zaki.
+            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-1.5">
+              <MessageSquare className="w-7 h-7 text-slate-300" />
+              <p className="text-xs font-semibold text-slate-600">Belum ada pesan</p>
+              <p className="text-[11px] text-slate-400">
+                Ketik pesan atau pilih balasan cepat di bawah.
               </p>
             </div>
           ) : (
             messages.map((msg, index) => {
-              // 1. SYSTEM MESSAGE / AUDIT LOG
+              const prevMsg = index > 0 ? messages[index - 1] : null;
+              const currentDateLabel = formatDate(msg.timestamp);
+              const prevDateLabel = prevMsg ? formatDate(prevMsg.timestamp) : null;
+              const showDateDivider = currentDateLabel !== prevDateLabel;
+
+              // 1. LOG SISTEM -> RINGKAS (CENTANG SAJA UNTUK PRINT/SETUJU)
               if (msg.isSystem || msg.senderRole === 'system') {
+                const info = formatCompactSystemLog(msg.text);
+                const pillClass =
+                  info.tone === 'print'
+                    ? 'bg-teal-50 text-teal-800 border-teal-200/90'
+                    : info.tone === 'approved'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200/90'
+                    : info.tone === 'revision'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200/90'
+                    : 'bg-white text-slate-600 border-slate-200';
+
                 return (
-                  <div key={msg.id || index} className="flex justify-center my-2">
-                    <div className="max-w-[90%] px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] text-slate-600 shadow-xs flex items-center gap-2 flex-wrap justify-center">
-                      <span>{msg.text}</span>
-                      <span className="text-[9.5px] text-slate-400 font-mono">
-                        {formatTime(msg.timestamp)}
-                      </span>
+                  <React.Fragment key={msg.id || index}>
+                    {showDateDivider && (
+                      <div className="flex justify-center pt-1 pb-0.5">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-200/70 text-[10px] font-medium text-slate-500">
+                          {currentDateLabel}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-center py-0.5">
+                      <div
+                        className={`max-w-[90%] px-2.5 py-1 rounded-full border text-[11px] font-medium inline-flex items-center gap-1.5 ${pillClass}`}
+                      >
+                        {(info.tone === 'print' || info.tone === 'approved') && (
+                          <Check className="w-3 h-3 shrink-0 stroke-[2.5]" />
+                        )}
+                        {info.tone === 'revision' && (
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                        )}
+                        <span className="truncate">{info.label}</span>
+                        <span className="text-[10px] opacity-60 tabular-nums shrink-0">
+                          {formatTime(msg.timestamp)}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               }
 
-              // 2. USER MESSAGES (ADMIN OR GURU)
+              // 2. PESAN GURU / ADMIN RINGKAS (tanpa avatar berulang)
               const isAdminMsg = msg.senderRole === 'admin';
               const isMyMsg =
                 (currentUserRole === 'admin' && isAdminMsg) ||
                 (currentUserRole === 'guru' && !isAdminMsg);
+              const showSenderLabel =
+                !isMyMsg &&
+                (!prevMsg ||
+                  prevMsg.isSystem ||
+                  prevMsg.senderRole !== msg.senderRole ||
+                  showDateDivider);
 
               return (
-                <div
-                  key={msg.id || index}
-                  className={`flex items-end gap-2 ${
-                    isMyMsg ? 'justify-end' : 'justify-start'
-                  } group`}
-                >
-                  {/* Avatar for other sender */}
-                  {!isMyMsg && (
-                    <div
-                      className={`w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-bold shrink-0 border ${
-                        isAdminMsg
-                          ? 'bg-amber-100 border-amber-300 text-amber-800'
-                          : 'bg-indigo-100 border-indigo-300 text-indigo-800'
-                      }`}
-                    >
-                      {isAdminMsg ? '👑' : '👩‍🏫'}
+                <React.Fragment key={msg.id || index}>
+                  {showDateDivider && (
+                    <div className="flex justify-center pt-1 pb-0.5">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200/70 text-[10px] font-medium text-slate-500">
+                        {currentDateLabel}
+                      </span>
                     </div>
                   )}
 
-                  <div className={`max-w-[82%] sm:max-w-[75%] flex flex-col ${isMyMsg ? 'items-end' : 'items-start'}`}>
-                    {/* Sender Label & Role Badge */}
-                    <div className="flex items-center gap-1.5 mb-1 px-1 text-[10.5px]">
-                      <span className={`font-bold ${isAdminMsg ? 'text-amber-800' : 'text-indigo-800'}`}>
-                        {msg.senderName}
+                  <div
+                    className={`flex flex-col ${
+                      isMyMsg ? 'items-end' : 'items-start'
+                    } group`}
+                  >
+                    {showSenderLabel && (
+                      <span className="text-[10px] font-semibold text-slate-500 mb-0.5 px-1">
+                        {isAdminMsg ? 'Pak Zaki' : getShortName(msg.senderName)}
                       </span>
-                      <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                        {isAdminMsg ? 'Admin' : 'Guru'}
-                      </span>
-                    </div>
+                    )}
 
-                    {/* Bubble Content */}
                     <div
-                      className={`relative px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-xs break-words ${
+                      className={`max-w-[82%] sm:max-w-[76%] px-3 py-1.5 sm:py-2 rounded-2xl text-xs leading-relaxed break-words shadow-2xs ${
                         isMyMsg
                           ? isAdminMsg
-                            ? 'bg-amber-500 text-slate-950 font-medium rounded-br-none border border-amber-400'
-                            : 'bg-indigo-600 text-white rounded-br-none border border-indigo-700'
-                          : isAdminMsg
-                          ? 'bg-white text-slate-900 rounded-bl-none border border-amber-300 shadow-xs'
-                          : 'bg-white text-slate-900 rounded-bl-none border border-slate-200 shadow-xs'
+                            ? 'bg-emerald-600 text-white rounded-br-sm'
+                            : 'bg-indigo-600 text-white rounded-br-sm'
+                          : 'bg-white text-slate-800 rounded-bl-sm border border-slate-200'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap">{msg.text}</p>
-
-                      <div className="flex items-center justify-end gap-1.5 mt-1 pt-1 border-t border-black/10 text-[9.5px] opacity-75 font-mono">
-                        <span>{formatDate(msg.timestamp)}, {formatTime(msg.timestamp)}</span>
-                      </div>
+                      <span className="whitespace-pre-wrap">{msg.text}</span>
+                      <span
+                        className={`ml-2 inline-block text-[9.5px] tabular-nums align-bottom ${
+                          isMyMsg ? 'text-white/75' : 'text-slate-400'
+                        }`}
+                      >
+                        {formatTime(msg.timestamp)}
+                      </span>
                     </div>
 
-                    {/* Delete Message Action Button */}
                     {(isMyMsg || currentUserRole === 'admin') && (
                       <button
                         type="button"
                         onClick={() => handleDeleteMessage(msg.id)}
-                        className="opacity-0 group-hover:opacity-100 text-[10px] text-slate-400 hover:text-rose-600 mt-0.5 px-1 flex items-center gap-1 transition-all cursor-pointer"
-                        title="Hapus pesan ini"
+                        onBlur={() => {
+                          if (pendingDeleteId === msg.id) setPendingDeleteId(null);
+                        }}
+                        className={`${
+                          pendingDeleteId === msg.id
+                            ? 'opacity-100 text-rose-600'
+                            : 'opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600'
+                        } text-[10px] mt-0.5 px-1 inline-flex items-center gap-0.5 transition-opacity cursor-pointer`}
+                        title={
+                          pendingDeleteId === msg.id ? 'Klik lagi untuk hapus' : 'Hapus pesan'
+                        }
                       >
                         <Trash2 className="w-2.5 h-2.5" />
-                        <span>Hapus</span>
+                        <span>{pendingDeleteId === msg.id ? 'Yakin?' : 'Hapus'}</span>
                       </button>
                     )}
                   </div>
-
-                  {/* Avatar for my message */}
-                  {isMyMsg && (
-                    <div
-                      className={`w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-bold shrink-0 border ${
-                        isAdminMsg
-                          ? 'bg-amber-100 border-amber-300 text-amber-800'
-                          : 'bg-indigo-100 border-indigo-300 text-indigo-800'
-                      }`}
-                    >
-                      {isAdminMsg ? '👑' : '👩‍🏫'}
-                    </div>
-                  )}
-                </div>
+                </React.Fragment>
               );
             })
           )}
           <div ref={messagesEndRef} />
         </div>
 
-        {/* ====================================================
-            QUICK REPLY CHIPS BAR
-            ==================================================== */}
-        <div className="px-3.5 py-2 bg-slate-50/90 border-t border-slate-200/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 select-none">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-amber-600" />
-            Cepat:
-          </span>
+        {/* BALASAN CEPAT RINGKAS */}
+        <div className="px-3 py-1.5 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
           {quickReplies.map((reply, i) => (
             <button
               key={i}
               type="button"
               onClick={() => handleSend(reply)}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 active:scale-95 text-[11px] text-slate-700 border border-slate-200 shrink-0 transition-all cursor-pointer truncate max-w-[220px] shadow-xs"
-              title={reply}
+              className="px-2.5 py-1 rounded-full bg-slate-50 hover:bg-slate-100 active:scale-95 text-[11px] font-medium text-slate-600 border border-slate-200 shrink-0 transition-all cursor-pointer"
             >
               {reply}
             </button>
           ))}
         </div>
 
-        {/* ====================================================
-            INPUT FOOTER
-            ==================================================== */}
-        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200/80 shrink-0">
+        {/* INPUT PESAN RINGKAS */}
+        <div className="p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200/80 shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -445,31 +510,22 @@ export const AnalysisSubmissionChatModal: React.FC<AnalysisSubmissionChatModalPr
             }}
             className="flex items-center gap-2"
           >
-            <div className="relative flex-1">
-              <input
-                ref={inputRef}
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder={
-                  currentUserRole === 'admin'
-                    ? 'Ketik catatan atau tanggapan untuk guru...'
-                    : 'Ketik pesan balasan untuk Pak Zaki...'
-                }
-                className="w-full h-11 pl-3.5 pr-9 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white text-xs text-slate-900 placeholder:text-slate-400 outline-none transition-all"
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono hidden sm:inline">
-                ↵
-              </span>
-            </div>
-
+            <input
+              ref={inputRef}
+              type="text"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Tulis pesan..."
+              className="flex-1 h-9 sm:h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white text-xs text-slate-900 placeholder:text-slate-400 outline-none transition-all"
+            />
             <button
               type="submit"
               disabled={!inputText.trim() || isSending}
-              className="h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all shrink-0"
+              className="h-9 sm:h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all shrink-0"
+              aria-label="Kirim pesan"
             >
               <Send className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Kirim</span>
+              <span className="hidden sm:inline">Kirim</span>
             </button>
           </form>
         </div>

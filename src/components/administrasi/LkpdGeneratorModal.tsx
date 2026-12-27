@@ -357,7 +357,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-lg font-extrabold text-slate-900 truncate">
+                <h2 className="text-sm sm:text-lg font-bold text-slate-900 truncate">
                   Generator LKPD (Lembar Kerja Siswa)
                 </h2>
                 <span className="hidden sm:inline text-xs font-semibold text-teal-700">
@@ -754,10 +754,10 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
               >
                 {/* Header LKPD */}
                 <div className="text-center border-b-2 border-slate-900 pb-3 mb-5">
-                  <p className="text-xs font-black uppercase text-teal-900 tracking-wider">
+                  <p className="text-xs font-semibold uppercase text-teal-900 tracking-wider">
                     {hasilLkpd.identitas.namaSekolah}
                   </p>
-                  <h1 className="text-sm sm:text-base font-black tracking-wide uppercase text-slate-900 mt-0.5">
+                  <h1 className="text-sm sm:text-base font-bold tracking-wide uppercase text-slate-900 mt-0.5">
                     {hasilLkpd.identitas.judulLkpd}
                   </h1>
                   <p className="text-xs text-slate-600 mt-1">
@@ -837,7 +837,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                 {/* STIMULUS MATERI */}
                 <div className="mb-6 p-4 rounded-xl border border-teal-200 bg-teal-50/40 space-y-3">
                   <div>
-                    <h4 className="font-black text-teal-950 text-sm mb-1">
+                    <h4 className="font-bold text-teal-950 text-sm mb-1">
                       {hasilLkpd.stimulusMateri.judul}
                     </h4>
                     <p className="text-slate-800 text-xs sm:text-sm leading-relaxed">
@@ -885,7 +885,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                       key={act.nomor}
                       className="border border-slate-300 rounded-xl p-4 bg-white"
                     >
-                      <h4 className="font-black text-slate-900 text-sm pb-1 border-b border-slate-200 mb-2">
+                      <h4 className="font-bold text-slate-900 text-sm pb-1 border-b border-slate-200 mb-2">
                         {act.judul}
                       </h4>
                       <p className="text-xs sm:text-sm text-slate-700 italic mb-3">
@@ -1068,7 +1068,7 @@ export const LkpdGeneratorModal: React.FC<LkpdGeneratorModalProps> = ({
                     <FolderHeart className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-900">
                       Draft LKPD Tersimpan (Browser)
                     </h3>
                     <p className="text-xs text-slate-500">

@@ -653,7 +653,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
 
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold uppercase tracking-wider">
                   <ListChecks className="w-3 h-3" />
                   Bank Kisi-Kisi
                 </span>
@@ -664,7 +664,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                 </span>
               </div>
 
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-wide">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-wide">
                 Review &amp; Bank Data Kisi-Kisi Soal
               </h1>
 
@@ -730,7 +730,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Total Kisi-Kisi
               </p>
-              <p className="text-lg font-black text-slate-900">
+              <p className="text-lg font-bold text-slate-900">
                 {blueprints.length}
               </p>
             </div>
@@ -747,7 +747,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Hasil Filter
               </p>
-              <p className="text-lg font-black text-slate-900">
+              <p className="text-lg font-bold text-slate-900">
                 {totalBlueprints}
               </p>
             </div>
@@ -764,7 +764,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Total Butir
               </p>
-              <p className="text-lg font-black text-slate-900">
+              <p className="text-lg font-bold text-slate-900">
                 {totalItems}
               </p>
             </div>
@@ -781,7 +781,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500">
                 Mata Pelajaran
               </p>
-              <p className="text-lg font-black text-slate-900">
+              <p className="text-lg font-bold text-slate-900">
                 {subjectOptions.length}
               </p>
             </div>
@@ -1049,7 +1049,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
 
           {blueprints.length === 0 ? (
             <>
-              <h2 className="text-base sm:text-lg font-black text-slate-900">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
                 Belum Ada Kisi-Kisi Tersimpan
               </h2>
 
@@ -1061,7 +1061,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
             </>
           ) : (
             <>
-              <h2 className="text-base sm:text-lg font-black text-slate-900">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
                 Tidak Ada Kisi-Kisi yang Cocok
               </h2>
 
@@ -1115,19 +1115,19 @@ export const EvaluationReviewKisiKisiView: React.FC<
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold uppercase tracking-wider">
                             <BookOpenCheck className="w-3 h-3" />
                             Kisi-Kisi
                           </span>
 
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">
                             {getExamShortLabel(
                               blueprint.examType
                             )}
                           </span>
                         </div>
 
-                        <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                        <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                           {safeText(
                             blueprint.title
                           )}
@@ -1216,21 +1216,21 @@ export const EvaluationReviewKisiKisiView: React.FC<
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-2 mt-4">
                       <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                        <p className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
+                        <p className="text-[11px] uppercase tracking-wider font-bold text-slate-500">
                           Butir
                         </p>
 
-                        <p className="text-lg font-black text-slate-900 mt-0.5">
+                        <p className="text-lg font-bold text-slate-900 mt-0.5">
                           {itemCount}
                         </p>
                       </div>
 
                       <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                        <p className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
+                        <p className="text-[11px] uppercase tracking-wider font-bold text-slate-500">
                           Bentuk
                         </p>
 
-                        <p className="text-xs font-black text-slate-800 mt-1 truncate">
+                        <p className="text-xs font-semibold text-slate-800 mt-1 truncate">
                           {Object.entries(
                             formCounts
                           )
@@ -1244,11 +1244,11 @@ export const EvaluationReviewKisiKisiView: React.FC<
                       </div>
 
                       <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                        <p className="text-[9px] uppercase tracking-wider font-bold text-slate-500">
+                        <p className="text-[11px] uppercase tracking-wider font-bold text-slate-500">
                           Kognitif
                         </p>
 
-                        <p className="text-xs font-black text-slate-800 mt-1 truncate">
+                        <p className="text-xs font-semibold text-slate-800 mt-1 truncate">
                           {Object.entries(
                             cognitiveCounts
                           )
@@ -1270,7 +1270,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                           <div className="flex items-center gap-2 mb-2">
                             <Layers className="w-3.5 h-3.5 text-emerald-700" />
 
-                            <span className="text-[10px] uppercase tracking-wider font-black text-slate-600">
+                            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-600">
                               Topik / Bab
                             </span>
                           </div>
@@ -1387,7 +1387,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
                             onClick={() =>
                               onSelectForQuestions(blueprint)
                             }
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black shadow-sm transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold shadow-sm transition-all cursor-pointer"
                             title="Lanjut buat naskah soal dari kisi-kisi ini"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
@@ -1457,7 +1457,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <Trash2 className="w-5 h-5" />
             </div>
 
-            <h3 className="text-lg font-black text-slate-900">
+            <h3 className="text-lg font-bold text-slate-900">
               Hapus Kisi-Kisi?
             </h3>
 
@@ -1502,7 +1502,7 @@ export const EvaluationReviewKisiKisiView: React.FC<
               <button
                 type="button"
                 onClick={handleDelete}
-                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Ya, Hapus Kisi-Kisi
               </button>
@@ -1580,19 +1580,19 @@ const BlueprintPreviewModal: React.FC<
         <div className="flex items-start justify-between gap-3 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:p-6 border-b border-slate-200 flex-shrink-0 bg-white">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1.5 sm:mb-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold uppercase tracking-wider">
                 <BookOpenCheck className="w-3 h-3" />
                 Preview Kisi-Kisi
               </span>
 
-              <span className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
+              <span className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">
                 {getExamShortLabel(
                   blueprint.examType
                 )}
               </span>
             </div>
 
-            <h2 className="text-base sm:text-xl font-black text-slate-900 leading-tight">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">
               {safeText(
                 blueprint.title
               )}
@@ -1700,7 +1700,7 @@ const BlueprintPreviewModal: React.FC<
               <button
                 type="button"
                 onClick={onEdit}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold transition-colors cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 Edit
@@ -1728,7 +1728,7 @@ const BlueprintPreviewModal: React.FC<
                 <button
                   type="button"
                   onClick={onSelectForQuestions}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-black shadow-sm transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold shadow-sm transition-all cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   Lanjut Buat Naskah Soal
@@ -1742,31 +1742,31 @@ const BlueprintPreviewModal: React.FC<
             <table className="w-full min-w-[1050px] border-collapse">
               <thead className="md:sticky md:top-0 z-10">
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center w-[55px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-center w-[55px]">
                     No
                   </th>
 
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-left min-w-[190px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-left min-w-[190px]">
                     Materi Pokok / Bab
                   </th>
 
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-left min-w-[220px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-left min-w-[220px]">
                     CP / TP
                   </th>
 
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-left min-w-[300px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-left min-w-[300px]">
                     Indikator Soal
                   </th>
 
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center min-w-[120px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-center min-w-[120px]">
                     Level
                   </th>
 
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center min-w-[130px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-center min-w-[130px]">
                     Bentuk
                   </th>
 
-                  <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-slate-600 text-center min-w-[120px]">
+                  <th className="px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-600 text-center min-w-[120px]">
                     No. Soal
                   </th>
                 </tr>
@@ -1810,7 +1810,7 @@ const BlueprintPreviewModal: React.FC<
                           </p>
 
                           {item.sectionLabel && (
-                            <span className="inline-block mt-1.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-0.5">
+                            <span className="inline-block mt-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-0.5">
                               {
                                 item.sectionLabel
                               }
@@ -1831,7 +1831,7 @@ const BlueprintPreviewModal: React.FC<
                         </td>
 
                         <td className="px-3 py-3 text-center">
-                          <span className="inline-flex px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-black">
+                          <span className="inline-flex px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 text-[10px] font-semibold">
                             {item.cognitiveLevel ||
                               '-'}
                           </span>
@@ -1841,7 +1841,7 @@ const BlueprintPreviewModal: React.FC<
                               item
                                 .cognitiveLevel
                             ] && (
-                              <p className="text-[9px] text-slate-500 mt-1">
+                              <p className="text-[11px] text-slate-500 mt-1">
                                 {
                                   COGNITIVE_LABELS[
                                     item
@@ -1853,7 +1853,7 @@ const BlueprintPreviewModal: React.FC<
                         </td>
 
                         <td className="px-3 py-3 text-center">
-                          <span className="inline-flex px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-black">
+                          <span className="inline-flex px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-semibold">
                             {item.questionForm ||
                               '-'}
                           </span>
@@ -1863,7 +1863,7 @@ const BlueprintPreviewModal: React.FC<
                               item
                                 .questionForm
                             ] && (
-                              <p className="text-[9px] text-slate-500 mt-1">
+                              <p className="text-[11px] text-slate-500 mt-1">
                                 {
                                   QUESTION_FORM_LABELS[
                                     item
@@ -1875,7 +1875,7 @@ const BlueprintPreviewModal: React.FC<
                         </td>
 
                         <td className="px-3 py-3 text-center">
-                          <span className="text-xs font-black text-amber-700 tabular-nums">
+                          <span className="text-xs font-semibold text-amber-700 tabular-nums">
                             {safeText(
                               item.questionNumber
                             )}
@@ -1883,7 +1883,7 @@ const BlueprintPreviewModal: React.FC<
 
                           {item.sectionNumber !==
                             undefined && (
-                            <p className="text-[9px] text-slate-500 mt-1">
+                            <p className="text-[11px] text-slate-500 mt-1">
                               Bagian #{' '}
                               {
                                 item.sectionNumber
@@ -1949,7 +1949,7 @@ const PreviewMeta: React.FC<
     <div className="p-2.5 rounded-xl bg-white border border-slate-200 min-w-0">
       <div className="flex items-center gap-1.5 mb-1">
         {icon}
-        <span className="text-[9px] uppercase tracking-wide font-bold text-slate-500">
+        <span className="text-[11px] uppercase tracking-wide font-bold text-slate-500">
           {label}
         </span>
       </div>

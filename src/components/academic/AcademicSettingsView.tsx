@@ -451,7 +451,7 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 flex items-start gap-3 shadow-xs">
-          <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 text-xs font-black">!</div>
+          <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 text-xs font-semibold">!</div>
           <div className="flex-1 text-xs text-rose-800 leading-relaxed font-semibold">{error}</div>
           <button type="button" onClick={() => setError(null)} className="text-rose-500 hover:text-rose-800 cursor-pointer">
             <X className="w-4 h-4" />
@@ -611,7 +611,7 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
                       : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="font-extrabold text-sm">Kelas {level.grade}</span>
+                  <span className="font-semibold text-sm">Kelas {level.grade}</span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       active
@@ -631,7 +631,7 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
             <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Mapel Aktif</p>
-                <p className="text-xl font-extrabold text-slate-900 mt-0.5">{categoryStats.total}</p>
+                <p className="text-xl font-bold text-slate-900 mt-0.5">{categoryStats.total}</p>
               </div>
               <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs">
                 {selectedLevel ? `K${selectedLevel.grade}` : 'SD'}
@@ -641,7 +641,7 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
             <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">Pendidikan Agama</p>
-                <p className="text-xl font-extrabold text-emerald-950 mt-0.5">{categoryStats.agama} <span className="text-xs font-semibold text-emerald-700">Mapel</span></p>
+                <p className="text-xl font-bold text-emerald-950 mt-0.5">{categoryStats.agama} <span className="text-xs font-semibold text-emerald-700">Mapel</span></p>
               </div>
               <div className="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-200 text-emerald-800 flex items-center justify-center font-bold text-xs">
                 PAI
@@ -651,7 +651,7 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
             <div className="rounded-2xl border border-sky-200/80 bg-sky-50/50 p-3.5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold text-sky-800 uppercase tracking-wider">Mapel Umum</p>
-                <p className="text-xl font-extrabold text-sky-950 mt-0.5">{categoryStats.umum} <span className="text-xs font-semibold text-sky-700">Mapel</span></p>
+                <p className="text-xl font-bold text-sky-950 mt-0.5">{categoryStats.umum} <span className="text-xs font-semibold text-sky-700">Mapel</span></p>
               </div>
               <div className="w-8 h-8 rounded-xl bg-sky-100 border border-sky-200 text-sky-800 flex items-center justify-center font-bold text-xs">
                 UM
@@ -661,7 +661,7 @@ export const AcademicSettingsView: React.FC<AcademicSettingsViewProps> = ({
             <div className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">Muatan Lokal</p>
-                <p className="text-xl font-extrabold text-amber-950 mt-0.5">{categoryStats.mulok} <span className="text-xs font-semibold text-amber-700">Mapel</span></p>
+                <p className="text-xl font-bold text-amber-950 mt-0.5">{categoryStats.mulok} <span className="text-xs font-semibold text-amber-700">Mapel</span></p>
               </div>
               <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center font-bold text-xs">
                 MLK

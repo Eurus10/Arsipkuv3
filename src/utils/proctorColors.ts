@@ -152,7 +152,7 @@ const PROCTOR_PALETTES: Array<Omit<ProctorColorConfig, 'code'>> = [
   {
     badge: 'bg-yellow-50 text-yellow-800 border-yellow-300',
     badgeHover: 'hover:bg-yellow-100 hover:border-yellow-400',
-    badgeSolid: 'bg-yellow-500 text-slate-950 shadow-sm font-black',
+    badgeSolid: 'bg-yellow-500 text-slate-950 shadow-sm font-bold',
     text: 'text-yellow-800',
     border: 'border-yellow-300',
     bg: 'bg-yellow-50',
@@ -265,7 +265,7 @@ export function getProctorMatrixCellStyle({
 
   // 1. Conflict State takes highest priority (Alert in Rose)
   if (isConflict) {
-    return 'bg-rose-50 border-2 border-rose-500 text-rose-700 font-black shadow-xs';
+    return 'bg-rose-50 border-2 border-rose-500 text-rose-700 font-bold shadow-xs';
   }
 
   // 2. Empty / Unassigned State
@@ -278,7 +278,7 @@ export function getProctorMatrixCellStyle({
   // 3. Spotlight Active State
   if (hasActiveSpotlight) {
     if (isSpotlight) {
-      return 'bg-emerald-600 text-white font-black border border-emerald-700 ring-2 ring-emerald-500/30 shadow-md scale-105 z-20 transition-all';
+      return 'bg-emerald-600 text-white font-bold border border-emerald-700 ring-2 ring-emerald-500/30 shadow-md scale-105 z-20 transition-all';
     }
     // Dimmed out when other teacher is spotlighted
     return 'opacity-30 bg-slate-50 text-slate-400 border-slate-200 transition-all';

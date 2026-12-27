@@ -734,7 +734,7 @@ const [activeExamSession, setActiveExamSession] =
             </div>
 
             {/* Main Title */}
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight leading-tight">
               Tracking Naskah <span className="bg-gradient-to-r from-blue-700 via-sky-600 to-indigo-600 bg-clip-text text-transparent">Soal Ujian</span>
             </h1>
 
@@ -760,7 +760,7 @@ const [activeExamSession, setActiveExamSession] =
             {/* Motivation Quote Accent */}
             <div className="hidden xl:flex flex-col items-end text-right justify-center pr-4 border-r border-slate-200 my-auto">
               <span className="text-[11px] font-medium text-slate-500">Data Tertata · Proses Lebih Mudah</span>
-              <span className="text-xs font-extrabold text-slate-800 tracking-wide">Hasil Lebih Maksimal</span>
+              <span className="text-xs font-semibold text-slate-800 tracking-wide">Hasil Lebih Maksimal</span>
               <div className="w-20 h-0.5 bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full mt-1.5" />
             </div>
 
@@ -941,7 +941,7 @@ const [activeExamSession, setActiveExamSession] =
           </div>
           <div className="flex items-end justify-between gap-2">
             <div>
-              <div className="text-2xl font-black text-slate-900 tracking-tight">
+              <div className="text-2xl font-bold text-slate-900 tracking-tight">
                 {stats.totalTarget}
               </div>
               <div className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -975,7 +975,7 @@ const [activeExamSession, setActiveExamSession] =
           <div className="flex items-end justify-between gap-2">
             <div className="w-full">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-black text-emerald-700">
+                <span className="text-2xl font-bold text-emerald-700">
                   {stats.totalCollected}
                 </span>
                 <span className="text-xs font-bold text-emerald-600">
@@ -1008,7 +1008,7 @@ const [activeExamSession, setActiveExamSession] =
           </div>
           <div className="flex items-end justify-between gap-2">
             <div>
-              <div className="text-2xl font-black text-rose-700">
+              <div className="text-2xl font-bold text-rose-700">
                 {stats.totalNotCollected}
               </div>
               <div className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1035,7 +1035,7 @@ const [activeExamSession, setActiveExamSession] =
           <div className="flex items-end justify-between gap-2">
             <div className="w-full">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-black text-sky-700">
+                <span className="text-2xl font-bold text-sky-700">
                   {stats.totalPrinted}
                 </span>
                 <span className="text-xs font-bold text-sky-600">
@@ -1068,7 +1068,7 @@ const [activeExamSession, setActiveExamSession] =
           </div>
           <div className="flex items-end justify-between gap-2">
             <div>
-              <div className="text-2xl font-black text-amber-700">
+              <div className="text-2xl font-bold text-amber-700">
                 {stats.totalNotPrinted}
               </div>
               <div className="text-[11px] text-slate-500 font-medium mt-0.5">
@@ -1155,7 +1155,7 @@ const [activeExamSession, setActiveExamSession] =
             onClick={() => setSelectedLevelFilter('all')}
             className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${
               selectedLevelFilter === 'all'
-                ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                ? 'bg-amber-400 text-slate-950 font-bold shadow-xs'
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
             }`}
           >
@@ -1168,7 +1168,7 @@ const [activeExamSession, setActiveExamSession] =
               onClick={() => setSelectedLevelFilter(lvl)}
               className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 ${
                 selectedLevelFilter === lvl
-                  ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                  ? 'bg-amber-400 text-slate-950 font-bold shadow-xs'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
@@ -1281,7 +1281,7 @@ const [activeExamSession, setActiveExamSession] =
               <div className="p-3 bg-slate-50 border-b border-slate-200">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-xs shadow-xs flex-shrink-0">
+                    <span className="w-7 h-7 rounded-xl bg-amber-400 text-slate-950 font-semibold flex items-center justify-center text-xs shadow-xs flex-shrink-0">
                       {c.name}
                     </span>
                     <div className="min-w-0">
@@ -1383,9 +1383,9 @@ const [activeExamSession, setActiveExamSession] =
                                         ? `Status Kumpul: Sudah dikumpulkan${rec?.collectedAt ? ` (${new Date(rec.collectedAt).toLocaleDateString('id-ID')} ${new Date(rec.collectedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})` : ''} - Klik untuk ubah`
                                         : 'Status Kumpul: Belum dikumpulkan - Klik untuk tandai sudah kumpul'
                                     }
-                                    className={`w-full py-0.5 px-1 rounded text-[10px] font-extrabold flex items-center justify-center transition-all cursor-pointer ${
+                                    className={`w-full py-0.5 px-1 rounded text-[10px] font-semibold flex items-center justify-center transition-all cursor-pointer ${
                                       isKumpul
-                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-black'
+                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold'
                                         : 'bg-slate-100 text-slate-400 border border-slate-200 hover:text-slate-600'
                                     }`}
                                   >
@@ -1426,9 +1426,9 @@ const [activeExamSession, setActiveExamSession] =
                                       ? `Status Fotocopy: Sudah dicetak/fotocopy${rec?.printedAt ? ` (${new Date(rec.printedAt).toLocaleDateString('id-ID')} ${new Date(rec.printedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})` : ''} - Klik untuk ubah`
                                       : 'Status Fotocopy: Belum dicetak/fotocopy - Klik untuk tandai sudah fotocopy'
                                   }
-                                  className={`w-full py-0.5 px-1 rounded text-[10px] font-extrabold flex items-center justify-center transition-all cursor-pointer ${
+                                  className={`w-full py-0.5 px-1 rounded text-[10px] font-semibold flex items-center justify-center transition-all cursor-pointer ${
                                     isPrint
-                                      ? 'bg-blue-100 text-blue-800 border border-blue-300 font-black'
+                                      ? 'bg-blue-100 text-blue-800 border border-blue-300 font-bold'
                                       : 'bg-slate-100 text-slate-400 border border-slate-200 hover:text-slate-600'
                                   }`}
                                 >
@@ -1700,7 +1700,7 @@ const [activeExamSession, setActiveExamSession] =
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500 font-medium">Total File Terbaca</div>
-                  <div className="text-lg font-extrabold text-slate-900">
+                  <div className="text-lg font-bold text-slate-900">
                     {syncResultModalData.totalDriveFilesFound}
                   </div>
                 </div>
@@ -1712,7 +1712,7 @@ const [activeExamSession, setActiveExamSession] =
                 </div>
                 <div>
                   <div className="text-[10px] text-emerald-700 font-medium">Tercocokkan (Kumpul)</div>
-                  <div className="text-lg font-extrabold text-emerald-700">
+                  <div className="text-lg font-bold text-emerald-700">
                     {syncResultModalData.matchedCount}
                   </div>
                 </div>
@@ -1724,7 +1724,7 @@ const [activeExamSession, setActiveExamSession] =
                 </div>
                 <div>
                   <div className="text-[10px] text-amber-700 font-medium">Belum Matched</div>
-                  <div className="text-lg font-extrabold text-amber-700">
+                  <div className="text-lg font-bold text-amber-700">
                     {syncResultModalData.unmatchedFiles.length}
                   </div>
                 </div>

@@ -474,7 +474,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                 <span className="text-slate-700">
                   Target Naskah Terhitung:{' '}
-                  <strong className="text-amber-800 text-sm font-black">{calculatedTarget}</strong>{' '}
+                  <strong className="text-amber-800 text-sm font-bold">{calculatedTarget}</strong>{' '}
                   Naskah ({totalActiveClasses} dari {currentMasterClasses.length} Kelas Aktif)
                 </span>
               </div>
@@ -572,7 +572,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
                       <div className="text-[10px] text-slate-500 truncate">
                         {c.waliKelas}
                       </div>
-                      <div className="text-[9px] mt-1 text-amber-700 font-bold">
+                      <div className="text-[11px] mt-1 text-amber-700 font-bold">
                         {isActive ? `${activeCount}/${c.subjects.length} Mapel` : 'Nonaktif'}
                       </div>
                     </button>
@@ -617,7 +617,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
               {/* Selected Class Header Info & Quick Actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 font-black flex items-center justify-center text-xs shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 font-semibold flex items-center justify-center text-xs shadow-xs">
                     {currentSelectedClass.name}
                   </div>
                   <div>
@@ -702,7 +702,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
 
                       <div className="flex-shrink-0 flex items-center gap-2">
                         <span
-                          className={`text-[9px] font-bold px-2 py-0.5 rounded-md ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
                             isSubActive
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                               : 'bg-slate-200 text-slate-500'
@@ -711,7 +711,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
                           {isSubActive ? 'Diujikan' : 'Off'}
                         </span>
                         <div
-                          className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center text-[11px] font-black transition-colors ${
+                          className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center text-[11px] font-semibold transition-colors ${
                             isSubActive
                               ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                               : 'bg-white border-slate-300 text-transparent'
@@ -779,7 +779,7 @@ export const TrackingExamSettingsModal: React.FC<TrackingExamSettingsModalProps>
             <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 font-black flex items-center justify-center text-sm shadow-xs">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 font-bold flex items-center justify-center text-sm shadow-xs">
                     {selectedMasterClass.name}
                   </div>
                   <div>

@@ -448,7 +448,7 @@ export const SchoolIdentityPanel: React.FC<SchoolIdentityPanelProps> = ({
                     return (
                       <tr key={cls} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-2.5 px-4 text-center">
-                          <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-black text-xs">
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-xs">
                             {cls}
                           </span>
                         </td>

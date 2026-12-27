@@ -509,7 +509,7 @@ export const EvaluationReviewSoalView: React.FC<
 
           </div>
 
-          <h2 className="text-lg font-extrabold text-slate-900">
+          <h2 className="text-lg font-bold text-slate-900">
             Belum Ada Naskah Soal
           </h2>
 
@@ -568,7 +568,7 @@ export const EvaluationReviewSoalView: React.FC<
                 <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
                   <Eye className="w-4 h-4" />
                 </div>
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                   Review & Bank Naskah Soal
                 </h2>
               </div>
@@ -750,7 +750,7 @@ export const EvaluationReviewSoalView: React.FC<
                   <Trash2 className="w-5 h-5 text-rose-600" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Hapus Naskah Soal?</h3>
+                  <h3 className="text-base font-bold text-slate-900">Hapus Naskah Soal?</h3>
                   <p className="text-xs text-slate-500 mt-0.5">Tindakan ini tidak dapat dibatalkan.</p>
                 </div>
               </div>
@@ -839,7 +839,7 @@ export const EvaluationReviewSoalView: React.FC<
                 <Eye className="w-4 h-4" />
               </div>
 
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Preview & Unduh Naskah Soal
               </h2>
             </div>
@@ -980,7 +980,7 @@ export const EvaluationReviewSoalView: React.FC<
                 </div>
 
                 {copImage && (
-                  <span className="text-[9px] font-mono text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                  <span className="text-[11px] font-mono text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                     Tinggi: {Math.round((settings.headerHeightRatio || 0.20) * 100)}%
                   </span>
                 )}
@@ -1005,7 +1005,7 @@ export const EvaluationReviewSoalView: React.FC<
 
                   <div className="flex gap-1.5">
 
-                    <label className="flex-1 cursor-pointer py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[9px] font-bold text-center transition-colors">
+                    <label className="flex-1 cursor-pointer py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold text-center transition-colors">
                       Ganti File
                       <input
                         type="file"
@@ -1022,7 +1022,7 @@ export const EvaluationReviewSoalView: React.FC<
                       onClick={
                         handleDeleteCop
                       }
-                      className="py-1 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[9px] font-bold transition-colors cursor-pointer"
+                      className="py-1 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition-colors cursor-pointer"
                     >
                       Hapus Kop
                     </button>
@@ -1031,7 +1031,7 @@ export const EvaluationReviewSoalView: React.FC<
 
                   {/* KONTROL TINGGI & PROPORSI KOP UNTUK WORD */}
                   <div className="pt-1.5 border-t border-slate-200 space-y-1">
-                    <div className="flex items-center justify-between text-[9px] text-slate-500">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
                       <span>Sesuaikan Tinggi:</span>
                       <span className="text-slate-800 font-semibold">
                         {Math.round((settings.headerHeightRatio || 0.20) * 100)}%
@@ -1064,7 +1064,7 @@ export const EvaluationReviewSoalView: React.FC<
                           onClick={() =>
                             updateSettings({ headerHeightRatio: item.val })
                           }
-                          className={`flex-1 py-0.5 text-[8.5px] rounded font-medium transition-colors cursor-pointer ${
+                          className={`flex-1 py-0.5 text-[11px] rounded font-medium transition-colors cursor-pointer ${
                             Math.abs((settings.headerHeightRatio || 0.20) - item.val) < 0.02
                               ? 'bg-emerald-700 text-white font-bold'
                               : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
@@ -1084,7 +1084,7 @@ export const EvaluationReviewSoalView: React.FC<
                     <p className="text-[10px] font-bold text-slate-700">
                       Upload File Kop
                     </p>
-                    <p className="text-[8.5px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-500 mt-0.5">
                       PNG / JPG • Maks. 4 MB
                     </p>
                   </div>
@@ -1113,7 +1113,7 @@ export const EvaluationReviewSoalView: React.FC<
                       Layout PG
                     </span>
                   </div>
-                  <p className="text-[9px] text-slate-500 leading-tight mb-2">
+                  <p className="text-[11px] text-slate-500 leading-tight mb-2">
                     Tampilan butir soal pilihan ganda.
                   </p>
                 </div>
@@ -1126,7 +1126,7 @@ export const EvaluationReviewSoalView: React.FC<
                         previewLayout: 'two-column',
                       })
                     }
-                    className={`py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${
+                    className={`py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                       settings.previewLayout === 'two-column'
                         ? 'bg-emerald-700 text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1141,7 +1141,7 @@ export const EvaluationReviewSoalView: React.FC<
                         previewLayout: 'one-column',
                       })
                     }
-                    className={`py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${
+                    className={`py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                       settings.previewLayout === 'one-column'
                         ? 'bg-emerald-700 text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1161,7 +1161,7 @@ export const EvaluationReviewSoalView: React.FC<
                       Ukuran Font
                     </span>
                   </div>
-                  <p className="text-[9px] text-slate-500 leading-tight mb-2">
+                  <p className="text-[11px] text-slate-500 leading-tight mb-2">
                     Standar 11pt atau 12pt.
                   </p>
                 </div>
@@ -1174,7 +1174,7 @@ export const EvaluationReviewSoalView: React.FC<
                       onClick={() =>
                         updateSettings({ fontSize: size })
                       }
-                      className={`py-1 text-[9px] font-bold rounded-md transition-all cursor-pointer ${
+                      className={`py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
                         settings.fontSize === size
                           ? 'bg-emerald-700 text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
@@ -1780,7 +1780,7 @@ export const EvaluationReviewSoalView: React.FC<
                 <Trash2 className="w-5 h-5 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">Hapus Naskah Soal?</h3>
+                <h3 className="text-base font-bold text-slate-900">Hapus Naskah Soal?</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Tindakan ini tidak dapat dibatalkan.</p>
               </div>
             </div>
@@ -1825,7 +1825,7 @@ export const EvaluationReviewSoalView: React.FC<
                 <Trash2 className="w-4 h-4 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Hapus Kop Soal?</h3>
+                <h3 className="text-sm font-bold text-slate-900">Hapus Kop Soal?</h3>
                 <p className="text-[11px] text-slate-500">Gambar kop sekolah akan dihapus.</p>
               </div>
             </div>
@@ -1983,7 +1983,7 @@ const StatBadge: React.FC<{
 }) => (
   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700">
 
-    <span className="text-emerald-700 font-extrabold">
+    <span className="text-emerald-700 font-semibold">
       {value}
     </span>
 

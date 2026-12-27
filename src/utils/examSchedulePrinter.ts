@@ -115,7 +115,7 @@ export function printOrDownloadExamScheduleDoc(schedule: ActiveExamSchedule) {
     }
     .header-title {
       font-size: 15px;
-      font-weight: 900;
+      font-weight: 700;
       text-transform: uppercase;
       margin: 0;
       letter-spacing: 0.5px;

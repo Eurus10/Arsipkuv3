@@ -166,58 +166,56 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
   return (
     <div className="space-y-3 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
       {/* 1. IDENTITY CARD */}
-      <div className="relative bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs overflow-hidden">
+      <div className="relative bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-xs overflow-hidden">
         {/* Subtle top-right green accent */}
-        <div className="pointer-events-none absolute -top-6 -right-6 w-32 h-24 rounded-full bg-emerald-100/50 blur-2xl" />
+        <div className="pointer-events-none absolute -top-6 -right-6 w-28 h-20 rounded-full bg-emerald-100/50 blur-2xl" />
 
         {/* Top Row: Guru + Mode/Exam/Year badges */}
-        <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
-              <User className="w-5 h-5" />
+        <div className="relative flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+              <User className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                  Wali Kelas
-                </span>
-              </div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate mt-0.5">
+              <span className="inline-block text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md leading-none">
+                Wali Kelas
+              </span>
+              <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 truncate mt-1">
                 {session.teacherName || 'Wali Kelas'}
               </h3>
             </div>
           </div>
 
-          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
+          <span className="px-2 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10.5px] font-semibold text-slate-600 tabular-nums shrink-0">
             {session.examType} · {session.schoolYear}
           </span>
         </div>
 
         {/* Bottom 2-Col Split: Kelas & Jumlah Siswa */}
-        <div className="relative pt-3 grid grid-cols-2 divide-x divide-slate-200/80 items-center">
-          <div className="flex items-center gap-2.5 pr-2 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+        <div className="relative pt-2.5 grid grid-cols-2 divide-x divide-slate-200/80 items-center">
+          <div className="flex items-center gap-2 pr-2 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
               <GraduationCap className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="block text-[11px] font-medium text-slate-500 truncate">
+              <span className="block text-[10.5px] font-medium text-slate-500 truncate leading-tight">
                 Kelas
               </span>
-              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate">
+              <span className="block text-xs sm:text-[13px] font-bold text-slate-900 truncate">
                 Kelas {session.className}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 pl-3 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
+          <div className="flex items-center gap-2 pl-3 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
               <Users className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="block text-[11px] font-medium text-slate-500 truncate">
+              <span className="block text-[10.5px] font-medium text-slate-500 truncate leading-tight">
                 Jumlah Siswa
               </span>
-              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate tabular-nums">
+              <span className="block text-xs sm:text-[13px] font-bold text-slate-900 truncate tabular-nums">
                 {totalStudents} Siswa
               </span>
             </div>
@@ -321,55 +319,64 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
         </div>
       )}
 
-      {/* 2. PRIMARY ACTIONS: TAMBAH MAPEL BARU & UNDUH EXCEL MENCOLOK */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {/* 2. PRIMARY ACTIONS: 2 TOMBOL SEJAJAR DALAM 1 BARIS */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onAddSubject}
-          className="w-full py-3.5 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-[#0B8A53] to-[#057343] hover:from-[#097A49] hover:to-[#04643A] active:scale-[0.99] text-white font-semibold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
+          className="w-full min-h-[46px] sm:min-h-[52px] py-2 px-2.5 sm:px-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#0B8A53] to-[#057343] hover:from-[#097A49] hover:to-[#04643A] active:scale-[0.99] text-white flex items-center justify-between gap-1.5 sm:gap-2.5 shadow-sm cursor-pointer transition-all"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Plus className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="truncate">
-              Tambah Mapel Baru
-            </span>
+          <div className="flex items-center gap-2 min-w-0 text-left">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/20 border border-white/25 flex items-center justify-center shrink-0">
+              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[11.5px] sm:text-[13px] font-bold tracking-tight leading-tight truncate">
+                <span className="sm:hidden">Tambah Mapel</span>
+                <span className="hidden sm:inline">Tambah Mapel Baru</span>
+              </span>
+              <span className="hidden sm:block text-[10px] font-medium text-emerald-100 leading-tight truncate mt-0.5">
+                Buat mapel untuk input nilai
+              </span>
+            </div>
           </div>
-          <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-white/85 hidden sm:block" />
         </button>
 
         <button
           type="button"
           onClick={handleExportAll}
-          className="w-full py-3 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white flex items-center justify-between gap-3 shadow-md shadow-amber-500/25 ring-2 ring-amber-300/70 cursor-pointer transition-all"
+          className="w-full min-h-[46px] sm:min-h-[52px] py-2 px-2.5 sm:px-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white flex items-center justify-between gap-1.5 sm:gap-2.5 shadow-sm cursor-pointer transition-all"
           title="Unduh semua mapel kelas ini ke 1 file Excel agar arsip aman di perangkat Anda"
         >
-          <div className="flex items-center gap-3 min-w-0 text-left">
-            <div className="w-9 h-9 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-2 min-w-0 text-left">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/20 border border-white/25 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <span className="block text-sm sm:text-[15px] font-extrabold tracking-tight leading-tight truncate">
-                Unduh File Excel (.xlsx)
+              <span className="block text-[11.5px] sm:text-[13px] font-bold tracking-tight leading-tight truncate">
+                <span className="sm:hidden">Unduh Excel</span>
+                <span className="hidden sm:inline">Unduh File Excel (.xlsx)</span>
               </span>
-              <span className="block text-[10.5px] font-semibold text-amber-100 leading-tight truncate mt-0.5">
-                Wajib unduh &amp; simpan ke HP/Laptop
+              <span className="hidden sm:block text-[10px] font-medium text-amber-100 leading-tight truncate mt-0.5">
+                Simpan cadangan ke perangkat
               </span>
             </div>
           </div>
-          <Download className="w-5 h-5 shrink-0" />
+          <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-white/85 hidden sm:block" />
         </button>
       </div>
 
       {/* 3. 3-COLUMN QUICK ACTION ROW */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={onOpenImport}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          className="py-2.5 px-1.5 sm:px-2.5 rounded-xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.98] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
           title="Masukkan file Excel nilai dari guru mapel ke kelas ini"
         >
           <FolderUp className="w-4 h-4 text-emerald-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+          <span className="text-[11px] font-semibold leading-tight truncate max-w-full">
             Buka Excel
           </span>
         </button>
@@ -377,12 +384,12 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
         <button
           type="button"
           onClick={() => setIsSendToPakZakiOpen(true)}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          className="py-2.5 px-1.5 sm:px-2.5 rounded-xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.98] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
           title="Kirim analisis kelas ini ke Pak Zaki"
         >
           <Send className="w-4 h-4 text-emerald-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            Kirim ke Pak Zaki
+          <span className="text-[11px] font-semibold leading-tight truncate max-w-full">
+            Kirim Admin
           </span>
         </button>
 
@@ -390,22 +397,22 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
           type="button"
           onClick={handleGenerateTransferCode}
           disabled={isGeneratingCode}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
+          className="py-2.5 px-1.5 sm:px-2.5 rounded-xl bg-[#F0FBF5] hover:bg-[#E2F7EC] border border-[#CBEEDF] active:scale-[0.98] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
           title="Buat kode 6-digit untuk lanjut kerja di HP atau laptop lain"
         >
           <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            {isGeneratingCode ? 'Proses...' : 'Pindah HP/Laptop'}
+          <span className="text-[11px] font-semibold leading-tight truncate max-w-full">
+            {isGeneratingCode ? 'Proses...' : 'Pindah HP'}
           </span>
         </button>
       </div>
 
       {/* 4. 2-COLUMN SECONDARY ACTION ROW */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onOpenRekap}
-          className="py-3 px-3 rounded-2xl bg-[#FFF9EC] hover:bg-[#FFF2D6] border border-[#FBE3B3] active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+          className="h-10 px-3 rounded-xl bg-[#FFF9EC] hover:bg-[#FFF2D6] border border-[#FBE3B3] active:scale-[0.98] text-slate-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
         >
           <BarChart3 className="w-4 h-4 text-amber-600 shrink-0" />
           <span className="truncate">Rekap Kelas</span>
@@ -414,7 +421,7 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
         <button
           type="button"
           onClick={() => setIsSessionSettingsOpen(true)}
-          className="py-3 px-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+          className="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.98] text-slate-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
         >
           <Settings2 className="w-4 h-4 text-slate-600 shrink-0" />
           <span className="truncate">Atur Kelas &amp; Soal</span>
@@ -422,12 +429,12 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
       </div>
 
       {/* 5. BOTTOM EXPANDABLE LIST CARD: DAFTAR MAPEL KELAS INI */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900">
+          <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 truncate">
             Daftar Mapel Kelas Ini
           </h3>
-          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold tabular-nums shrink-0">
+          <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-semibold tabular-nums shrink-0">
             {session.subjects.length} Mapel
           </span>
         </div>
@@ -482,33 +489,33 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
                     key={subj.subjectId}
                     type="button"
                     onClick={() => onOpenStudentInput(subj)}
-                    className={`w-full text-left rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                    className={`w-full text-left rounded-xl border p-3 flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
                       isCompleted
                         ? 'bg-[#F1FBF6] border-[#BBEAD2] hover:border-emerald-400'
                         : 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-slate-50/70'
                     }`}
                   >
                     <div className="min-w-0">
-                      <span className="block text-sm font-bold text-slate-900 truncate">
+                      <span className="block text-xs sm:text-[13px] font-bold text-slate-900 truncate">
                         {subj.subjectName}
                       </span>
-                      <span className="block text-xs text-slate-500 truncate mt-0.5">
+                      <span className="block text-[11px] text-slate-500 truncate mt-0.5">
                         {subj.teacherName || session.teacherName || '-'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       {isCompleted ? (
-                        <span className="px-2.5 py-1 rounded-full bg-[#D8F5E5] text-[#047857] text-xs font-semibold inline-flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                        <span className="px-2 py-0.5 rounded-full bg-[#D8F5E5] text-[#047857] text-[11px] font-semibold inline-flex items-center gap-1">
+                          <Check className="w-3 h-3 stroke-[2.5]" />
                           <span>Selesai</span>
                         </span>
                       ) : (
                         <div className="text-right space-y-1">
-                          <span className="block text-xs font-bold text-slate-700 tabular-nums">
+                          <span className="block text-[11px] font-bold text-slate-700 tabular-nums">
                             {stats.completedStudents} / {stats.totalStudents} ({progressPct}%)
                           </span>
-                          <div className="w-20 sm:w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="w-16 sm:w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
                               className="h-full bg-emerald-600 rounded-full transition-all"
                               style={{ width: `${progressPct}%` }}
@@ -542,6 +549,17 @@ export const SessionDashboard: React.FC<SessionDashboardProps> = ({
               </button>
             )}
 
+            <div className="pt-1 flex justify-center">
+              <button
+                type="button"
+                onClick={onAddSubject}
+                className="h-9 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 active:scale-[0.98] text-emerald-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Tambah mata pelajaran baru ke kelas ini"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span>Tambah Mapel Baru</span>
+              </button>
+            </div>
           </>
         )}
       </div>

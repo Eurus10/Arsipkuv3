@@ -36,7 +36,10 @@ export const EditCustomWebLinkModal: React.FC<EditCustomWebLinkModalProps> = ({
 
   const handleTestLink = () => {
     if (!url.trim()) {
-      alert('Silakan masukkan URL tujuan terlebih dahulu.');
+      setStatusMsg({
+        type: 'error',
+        message: 'Isi alamat URL tujuannya dulu ya sebelum diuji.',
+      });
       return;
     }
     let finalUrl = url.trim();
@@ -66,7 +69,7 @@ export const EditCustomWebLinkModal: React.FC<EditCustomWebLinkModalProps> = ({
 
       setStatusMsg({
         type: 'success',
-        message: 'Pengaturan tautan web berhasil disimpan dan tersinkronisasi.',
+        message: 'Sip! Pengaturan tautan web sudah tersimpan.',
       });
 
       setTimeout(() => {
@@ -97,7 +100,7 @@ export const EditCustomWebLinkModal: React.FC<EditCustomWebLinkModalProps> = ({
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black tracking-tight leading-snug">
+              <h3 className="text-base font-bold tracking-tight leading-snug">
                 Pengaturan Tautan Web Eksternal
               </h3>
               <p className="text-xs text-blue-200 mt-0.5">
@@ -119,7 +122,7 @@ export const EditCustomWebLinkModal: React.FC<EditCustomWebLinkModalProps> = ({
           {/* Status Visibility Toggle */}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <div>
-              <span className="text-xs font-black text-slate-800 block">Tampilkan Tombol untuk Guru</span>
+              <span className="text-xs font-semibold text-slate-800 block">Tampilkan Tombol untuk Guru</span>
               <span className="text-[11px] text-slate-500 block">
                 {enabled ? 'Tombol aktif dan terlihat di barisan menu.' : 'Tombol disembunyikan dari tampilan guru.'}
               </span>
@@ -225,7 +228,7 @@ export const EditCustomWebLinkModal: React.FC<EditCustomWebLinkModalProps> = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>

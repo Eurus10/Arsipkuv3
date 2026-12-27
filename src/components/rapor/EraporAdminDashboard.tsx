@@ -393,7 +393,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
               </button>
 
               <div className="min-w-0 flex items-center gap-2.5">
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-black uppercase tracking-[0.14em] shrink-0">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
                   Admin e-Rapor
                 </span>
@@ -484,7 +484,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                 {/* 1. Progres Keseluruhan */}
                 <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                       Progres e-Rapor
                     </p>
                     <div className="w-8 h-8 rounded-xl border border-amber-200 bg-amber-50 flex items-center justify-center text-amber-600">
@@ -492,7 +492,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                     </div>
                   </div>
                   <div className="mt-2 flex items-baseline gap-2">
-                    <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">{summary.overallProgress}%</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-slate-900">{summary.overallProgress}%</p>
                     <span className="text-[10px] text-slate-500 font-bold">
                       {summary.totalScored} / {summary.totalTargets} siswa
                     </span>
@@ -508,7 +508,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                 {/* 2. Total Rombel */}
                 <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                       Total Rombel
                     </p>
                     <div className="w-8 h-8 rounded-xl border border-sky-200 bg-sky-50 flex items-center justify-center text-sky-600">
@@ -516,7 +516,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                     </div>
                   </div>
                   <div className="mt-2 flex items-baseline gap-2">
-                    <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">{summary.totalClasses}</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-slate-900">{summary.totalClasses}</p>
                     <span className="text-[10px] text-slate-500 font-bold">Kelas Aktif</span>
                   </div>
                   <p className="mt-2 text-[10px] text-slate-500 font-medium truncate">
@@ -527,7 +527,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                 {/* 3. Penugasan Guru */}
                 <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                       Penugasan Guru
                     </p>
                     <div className="w-8 h-8 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center justify-center text-emerald-600">
@@ -535,7 +535,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                     </div>
                   </div>
                   <div className="mt-2 flex items-baseline gap-2">
-                    <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    <p className="text-2xl sm:text-3xl font-bold text-slate-900">
                       {summary.totalTeacherAssignments}
                     </p>
                     <span className="text-[10px] text-slate-500 font-bold">Assignment</span>
@@ -548,7 +548,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                 {/* 4. Mata Pelajaran */}
                 <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                       Mata Pelajaran
                     </p>
                     <div className="w-8 h-8 rounded-xl border border-purple-200 bg-purple-50 flex items-center justify-center text-purple-600">
@@ -556,7 +556,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                     </div>
                   </div>
                   <div className="mt-2 flex items-baseline gap-2">
-                    <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">{summary.totalSubjects}</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-slate-900">{summary.totalSubjects}</p>
                     <span className="text-[10px] text-slate-500 font-bold">Mapel Aktif</span>
                   </div>
                   <p className="mt-2 text-[10px] text-slate-500 font-medium truncate">
@@ -612,7 +612,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                       onClick={() => setViewMode('compact')}
                       className={`h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         viewMode === 'compact'
-                          ? 'bg-white text-[#176B45] shadow-sm font-black'
+                          ? 'bg-white text-[#176B45] shadow-sm font-bold'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                       title="Tampilan ringkas per rombel dengan rincian mapel interaktif"
@@ -625,7 +625,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                       onClick={() => setViewMode('flat')}
                       className={`h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         viewMode === 'flat'
-                          ? 'bg-white text-[#176B45] shadow-sm font-black'
+                          ? 'bg-white text-[#176B45] shadow-sm font-bold'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                       title="Daftar panjang seluruh mata pelajaran"
@@ -638,7 +638,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                       onClick={() => setViewMode('tree')}
                       className={`h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         viewMode === 'tree'
-                          ? 'bg-white text-[#176B45] shadow-sm font-black'
+                          ? 'bg-white text-[#176B45] shadow-sm font-bold'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                       title="Tampilan kartu grid per rombel"
@@ -764,11 +764,11 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center font-black text-xs shrink-0">
+                                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center font-semibold text-xs shrink-0">
                                   {rombel.grade || rombel.className[0]}
                                 </div>
                                 <div className="min-w-0">
-                                  <h4 className="font-extrabold text-slate-900 text-sm truncate">
+                                  <h4 className="font-bold text-slate-900 text-sm truncate">
                                     Kelas {rombel.className}
                                   </h4>
                                   <p className="text-[11px] text-slate-500 truncate">
@@ -842,7 +842,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                               }}
                               className={`w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                                 isExpanded
-                                  ? 'bg-amber-400 text-slate-950 font-black'
+                                  ? 'bg-amber-400 text-slate-950 font-bold'
                                   : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700'
                               }`}
                             >
@@ -925,7 +925,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                   <div className="overflow-x-auto custom-scrollbar">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.12em] text-slate-400">
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                           <th className="py-3 px-4 w-36">Kelas / Rombel</th>
                           <th className="py-3 px-4">Wali Kelas</th>
                           <th className="py-3 px-4 text-center">Jumlah Siswa</th>
@@ -958,11 +958,11 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                                   {/* Kelas / Rombel */}
                                   <td className="py-3.5 px-4 whitespace-nowrap">
                                     <div className="flex items-center gap-2.5">
-                                      <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center font-black text-xs shrink-0 group-hover:scale-105 transition-transform">
+                                      <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center font-semibold text-xs shrink-0 group-hover:scale-105 transition-transform">
                                         {rombel.grade || rombel.className[0]}
                                       </div>
                                       <div>
-                                        <span className="font-extrabold text-slate-900 text-sm block">
+                                        <span className="font-semibold text-slate-900 text-sm block">
                                           Kelas {rombel.className}
                                         </span>
                                         <span className="text-[10px] text-slate-400">
@@ -1082,7 +1082,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                                       }}
                                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                                         isExpanded
-                                          ? 'bg-amber-400 text-slate-950 font-black shadow-sm shadow-amber-400/20'
+                                          ? 'bg-amber-400 text-slate-950 font-bold shadow-sm shadow-amber-400/20'
                                           : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900'
                                       }`}
                                     >
@@ -1106,7 +1106,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                                         <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-slate-200">
                                           <div className="flex items-center gap-2">
                                             <BookOpen className="w-4 h-4 text-amber-400" />
-                                            <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                                            <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
                                               Rincian {displayedSubjects.length} Mata Pelajaran — Kelas {rombel.className}
                                             </h4>
                                           </div>
@@ -1283,7 +1283,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">
+                              <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">
                                 Kelas {row.className}
                               </span>
                               <span className="text-xs font-bold text-slate-900 truncate">
@@ -1350,7 +1350,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                   <div className="overflow-x-auto custom-scrollbar">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.12em] text-slate-400">
+                        <tr className="border-b border-slate-200 bg-slate-50 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                           <th className="py-3 px-4">Kelas</th>
                           <th className="py-3 px-4">Mata Pelajaran</th>
                           <th className="py-3 px-4">Guru Pengampu</th>
@@ -1410,7 +1410,7 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
 
                               {/* Scored Students */}
                               <td className="py-3 px-4 text-center whitespace-nowrap tabular-nums">
-                                <span className="font-extrabold text-slate-900">
+                                <span className="font-semibold text-slate-900">
                                   {row.scoredStudents}
                                 </span>
                                 <span className="text-slate-500 font-medium"> / {row.totalStudents}</span>
@@ -1509,11 +1509,11 @@ export const EraporAdminDashboard: React.FC<EraporAdminDashboardProps> = ({
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl border border-amber-200 bg-amber-50 flex items-center justify-center text-amber-800 font-extrabold text-sm">
+                          <div className="w-9 h-9 rounded-xl border border-amber-200 bg-amber-50 flex items-center justify-center text-amber-800 font-bold text-sm">
                             {cls.grade || cls.className[0]}
                           </div>
                           <div>
-                            <h3 className="text-base font-black text-slate-900">Kelas {cls.className}</h3>
+                            <h3 className="text-base font-bold text-slate-900">Kelas {cls.className}</h3>
                             <p className="text-[11px] text-slate-400 font-medium">
                               Wali Kelas: {cls.homeroomTeacherName || 'Belum Ditugaskan'} • {cls.totalStudents} Siswa
                             </p>

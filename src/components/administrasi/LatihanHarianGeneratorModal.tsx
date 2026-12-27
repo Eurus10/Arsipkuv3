@@ -813,7 +813,7 @@ export const LatihanHarianGeneratorModal: React.FC<
             </div>
 
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-lg font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+              <h3 className="text-sm sm:text-lg font-bold text-slate-900 flex flex-wrap items-center gap-2">
                 <span className="truncate">Generator Soal Latihan Harian</span>
                 <span className="hidden sm:inline text-xs font-semibold text-emerald-700">
                   · AI Bab / Topik
@@ -1264,7 +1264,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                     <div className="border-b-2 border-slate-800 pb-4">
                       <div className="flex justify-between items-start gap-4">
                         <div>
-                          <h2 className="text-lg font-black uppercase tracking-wide text-slate-900">
+                          <h2 className="text-lg font-bold uppercase tracking-wide text-slate-900">
                             LEMBAR LATIHAN HARIAN
                           </h2>
 
@@ -1414,7 +1414,7 @@ export const LatihanHarianGeneratorModal: React.FC<
                   <div className="space-y-4">
 
                     <div className="border-b border-slate-200 pb-3">
-                      <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
+                      <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                         <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                         Kunci Jawaban & Pembahasan
                       </h3>

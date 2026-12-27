@@ -795,7 +795,7 @@ Bab 7: Gelar Karya & Evaluasi Akhir Tahun`
               >
                 {/* Kop / Header Dokumen */}
                 <div className="text-center border-b-2 border-slate-900 pb-3 mb-4">
-                  <h1 className="text-sm sm:text-base font-black tracking-wide uppercase text-slate-900">
+                  <h1 className="text-sm sm:text-base font-bold tracking-wide uppercase text-slate-900">
                     PROGRAM TAHUNAN (PROTA)
                   </h1>
                   <h2 className="text-xs sm:text-sm font-bold text-slate-800 uppercase mt-0.5">
@@ -910,7 +910,7 @@ Bab 7: Gelar Karya & Evaluasi Akhir Tahun`
                             <p className="font-bold text-slate-900">{item.materiPokok}</p>
                             <p className="text-slate-700 mt-0.5">{item.tujuanPembelajaran}</p>
                             {item.capaianPembelajaran && (
-                              <p className="text-[9.5px] text-slate-500 italic mt-0.5">
+                              <p className="text-[11px] text-slate-500 italic mt-0.5">
                                 CP: {item.capaianPembelajaran}
                               </p>
                             )}

@@ -8,9 +8,11 @@ import {
   ExamSubmissionItem,
   ExamTrackingItem,
   TeacherUser,
+  TeacherProfileData,
   DEFAULT_EXAM_CONFIG,
   DEFAULT_SCHOOL_YEAR_OPTIONS,
 } from './types';
+import { getCachedTeacherProfile, getTeacherProfile } from './services/teacherProfileService';
 import {
   getLocalDocuments,
   subscribeToDocuments,
@@ -54,6 +56,16 @@ import { AppBranding, getLocalBranding, subscribeToBranding, updateStoredBrandin
 import { subscribeToAnalysisSubmissions } from './services/analysisSubmissionService';
 import { fetchGradeRangeConfig } from './services/academicGradeRangeService';
 import { syncRaporAgamaSupabaseConfigFromCloud } from './services/supabaseRaporAgama';
+import { syncSupabaseConfigFromCloud } from './services/supabase';
+import {
+  clearPortalSessionToken,
+  verifyTeacherPortalSession,
+  type TeacherPortalGateState,
+} from './services/teacherPortalAuthService';
+import { PortalGateScreen } from './components/PortalGateScreen';
+import { LoginModal } from './components/LoginModal';
+import { TeacherAuthModal } from './components/TeacherAuthModal';
+import { ForceTeacherPasswordModal } from './components/ForceTeacherPasswordModal';
 import { Navbar } from './components/Navbar';
 import { DashboardView } from './components/DashboardView';
 import { LazyViewLoader } from './components/common/LazyViewLoader';
@@ -113,16 +125,6 @@ const UploadSoalModal = lazy(() =>
     default: m.UploadSoalModal,
   }))
 );
-const LoginModal = lazy(() =>
-  import('./components/LoginModal').then((m) => ({
-    default: m.default || m.LoginModal,
-  }))
-);
-const TeacherAuthModal = lazy(() =>
-  import('./components/TeacherAuthModal').then((m) => ({
-    default: m.TeacherAuthModal,
-  }))
-);
 const EraporAuthModal = lazy(() =>
   import('./components/EraporAuthModal').then((m) => ({
     default: m.EraporAuthModal,
@@ -158,6 +160,11 @@ const TeacherToolsInfoModal = lazy(() =>
     default: m.TeacherToolsInfoModal,
   }))
 );
+const TeacherProfileModal = lazy(() =>
+  import('./components/TeacherProfileModal').then((m) => ({
+    default: m.TeacherProfileModal,
+  }))
+);
 
 import { handleModalPopState } from './utils/modalNavigation';
 import { getTabFromCurrentPath, syncUrlWithTab, TAB_TO_PATH } from './utils/urlRouter';
@@ -185,16 +192,12 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>(() => getTabFromCurrentPath());
   const [raporAgamaDirtyCount, setRaporAgamaDirtyCount] = useState<number>(0);
   const [pendingTabAfterAgamaGuard, setPendingTabAfterAgamaGuard] = useState<NavTab | null>(null);
-  const [documents, setDocuments] = useState<DocumentItem[]>(() => getLocalDocuments());
-  const [templates, setTemplates] = useState<SchoolTemplateItem[]>(() => getStoredTemplates());
-  const [examConfig, setExamConfig] = useState<ExamUploadConfig>(() => getStoredExamConfig());
-  const [examSubmissions, setExamSubmissions] = useState<ExamSubmissionItem[]>(() =>
-    getStoredExamSubmissions()
-  );
-  const [examTrackings, setExamTrackings] = useState<ExamTrackingItem[]>(() =>
-    getLocalExamTrackings()
-  );
-  const [students, setStudents] = useState<Student[]>(() => getStoredStudentsLocal());
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [templates, setTemplates] = useState<SchoolTemplateItem[]>([]);
+  const [examConfig, setExamConfig] = useState<ExamUploadConfig>(DEFAULT_EXAM_CONFIG);
+  const [examSubmissions, setExamSubmissions] = useState<ExamSubmissionItem[]>([]);
+  const [examTrackings, setExamTrackings] = useState<ExamTrackingItem[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [branding, setBranding] = useState<AppBranding>(() => getLocalBranding());
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
   const [isCloudSynced, setIsCloudSynced] = useState<boolean>(false);
@@ -225,11 +228,42 @@ export default function App() {
   const [isEraporAuthModalOpen, setIsEraporAuthModalOpen] = useState<boolean>(false);
   const [isRaporSelectorModalOpen, setIsRaporSelectorModalOpen] = useState<boolean>(false);
   const [isEditLinkFromAppModalOpen, setIsEditLinkFromAppModalOpen] = useState<boolean>(false);
+  const [teacherProfile, setTeacherProfile] = useState<TeacherProfileData | null>(null);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
+  const [profileModalTab, setProfileModalTab] = useState<'profile' | 'security'>('profile');
+
+  const activeTeacherWithProfile = useMemo<TeacherUser | null>(() => {
+    if (!activeTeacher) return null;
+    if (!teacherProfile || teacherProfile.id !== activeTeacher.id) return activeTeacher;
+    return {
+      ...activeTeacher,
+      nickname: teacherProfile.nickname || activeTeacher.nickname,
+      roleTitle: teacherProfile.roleTitle || activeTeacher.roleTitle,
+      phone: teacherProfile.phone || activeTeacher.phone,
+      email: teacherProfile.email || activeTeacher.email,
+      subjectsNote: teacherProfile.subjectsNote || activeTeacher.subjectsNote,
+      bio: teacherProfile.bio || activeTeacher.bio,
+      photoUrl: teacherProfile.photoUrl ?? activeTeacher.photoUrl,
+      profileUpdatedAt: teacherProfile.updatedAt || activeTeacher.profileUpdatedAt,
+    };
+  }, [activeTeacher, teacherProfile]);
 
   const [authNotification, setAuthNotification] = useState<{
     message: string;
     type: 'success' | 'info';
   } | null>(null);
+
+  // Teacher Password Gate State (for Portal Privacy & Existing Sessions)
+  const [portalPasswordGateState, setPortalPasswordGateState] = useState<
+    'checking' | TeacherPortalGateState
+  >(() => (isAdminLoggedIn() ? 'verified' : getActiveTeacherSession() ? 'checking' : 'needs_verify'));
+  const [portalPasswordMessage, setPortalPasswordMessage] = useState<string>('');
+  const [passwordRetryNonce, setPasswordRetryNonce] = useState<number>(0);
+  const justAuthenticatedTeacherIdRef = useRef<string | null>(null);
+
+  const isPortalContentAllowed = Boolean(
+    isAdmin || (activeTeacher && portalPasswordGateState === 'verified')
+  );
 
   // Guest Token Detection State: devices holding an active token without a logged-in teacher/admin account
   const [guestTokenAuthRequired, setGuestTokenAuthRequired] = useState<boolean>(false);
@@ -256,7 +290,8 @@ export default function App() {
   const [isSurveyMandatory, setIsSurveyMandatory] = useState<boolean>(true);
 
   const shouldShowTeacherSurvey = Boolean(
-    activeTeacher?.id &&
+    isPortalContentAllowed &&
+      activeTeacher?.id &&
       !isAdmin &&
       !previewTeacher &&
       !isTeacherModalOpen &&
@@ -284,7 +319,8 @@ export default function App() {
 
   const currentInfoBoardRevision = infoBoardConfig.updatedAt || 'default';
   const shouldAutoShowInfoBoard = Boolean(
-    infoBoardConfig.enabled &&
+    isPortalContentAllowed &&
+      infoBoardConfig.enabled &&
       !isAdmin &&
       !previewTeacher &&
       currentTab === 'dashboard' &&
@@ -322,28 +358,20 @@ export default function App() {
     // Set initial baseline history state with current canonical path
     window.history.replaceState({ app: 'sdit-arsip', tab: initialTab, modal: null }, '', canonicalPath);
 
-    // If initial tab is protected and user has no access, prompt auth
-    if (initialTab === 'admin' || initialTab === 'student_db' || initialTab === 'academic_settings') {
-      if (!isAdminLoggedIn()) {
-        setIsLoginModalOpen(true);
+    // If initial tab is protected and user is already authenticated with Admin-only routes, check role
+    if (tabRequiresAdminOnly(initialTab) && isAdminLoggedIn()) {
+      // ok
+    } else if (initialTab === 'rapor_sts' && isAdminLoggedIn()) {
+      // ok
+    } else if (initialTab === 'rapor_sts' && getActiveTeacherSession() && !isAdminLoggedIn()) {
+      const eraporSession = getActiveEraporSession();
+      if (!eraporSession || eraporSession.teacherId !== getActiveTeacherSession()?.id) {
+        setIsEraporAuthModalOpen(true);
       }
-    } else if (initialTab === 'rapor_sts') {
-      if (!isAdminLoggedIn()) {
-        const teacherSession = getActiveTeacherSession();
-        if (!teacherSession) {
-          openTeacherAuthForTab(initialTab);
-        } else {
-          const eraporSession = getActiveEraporSession();
-          if (!eraporSession || eraporSession.teacherId !== teacherSession.id) {
-            setIsEraporAuthModalOpen(true);
-          }
-        }
-      }
-    } else if (initialTab !== 'dashboard' && initialTab !== 'tracking_soal') {
-      const teacherSession = getActiveTeacherSession();
-      if (!teacherSession && !isAdminLoggedIn()) {
-        openTeacherAuthForTab(initialTab);
-      }
+    }
+
+    function tabRequiresAdminOnly(t: NavTab): boolean {
+      return t === 'admin' || t === 'student_db' || t === 'academic_settings';
     }
 
     const handlePopState = (event: PopStateEvent) => {
@@ -377,7 +405,8 @@ export default function App() {
         isEditDocModalOpen ||
         isEraporAuthModalOpen ||
         isRaporSelectorModalOpen ||
-        isEditLinkFromAppModalOpen
+        isEditLinkFromAppModalOpen ||
+        isProfileModalOpen
       ) {
         setIsLoginModalOpen(false);
         setIsUploadModalOpen(false);
@@ -385,6 +414,7 @@ export default function App() {
         setIsEraporAuthModalOpen(false);
         setIsRaporSelectorModalOpen(false);
         setIsEditLinkFromAppModalOpen(false);
+        setIsProfileModalOpen(false);
         setDocToEditModal(null);
         setPendingDocToEdit(null);
         syncUrlWithTab(currentTab, true);
@@ -448,29 +478,149 @@ export default function App() {
     };
   }, [isTeacherModalOpen, isMandatoryTokenIdentityRequired, isLoginModalOpen, isUploadModalOpen, isEditDocModalOpen, isEraporAuthModalOpen, isRaporSelectorModalOpen, isEditLinkFromAppModalOpen, shouldShowTeacherSurvey, isSurveyMandatory, shouldShowInfoBoardModal, isInfoBoardManuallyOpened, infoBoardConfig, activeTeacher?.id, currentTab]);
 
-  // Real-time Firestore sync & auth check (Optimized to avoid full collection reads & polling)
+  // Mount setup: Auth, Branding, and Cloud Supabase Config Auto-Sync (zero document/Drive leakage!)
   useEffect(() => {
     setIsAdmin(isAdminLoggedIn());
     const initialTeacher = getActiveTeacherSession();
     setActiveTeacher(initialTeacher);
 
-    // Pre-fetch latest Grade Range & KKTP config from Cloud Firestore across all devices
-    void fetchGradeRangeConfig();
+    void syncSupabaseConfigFromCloud();
     void syncRaporAgamaSupabaseConfigFromCloud();
-
-    if (initialTeacher) {
-      silentSyncActiveTeacherSession()
-        .then((res) => {
-          if (res.teacher) {
-            setActiveTeacher(res.teacher);
-          }
-        })
-        .catch(() => {});
-    }
 
     const unsubscribeAuth = subscribeToAuth((loggedIn) => {
       setIsAdmin(loggedIn);
     });
+
+    const unsubscribeBranding = subscribeToBranding((cloudBranding) => {
+      setBranding(cloudBranding);
+    });
+
+    return () => {
+      unsubscribeAuth();
+      unsubscribeBranding();
+    };
+  }, []);
+
+  // Load personal teacher profile & photo (cache-first + 1x Firestore read per session, hemat kuota)
+  useEffect(() => {
+    if (!activeTeacher?.id) {
+      setTeacherProfile(null);
+      return;
+    }
+
+    let cancelled = false;
+    const cached = getCachedTeacherProfile(activeTeacher.id);
+    if (cached) {
+      setTeacherProfile(cached);
+    }
+
+    void getTeacherProfile(activeTeacher.id).then((profile) => {
+      if (!cancelled && profile) {
+        setTeacherProfile(profile);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTeacher?.id]);
+
+  // Mandatory Teacher Password Verification Gate (covers existing saved sessions & reset passwords)
+  useEffect(() => {
+    let active = true;
+
+    if (isAdmin) {
+      setPortalPasswordGateState('verified');
+      setPortalPasswordMessage('');
+      return;
+    }
+
+    if (!activeTeacher?.id) {
+      setPortalPasswordGateState('needs_verify');
+      setPortalPasswordMessage('');
+      return;
+    }
+
+    if (justAuthenticatedTeacherIdRef.current === activeTeacher.id) {
+      justAuthenticatedTeacherIdRef.current = null;
+      setPortalPasswordGateState('verified');
+      setPortalPasswordMessage('');
+      void silentSyncActiveTeacherSession()
+        .then((res) => {
+          if (active && res.teacher) setActiveTeacher(res.teacher);
+        })
+        .catch(() => {});
+      return;
+    }
+
+    setPortalPasswordGateState('checking');
+    setPortalPasswordMessage('');
+
+    const runVerification = async () => {
+      await syncSupabaseConfigFromCloud();
+      const result = await verifyTeacherPortalSession(activeTeacher.id);
+      if (!active) return;
+
+      if (result.state === 'blocked' || result.state === 'not_found') {
+        logoutTeacher();
+        clearPortalSessionToken();
+        clearEraporSession();
+        setIsEraporAuthModalOpen(false);
+        setActiveTeacher(null);
+        setPortalPasswordGateState('needs_verify');
+        setAuthNotification({
+          message:
+            result.message ||
+            'Sesi guru Anda tidak aktif atau telah dicabut oleh Administrator.',
+          type: 'info',
+        });
+        setTimeout(() => setAuthNotification(null), 6000);
+        return;
+      }
+
+      setPortalPasswordGateState(result.state);
+      setPortalPasswordMessage(result.message || '');
+
+      if (result.state === 'verified') {
+        silentSyncActiveTeacherSession()
+          .then((res) => {
+            if (active && res.teacher) {
+              setActiveTeacher(res.teacher);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+
+    void runVerification();
+
+    return () => {
+      active = false;
+    };
+  }, [activeTeacher?.id, isAdmin, passwordRetryNonce]);
+
+  // Protected Cloud Data Subscriptions (ONLY active after Teacher password or Admin is authenticated)
+  useEffect(() => {
+    if (!isPortalContentAllowed) {
+      setDocuments([]);
+      setTemplates([]);
+      setExamConfig(DEFAULT_EXAM_CONFIG);
+      setExamSubmissions([]);
+      setExamTrackings([]);
+      setStudents([]);
+      setPendingAnalysisCount(0);
+      setIsCloudSynced(false);
+      return;
+    }
+
+    setDocuments(getLocalDocuments());
+    setTemplates(getStoredTemplates());
+    setExamConfig(getStoredExamConfig());
+    setExamSubmissions(getStoredExamSubmissions());
+    setExamTrackings(getLocalExamTrackings());
+    setStudents(getStoredStudentsLocal());
+
+    void fetchGradeRangeConfig();
 
     const unsubscribeDocs = subscribeToDocuments((cloudDocs) => {
       setDocuments(cloudDocs);
@@ -485,9 +635,18 @@ export default function App() {
       setExamConfig(cloudConfig);
     });
 
-    const unsubscribeBranding = subscribeToBranding((cloudBranding) => {
-      setBranding(cloudBranding);
+    const unsubscribeExamSubs = subscribeToExamSubmissions((cloudSubs) => {
+      setExamSubmissions(cloudSubs);
     });
+
+    const unsubscribeTrackings = subscribeToExamTrackings((cloudTrackings) => {
+      setExamTrackings(cloudTrackings);
+    });
+
+    const unsubscribeStudents = subscribeToStudents(
+      (list) => setStudents(list),
+      () => {}
+    );
 
     const unsubscribeAnalysisSubmissions = subscribeToAnalysisSubmissions((items) => {
       const pending = items.filter((s) => s.status === 'menunggu').length;
@@ -495,26 +654,29 @@ export default function App() {
     });
 
     return () => {
-      unsubscribeAuth();
       unsubscribeDocs();
       unsubscribeTemplates();
       unsubscribeExamConfig();
-      unsubscribeBranding();
+      unsubscribeExamSubs();
+      unsubscribeTrackings();
+      unsubscribeStudents();
       unsubscribeAnalysisSubmissions();
     };
-  }, []);
+  }, [isPortalContentAllowed]);
 
   // INSTANT ZERO-DELAY SESSION REVOCATION LISTENER:
-  // Ketika Admin mencabut sesi / memblokir guru di Firestore, browser guru langsung terputus seketika (0 detik)
+  // Ketika Admin mencabut sesi / mereset password / memblokir guru, browser guru langsung terkunci
   useEffect(() => {
-    if (!activeTeacher?.id) return;
+    if (!activeTeacher?.id || isAdmin) return;
 
     const unsubscribe = subscribeToCurrentTeacherSession(
       activeTeacher.id,
       (reason) => {
+        clearPortalSessionToken();
         clearEraporSession();
         setIsEraporAuthModalOpen(false);
         setActiveTeacher(null);
+        setPortalPasswordGateState('needs_verify');
         setCurrentTab('dashboard');
         setAuthNotification({
           message: reason || 'Sesi akses Anda telah dicabut oleh Administrator.',
@@ -530,7 +692,7 @@ export default function App() {
     return () => {
       unsubscribe();
     };
-  }, [activeTeacher?.id]);
+  }, [activeTeacher?.id, isAdmin]);
 
   // CROSS-DEVICE TEACHER SURVEY CHECK:
   // Otomatis cek status survei guru dari Firestore berdasarkan ID guru yang login
@@ -848,6 +1010,9 @@ export default function App() {
 
   // Teacher login success handler
   const handleTeacherLoginSuccess = (teacher: TeacherUser) => {
+    justAuthenticatedTeacherIdRef.current = teacher.id;
+    setPortalPasswordGateState('verified');
+    setPortalPasswordMessage('');
     setSurveyDismissedTeacherId(null);
     setGuestTokenAuthRequired(false);
     setActiveTeacher(teacher);
@@ -890,9 +1055,13 @@ export default function App() {
 
   // Teacher logout handler
   const handleTeacherLogout = () => {
+    justAuthenticatedTeacherIdRef.current = null;
+    setPortalPasswordGateState('needs_verify');
+    setPortalPasswordMessage('');
     setSurveyDismissedTeacherId(null);
     setPreviewTeacher(null);
     logoutTeacher();
+    clearPortalSessionToken();
     clearEraporSession();
     setIsEraporAuthModalOpen(false);
     setActiveTeacher(null);
@@ -1173,6 +1342,109 @@ export default function App() {
     return createdDoc;
   };
 
+  if (!isPortalContentAllowed) {
+    const showPasswordModal = Boolean(
+      activeTeacher &&
+        !isAdmin &&
+        !isLoginModalOpen &&
+        portalPasswordGateState !== 'checking' &&
+        portalPasswordGateState !== 'verified'
+    );
+
+    const passwordModalMode: 'needs_create' | 'needs_verify' | 'schema_missing' | 'network_error' =
+      portalPasswordGateState === 'needs_create' ||
+      portalPasswordGateState === 'schema_missing' ||
+      portalPasswordGateState === 'network_error'
+        ? portalPasswordGateState
+        : 'needs_verify';
+
+    return (
+      <>
+        <PortalGateScreen
+          branding={branding}
+          onTeacherLogin={() => {
+            setPendingTabForTeacher(null);
+            setTeacherTargetName('Portal Arsip SDIT AL FIKRI');
+            setTeacherSuccessCallback(null);
+            setIsTeacherModalOpen(true);
+          }}
+          onAdminLogin={() => setIsLoginModalOpen(true)}
+          notificationMessage={authNotification?.message}
+        />
+
+        {activeTeacher && !isAdmin && portalPasswordGateState === 'checking' && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+            <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl">
+              <LazyViewLoader label="Memeriksa keamanan akun guru..." />
+            </div>
+          </div>
+        )}
+
+        {showPasswordModal && activeTeacher && (
+          <ForceTeacherPasswordModal
+            isOpen={true}
+            teacher={activeTeacher}
+            mode={passwordModalMode}
+            statusMessage={portalPasswordMessage}
+            onVerified={(updatedTeacher) => {
+              justAuthenticatedTeacherIdRef.current = updatedTeacher.id;
+              setActiveTeacher(updatedTeacher);
+              setPortalPasswordGateState('verified');
+              setPortalPasswordMessage('');
+              setAuthNotification({
+                message: `Selamat datang kembali, ${updatedTeacher.name}! Portal berhasil dibuka.`,
+                type: 'success',
+              });
+              setTimeout(() => setAuthNotification(null), 4000);
+            }}
+            onLogoutTeacher={handleTeacherLogout}
+            onRetryCheck={() => setPasswordRetryNonce((n) => n + 1)}
+            onRequestAdminLogin={() => setIsLoginModalOpen(true)}
+          />
+        )}
+
+        {isTeacherModalOpen && (
+          <TeacherAuthModal
+            isOpen={true}
+            isRequired={false}
+            mode="default"
+            onClose={() => {
+              setIsTeacherModalOpen(false);
+              setPendingTabForTeacher(null);
+              setTeacherSuccessCallback(null);
+            }}
+            onSuccess={handleTeacherLoginSuccess}
+            targetFeatureName={teacherTargetName}
+            onRequestAdminLogin={() => {
+              setIsTeacherModalOpen(false);
+              setIsLoginModalOpen(true);
+            }}
+          />
+        )}
+
+        {isLoginModalOpen && (
+          <LoginModal
+            isOpen={true}
+            onClose={() => {
+              setIsLoginModalOpen(false);
+              setPendingDocToEdit(null);
+            }}
+            onSuccess={handleLoginSuccess}
+            onBackToTeacherLogin={() => {
+              setIsLoginModalOpen(false);
+              if (!activeTeacher) {
+                setPendingTabForTeacher(null);
+                setTeacherTargetName('Portal Arsip SDIT AL FIKRI');
+                setTeacherSuccessCallback(null);
+                setIsTeacherModalOpen(true);
+              }
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col antialiased selection:bg-emerald-500/20 selection:text-emerald-900">
       {/* Top Navbar for Desktop & Bottom Nav for Mobile */}
@@ -1189,7 +1461,7 @@ export default function App() {
           setTeacherSuccessCallback(null);
           setIsTeacherModalOpen(true);
         }}
-        activeTeacher={activeTeacher}
+        activeTeacher={activeTeacherWithProfile}
         onLogoutTeacher={handleTeacherLogout}
         pendingSubmissionsCount={pendingSubmissionsCount}
         pendingAnalysisCount={pendingAnalysisCount}
@@ -1199,6 +1471,10 @@ export default function App() {
         documentCounts={documentCounts}
         globalSearch={globalSearch}
         onGlobalSearchChange={setGlobalSearch}
+        onOpenProfileModal={(tab) => {
+          setProfileModalTab(tab);
+          setIsProfileModalOpen(true);
+        }}
       />
 
       {/* Main Content Area */}
@@ -1231,7 +1507,7 @@ export default function App() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[9px] font-black uppercase tracking-[0.16em] text-violet-700">Admin Preview</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-violet-700">Admin Preview</span>
                     <span className="text-[10px] text-slate-400">•</span>
                     <span className="text-xs font-bold text-slate-800 truncate">{previewTeacher.name}</span>
                   </div>
@@ -1261,7 +1537,7 @@ export default function App() {
                 examConfig={examConfig}
                 examSubmissions={examSubmissions}
                 isAdmin={isAdmin}
-                activeTeacher={activeTeacher}
+                activeTeacher={activeTeacherWithProfile}
                 onLogout={handleLogout}
                 onRequestLogin={() => setIsLoginModalOpen(true)}
                 onLogoutTeacher={handleTeacherLogout}
@@ -1396,17 +1672,17 @@ export default function App() {
                   />
                 </div>
               ) : (
-                <div className="max-w-md mx-auto my-20 p-8 bg-[#181B26] border border-[#272D3E] rounded-3xl text-center shadow-2xl">
-                  <div className="w-14 h-14 rounded-2xl bg-teal-400/15 border border-teal-400/30 text-teal-400 mx-auto flex items-center justify-center mb-4">
+                <div className="max-w-md mx-auto my-20 p-8 bg-white border border-slate-200 rounded-3xl text-center shadow-lg">
+                  <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 text-teal-600 mx-auto flex items-center justify-center mb-4 text-xl">
                     🔒
                   </div>
-                  <h2 className="text-lg font-bold text-white mb-2">Halaman Terkunci</h2>
-                  <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                    Menu Data Siswa hanya dapat diakses oleh Administrator SDIT AL FIKRI.
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">Khusus Mode Admin</h2>
+                  <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+                    Halaman Data Siswa ini cuma bisa dibuka pakai akun Admin SDIT AL FIKRI ya.
                   </p>
                   <button
                     onClick={() => setIsLoginModalOpen(true)}
-                    className="px-6 py-3 bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-bold rounded-2xl shadow-lg transition-all cursor-pointer"
+                    className="px-6 py-3 bg-[#176B45] hover:bg-[#125335] text-white text-xs font-bold rounded-2xl shadow-sm transition-all cursor-pointer"
                   >
                     Masuk sebagai Admin
                   </button>
@@ -1423,17 +1699,17 @@ export default function App() {
                   }}
                 />
               ) : (
-                <div className="max-w-md mx-auto my-20 p-8 bg-[#181B26] border border-[#272D3E] rounded-3xl text-center shadow-2xl">
-                  <div className="w-14 h-14 rounded-2xl bg-cyan-400/15 border border-cyan-400/30 text-cyan-400 mx-auto flex items-center justify-center mb-4">
+                <div className="max-w-md mx-auto my-20 p-8 bg-white border border-slate-200 rounded-3xl text-center shadow-lg">
+                  <div className="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 mx-auto flex items-center justify-center mb-4 text-xl">
                     🔒
                   </div>
-                  <h2 className="text-lg font-bold text-white mb-2">Halaman Terkunci</h2>
-                  <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                    Pengaturan Akademik hanya dapat diakses oleh Administrator SDIT AL FIKRI.
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">Khusus Mode Admin</h2>
+                  <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+                    Pengaturan Akademik hanya bisa diubah oleh Admin SDIT AL FIKRI.
                   </p>
                   <button
                     onClick={() => setIsLoginModalOpen(true)}
-                    className="px-6 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold rounded-2xl shadow-lg transition-all cursor-pointer"
+                    className="px-6 py-3 bg-[#176B45] hover:bg-[#125335] text-white text-xs font-bold rounded-2xl shadow-sm transition-all cursor-pointer"
                   >
                     Masuk sebagai Admin
                   </button>
@@ -1471,17 +1747,17 @@ export default function App() {
                   }}
                 />
               ) : (
-                <div className="max-w-md mx-auto my-20 p-8 bg-[#181B26] border border-[#272D3E] rounded-3xl text-center shadow-2xl">
-                  <div className="w-14 h-14 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-400 mx-auto flex items-center justify-center mb-4">
+                <div className="max-w-md mx-auto my-20 p-8 bg-white border border-slate-200 rounded-3xl text-center shadow-lg">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto flex items-center justify-center mb-4 text-xl">
                     🔒
                   </div>
-                  <h2 className="text-lg font-bold text-white mb-2">Halaman Terkunci</h2>
-                  <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                    Menu Pengaturan & Kelola Data hanya dapat diakses oleh Administrator SDIT AL FIKRI.
+                  <h2 className="text-lg font-bold text-slate-900 mb-2">Khusus Mode Admin</h2>
+                  <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+                    Menu Pengaturan &amp; Kelola Data hanya bisa dibuka oleh Admin SDIT AL FIKRI.
                   </p>
                   <button
                     onClick={() => setIsLoginModalOpen(true)}
-                    className="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-2xl shadow-lg transition-all cursor-pointer"
+                    className="px-6 py-3 bg-[#176B45] hover:bg-[#125335] text-white text-xs font-bold rounded-2xl shadow-sm transition-all cursor-pointer"
                   >
                     Masuk sebagai Admin
                   </button>
@@ -1527,8 +1803,41 @@ export default function App() {
             isOpen={true}
             config={examConfig}
             availableYears={availableYears}
+            defaultTeacherName={activeTeacherWithProfile?.name || ''}
+            defaultTeacherPhone={activeTeacherWithProfile?.phone || ''}
             onClose={() => setIsUploadModalOpen(false)}
             onSubmit={handleSubmitExam}
+          />
+        </Suspense>
+      )}
+
+      {/* Teacher Profile & Photo Modal */}
+      {isProfileModalOpen && activeTeacherWithProfile && (
+        <Suspense fallback={null}>
+          <TeacherProfileModal
+            isOpen={true}
+            initialTab={profileModalTab}
+            teacher={activeTeacherWithProfile}
+            onClose={() => setIsProfileModalOpen(false)}
+            onProfileSaved={(updated) => {
+              setTeacherProfile({
+                id: updated.id,
+                nickname: updated.nickname,
+                roleTitle: updated.roleTitle,
+                phone: updated.phone,
+                email: updated.email,
+                subjectsNote: updated.subjectsNote,
+                bio: updated.bio,
+                photoUrl: updated.photoUrl,
+                updatedAt: updated.profileUpdatedAt || new Date().toISOString(),
+              });
+              setAuthNotification({
+                message: 'Sip! Profil & foto kamu berhasil diperbarui.',
+                type: 'success',
+              });
+              setTimeout(() => setAuthNotification(null), 3500);
+            }}
+            onOpenEraporAuth={() => setIsEraporAuthModalOpen(true)}
           />
         </Suspense>
       )}
@@ -1538,7 +1847,7 @@ export default function App() {
         <Suspense fallback={null}>
           <EraporAuthModal
             isOpen={true}
-            teacher={activeTeacher}
+            teacher={activeTeacherWithProfile}
             onClose={() => setIsEraporAuthModalOpen(false)}
             onSuccess={handleEraporAuthSuccess}
           />
@@ -1578,26 +1887,24 @@ export default function App() {
 
       {/* Teacher Authentication Modal (Whitelist by Name / Nickname) */}
       {(isTeacherModalOpen || isMandatoryTokenIdentityRequired) && (
-        <Suspense fallback={null}>
-          <TeacherAuthModal
-            isOpen={true}
-            isRequired={isMandatoryTokenIdentityRequired}
-            mode={isMandatoryTokenIdentityRequired ? 'token_identity' : 'default'}
-            onClose={() => {
-              if (isMandatoryTokenIdentityRequired) return;
-              setIsTeacherModalOpen(false);
-              setPendingTabForTeacher(null);
-              setTeacherSuccessCallback(null);
-            }}
-            onSuccess={handleTeacherLoginSuccess}
-            targetFeatureName={teacherTargetName}
-            onRequestAdminLogin={
-              isMandatoryTokenIdentityRequired
-                ? () => setIsLoginModalOpen(true)
-                : undefined
-            }
-          />
-        </Suspense>
+        <TeacherAuthModal
+          isOpen={true}
+          isRequired={isMandatoryTokenIdentityRequired}
+          mode={isMandatoryTokenIdentityRequired ? 'token_identity' : 'default'}
+          onClose={() => {
+            if (isMandatoryTokenIdentityRequired) return;
+            setIsTeacherModalOpen(false);
+            setPendingTabForTeacher(null);
+            setTeacherSuccessCallback(null);
+          }}
+          onSuccess={handleTeacherLoginSuccess}
+          targetFeatureName={teacherTargetName}
+          onRequestAdminLogin={
+            isMandatoryTokenIdentityRequired
+              ? () => setIsLoginModalOpen(true)
+              : undefined
+          }
+        />
       )}
 
       {/* In-Place Quick Edit Document Modal for all views */}
@@ -1619,16 +1926,14 @@ export default function App() {
 
       {/* Login Authentication Modal */}
       {isLoginModalOpen && (
-        <Suspense fallback={null}>
-          <LoginModal
-            isOpen={true}
-            onClose={() => {
-              setIsLoginModalOpen(false);
-              setPendingDocToEdit(null);
-            }}
-            onSuccess={handleLoginSuccess}
-          />
-        </Suspense>
+        <LoginModal
+          isOpen={true}
+          onClose={() => {
+            setIsLoginModalOpen(false);
+            setPendingDocToEdit(null);
+          }}
+          onSuccess={handleLoginSuccess}
+        />
       )}
 
       {/* Global Mobile QRIS & Profile Modal */}

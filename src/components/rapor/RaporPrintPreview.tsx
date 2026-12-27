@@ -1733,7 +1733,7 @@ export const RaporPrintPreview: React.FC<RaporPrintPreviewProps> = ({
               ) : (
                 <div className="flex items-center gap-1">
                   <FileText className="w-4 h-4" />
-                  <span className="text-[11px] font-black bg-blue-800/80 px-1 py-0.5 rounded leading-none">W</span>
+                  <span className="text-[11px] font-semibold bg-blue-800/80 px-1 py-0.5 rounded leading-none">W</span>
                 </div>
               )}
             </button>
@@ -1751,7 +1751,7 @@ export const RaporPrintPreview: React.FC<RaporPrintPreviewProps> = ({
               ) : (
                 <div className="flex items-center gap-1">
                   <FileSpreadsheet className="w-4 h-4" />
-                  <span className="text-[11px] font-black bg-emerald-800/80 px-1 py-0.5 rounded leading-none">X</span>
+                  <span className="text-[11px] font-semibold bg-emerald-800/80 px-1 py-0.5 rounded leading-none">X</span>
                 </div>
               )}
             </button>
@@ -1769,7 +1769,7 @@ export const RaporPrintPreview: React.FC<RaporPrintPreviewProps> = ({
               ) : (
                 <div className="flex items-center gap-1">
                   <FileDown className="w-4 h-4" />
-                  <span className="text-[10px] font-black bg-rose-800/80 px-1 py-0.5 rounded leading-none">PDF</span>
+                  <span className="text-[10px] font-semibold bg-rose-800/80 px-1 py-0.5 rounded leading-none">PDF</span>
                 </div>
               )}
             </button>
@@ -1781,7 +1781,7 @@ export const RaporPrintPreview: React.FC<RaporPrintPreviewProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={isGeneratingPdf || isExportingWord || isExportingExcel}
-              className="p-2 rounded-lg bg-amber-500 hover:bg-amber-600 active:scale-95 disabled:opacity-50 text-white font-black flex items-center shadow-xs transition-all cursor-pointer"
+              className="p-2 rounded-lg bg-amber-500 hover:bg-amber-600 active:scale-95 disabled:opacity-50 text-white font-bold flex items-center shadow-xs transition-all cursor-pointer"
               title={`Cetak Langsung (Printer / Dialog Print) - ${exportScope === 'single' ? currentStudent.name : 'Seluruh Kelas'}`}
             >
               <Printer className="w-4 h-4" />

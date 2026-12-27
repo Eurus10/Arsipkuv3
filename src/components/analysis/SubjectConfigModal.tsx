@@ -249,48 +249,48 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl text-slate-800 overflow-hidden font-sans">
+      <div className="w-full sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-2xl shadow-2xl text-slate-800 overflow-hidden font-sans">
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-4 sm:p-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:pb-4 border-b border-slate-200/80 bg-slate-50/80 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-600 shadow-xs shrink-0">
-              <Settings2 className="w-4 h-4 sm:w-5 sm:h-5" />
+        <div className="flex items-center justify-between px-3.5 sm:px-5 py-2.5 sm:py-3 pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-slate-200/80 bg-white shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-600 shrink-0">
+              <Settings2 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                {existingSubject ? 'Atur Soal & Bobot Mapel' : 'Tambah Mapel Baru'}
+              <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 tracking-tight truncate">
+                {existingSubject ? 'Atur Soal & Bobot' : 'Tambah Mapel Baru'}
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
-                Pilih mapel serta jumlah soal &amp; bobot nilainya
+              <p className="text-[10.5px] text-slate-500 truncate">
+                Atur jumlah soal &amp; bobot penilaian
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs"
+            className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain">
-            {/* Pilih Mapel Master */}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-3.5 overscroll-contain">
+            {/* Pilih Mapel */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold text-slate-700">
                   Mata Pelajaran
                 </label>
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[10px] font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[10px] font-semibold text-emerald-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>{isFromEraporCloud ? 'e-Rapor Terhubung' : 'Daftar e-Rapor'}</span>
-                </div>
+                  {isFromEraporCloud ? 'e-Rapor' : 'Daftar Mapel'}
+                </span>
               </div>
               <select
                 value={selectedSubjectId}
                 onChange={(e) => handleSubjectSelect(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm sm:text-base text-slate-800 font-medium outline-none transition-all cursor-pointer"
+                className="w-full h-10 bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl px-3 text-xs sm:text-[13px] text-slate-800 font-semibold outline-none transition-colors cursor-pointer"
               >
                 {academicSubjects.length > 0
                   ? academicSubjects.map((subj) => {
@@ -298,7 +298,7 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
                         !existingSubject && isSubjectAlreadyInSession(subj);
                       return (
                         <option key={subj.id} value={subj.id} className="bg-white text-slate-800">
-                          {subj.name}{alreadyAdded ? ' ✓ Sudah di Sesi' : ''}
+                          {subj.name}{alreadyAdded ? ' ✓ Sudah ada' : ''}
                         </option>
                       );
                     })
@@ -308,243 +308,182 @@ export const SubjectConfigModal: React.FC<SubjectConfigModalProps> = ({
                       </option>
                     ))}
                 <option value="CUSTOM" className="bg-white text-slate-800 font-semibold">
-                  + Tambah Mapel Lain (Kustom)
+                  + Tambah Mapel Lain
                 </option>
               </select>
 
-              {/* Keterangan ringkas Guru Pengampu & Kategori di bawah dropdown */}
               {selectedSubjectId !== 'CUSTOM' && selectedAcademicSubject && (
-                <div className="mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-600 truncate">
-                    Guru: <strong className="font-semibold text-slate-800">{teacherName || '-'}</strong>
+                <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-500 truncate">
+                    Guru: <strong className="font-semibold text-slate-700">{teacherName || '-'}</strong>
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {selectedAcademicSubject.code && (
-                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-600">
-                        {selectedAcademicSubject.code}
-                      </span>
-                    )}
-                    <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10.5px] font-semibold text-slate-600">
-                      {categoryLabel}
-                    </span>
-                  </div>
+                  <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-semibold text-slate-600 shrink-0">
+                    {categoryLabel}
+                  </span>
                 </div>
               )}
 
               {selectedAlreadyAdded && (
-                <div className="mt-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-[11px] text-amber-900">
+                <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-1.5 text-[11px] text-amber-900">
                   <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                   <span>
-                    Mapel ini sudah ada di sesi kelas. Menyimpan akan memperbarui struktur soal tanpa menghapus nilai siswa.
+                    Mapel sudah ada. Menyimpan akan memperbarui struktur soal tanpa menghapus nilai.
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Input nama mapel kustom jika dipilih */}
             {selectedSubjectId === 'CUSTOM' && (
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Nama Mata Pelajaran Kustom
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    Nama Mapel
                   </label>
                   <input
                     type="text"
                     value={customSubjectName}
                     onChange={(e) => setCustomSubjectName(e.target.value)}
-                    placeholder="Contoh: Bahasa Sunda / Tahfidz"
-                    className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-medium outline-none transition-all"
+                    placeholder="Contoh: Bahasa Sunda"
+                    className="w-full h-9 bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl px-3 text-xs text-slate-800 font-medium outline-none"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Guru Pengampu
                   </label>
                   <input
                     type="text"
                     value={teacherName}
                     onChange={(e) => setTeacherName(e.target.value)}
-                    placeholder="Nama guru pengampu"
-                    className="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 font-medium outline-none transition-all"
+                    placeholder="Nama guru"
+                    className="w-full h-9 bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl px-3 text-xs text-slate-800 font-medium outline-none"
                   />
                 </div>
               </div>
             )}
 
             {/* Konfigurasi Butir Soal Grid */}
-            <div className="pt-1">
-              <h4 className="text-xs font-semibold text-sky-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5" /> Jumlah Soal &amp; Bobot
+            <div>
+              <h4 className="text-xs font-bold text-slate-800 mb-2 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-sky-600" />
+                <span>Jumlah &amp; Bobot Soal</span>
               </h4>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {/* 1. Pilihan Ganda */}
-                <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-semibold text-slate-800">1. Pilihan Ganda</span>
-                      <span className="text-[10px] font-semibold text-sky-700 bg-sky-100 border border-sky-200 px-2 py-0.5 rounded-md">
-                        PG
-                      </span>
-                    </div>
+                <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">Pilihan Ganda</span>
+                    <span className="text-[10px] font-semibold text-sky-700 bg-sky-100 border border-sky-200 px-1.5 py-0.5 rounded">
+                      PG
+                    </span>
                   </div>
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                        Jumlah Soal PG
+                      <label className="block text-[10.5px] font-medium text-slate-500 mb-1">
+                        Jumlah
                       </label>
-                      <PillStepper
-                        value={pgCount}
-                        onChange={setPgCount}
-                        min={0}
-                        max={100}
-                        className="w-full"
-                      />
+                      <PillStepper value={pgCount} onChange={setPgCount} min={0} max={100} className="w-full" />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                        Bobot per Nomor
+                      <label className="block text-[10.5px] font-medium text-slate-500 mb-1">
+                        Bobot
                       </label>
-                      <PillStepper
-                        value={pgWeight}
-                        onChange={setPgWeight}
-                        min={1}
-                        max={20}
-                        className="w-full"
-                      />
+                      <PillStepper value={pgWeight} onChange={setPgWeight} min={1} max={20} className="w-full" />
                     </div>
                   </div>
                 </div>
 
                 {/* 2. Isian Singkat */}
-                <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-semibold text-slate-800">2. Isian Singkat</span>
-                      <span className="text-[10px] font-semibold text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md">
-                        IS
-                      </span>
-                    </div>
+                <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">Isian Singkat</span>
+                    <span className="text-[10px] font-semibold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded">
+                      IS
+                    </span>
                   </div>
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                        Jumlah Soal Isian
+                      <label className="block text-[10.5px] font-medium text-slate-500 mb-1">
+                        Jumlah
                       </label>
-                      <PillStepper
-                        value={isianCount}
-                        onChange={setIsianCount}
-                        min={0}
-                        max={100}
-                        className="w-full"
-                      />
+                      <PillStepper value={isianCount} onChange={setIsianCount} min={0} max={100} className="w-full" />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                        Bobot per Nomor
+                      <label className="block text-[10.5px] font-medium text-slate-500 mb-1">
+                        Bobot
                       </label>
-                      <PillStepper
-                        value={isianWeight}
-                        onChange={setIsianWeight}
-                        min={1}
-                        max={20}
-                        className="w-full"
-                      />
+                      <PillStepper value={isianWeight} onChange={setIsianWeight} min={1} max={20} className="w-full" />
                     </div>
                   </div>
                 </div>
 
-                {/* 3. Bagian C / Uraian / Menjodohkan */}
-                <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 flex flex-col justify-between shadow-xs">
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-semibold text-slate-800">3. Bagian C</span>
-                      <span className="text-[10px] font-semibold text-purple-700 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded-md">
-                        {cType}
-                      </span>
-                    </div>
-
-                    {/* Dropdown Ditaruh di Bawah Teks Bagian C */}
-                    <div className="mb-3">
-                      <label className="block text-[10px] font-medium text-slate-500 mb-1">
-                        Tipe / Jenis Bagian C
-                      </label>
-                      <select
-                        value={cType}
-                        onChange={(e) => setCType(e.target.value as any)}
-                        className="w-full bg-white border border-slate-200 focus:border-purple-500 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-semibold outline-none cursor-pointer transition-colors"
-                      >
-                        <option value="Uraian" className="bg-white text-slate-800">Uraian</option>
-                        <option value="Essay" className="bg-white text-slate-800">Essay</option>
-                        <option value="Menjodohkan" className="bg-white text-slate-800">Menjodohkan</option>
-                      </select>
-                    </div>
+                {/* 3. Bagian C */}
+                <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-xs font-bold text-slate-800 shrink-0">Bagian C</span>
+                    <select
+                      value={cType}
+                      onChange={(e) => setCType(e.target.value as any)}
+                      className="bg-white border border-purple-200 text-purple-700 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold outline-none cursor-pointer"
+                    >
+                      <option value="Uraian">Uraian</option>
+                      <option value="Essay">Essay</option>
+                      <option value="Menjodohkan">Menjodohkan</option>
+                    </select>
                   </div>
-
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                        Jumlah Soal {cType}
+                      <label className="block text-[10.5px] font-medium text-slate-500 mb-1">
+                        Jumlah
                       </label>
-                      <PillStepper
-                        value={cCount}
-                        onChange={setCCount}
-                        min={0}
-                        max={100}
-                        className="w-full"
-                      />
+                      <PillStepper value={cCount} onChange={setCCount} min={0} max={100} className="w-full" />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                        Bobot Maks. per Soal
+                      <label className="block text-[10.5px] font-medium text-slate-500 mb-1">
+                        Bobot Maks.
                       </label>
-                      <PillStepper
-                        value={cWeight}
-                        onChange={setCWeight}
-                        min={1}
-                        max={50}
-                        className="w-full"
-                      />
+                      <PillStepper value={cWeight} onChange={setCWeight} min={1} max={50} className="w-full" />
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Ringkasan Perhitungan Skor Maksimal */}
-            <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-3">
+            {/* Ringkasan Skor Maksimal */}
+            <div className="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wider text-sky-800 font-semibold">
-                  Total Butir Soal: <span className="text-slate-900 font-bold">{totalQuestions} Nomor</span>
+                <div className="text-xs font-bold text-slate-800 tabular-nums">
+                  Total {totalQuestions} Soal
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Rumus Nilai: (Total Skor Diperoleh / {calculatedMaxScore}) &times; 100
+                <p className="text-[10.5px] text-slate-500 truncate">
+                  Nilai = (Skor / {calculatedMaxScore}) × 100
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <span className="text-[10px] text-slate-500 block font-medium">Skor Maksimal</span>
-                <span className="text-2xl font-bold text-sky-700 tabular-nums">
+                <span className="text-[10px] text-slate-500 block leading-none">Skor Maks</span>
+                <span className="text-lg font-bold text-sky-700 tabular-nums leading-tight">
                   {calculatedMaxScore}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Pinned Footer Action Buttons */}
-          <div className="px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-50/90 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 shrink-0">
+          {/* Footer Action Buttons */}
+          <div className="px-3.5 sm:px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-all shadow-xs"
+              className="h-9 sm:h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold text-xs cursor-pointer transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs tracking-wide flex items-center justify-center gap-2 shadow-sm active:scale-98 cursor-pointer transition-all"
+              className="h-9 sm:h-10 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 shadow-xs active:scale-[0.99] cursor-pointer transition-all"
             >
-              <CheckCircle2 className="w-4 h-4 text-sky-100" />
+              <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Simpan Mapel</span>
             </button>
           </div>

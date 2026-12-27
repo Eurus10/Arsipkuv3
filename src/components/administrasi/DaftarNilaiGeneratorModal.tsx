@@ -105,6 +105,7 @@ interface ScoreInputProps {
   className?: string;
   inputRef?: (el: HTMLInputElement | null) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
 }
 
 const ScoreInput: React.FC<ScoreInputProps> = ({
@@ -114,6 +115,7 @@ const ScoreInput: React.FC<ScoreInputProps> = ({
   className,
   inputRef,
   onKeyDown,
+  enterKeyHint,
 }) => {
   const [rawText, setRawText] = useState<string>(value === '' ? '' : String(value));
   const isFocusedRef = useRef(false);
@@ -148,6 +150,7 @@ const ScoreInput: React.FC<ScoreInputProps> = ({
       ref={inputRef}
       type="text"
       inputMode="decimal"
+      enterKeyHint={enterKeyHint}
       value={rawText}
       placeholder={placeholder}
       onFocus={() => {
@@ -242,10 +245,23 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
   const [includeExternalSync, setIncludeExternalSync] = useState<boolean>(true);
   const [gradeSubmissions, setGradeSubmissions] = useState<GradeSubmissionItem[]>([]);
 
-  // UI View & Navigation state
+  // UI View & Navigation state — default 'column' on mobile (fastest, zero horizontal scroll)
   const [viewMode, setViewMode] = useState<ViewMode>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'table'
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'column' : 'table'
   );
+
+  // Never keep 'table' mode active on mobile viewports (< 768px)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleViewportCheck = () => {
+      if (window.innerWidth < 768) {
+        setViewMode((prev) => (prev === 'table' ? 'column' : prev));
+      }
+    };
+    handleViewportCheck();
+    window.addEventListener('resize', handleViewportCheck);
+    return () => window.removeEventListener('resize', handleViewportCheck);
+  }, []);
   const [isAdvancedSettingsOpen, setIsAdvancedSettingsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [cardFilter, setCardFilter] = useState<CardFilter>('all');
@@ -1223,45 +1239,45 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
       <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-none sm:backdrop-blur-sm">
         <div className="bg-[#F8FAFC] sm:border sm:border-slate-200 sm:rounded-2xl w-full max-w-7xl h-[100dvh] sm:h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
           {/* Header */}
-          <header className="px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 sm:py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
-                <Calculator className="w-5 h-5" />
+          <header className="px-3.5 sm:px-5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 sm:py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                    Daftar Nilai / Legger Kurikulum
+                  <h2 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                    Olah Nilai Akhir
                   </h2>
                   {selectedClass !== 'Semua Kelas' && (
                     <span
-                      className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                      className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
                         isHomeroom
                           ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                           : 'bg-sky-50 border-sky-200 text-sky-800'
                       }`}
                     >
-                      {isHomeroom ? `Wali Kelas ${selectedClass}` : 'Guru Bidang / Mapel'}
+                      {isHomeroom ? `Wali Kelas ${selectedClass}` : 'Guru Bidang'}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 truncate tabular-nums">
-                  {saveNotice || 'Siap mencatat nilai'} · Kelas {selectedClass} · {filteredStudents.length} siswa · KKTP {effectiveKktp}
+                <p className="text-[11px] text-slate-500 truncate tabular-nums">
+                  Smt {semester} · TP {schoolYear} · KKTP {effectiveKktp} · {filteredStudents.length} siswa
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setSavedDrafts(getAllDaftarNilaiDrafts());
                   setIsDraftsModalOpen(true);
                 }}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer tabular-nums"
+                className="h-8 sm:h-9 px-2.5 rounded-lg sm:rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] sm:text-xs font-semibold flex items-center gap-1 cursor-pointer tabular-nums"
               >
-                <FolderOpen className="w-4 h-4 text-slate-500" />
-                <span className="hidden sm:inline">Draft Tersimpan</span>
+                <FolderOpen className="w-3.5 h-3.5 text-slate-500" />
+                <span className="hidden sm:inline">Draft</span>
                 <span>({savedDrafts.length})</span>
               </button>
 
@@ -1269,7 +1285,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup daftar nilai"
-                className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1311,71 +1327,19 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
           {/* Scrollable Container on Mobile (Controls + Workspace), Fixed Controls on Desktop */}
           <div className="flex-1 min-h-0 overflow-y-auto sm:overflow-hidden sm:flex sm:flex-col overscroll-contain">
-            {/* Controls Bar: Ultra-Compact Primary Bar + Collapsible Advanced Settings */}
+            {/* Controls Bar: Satu Tempat Pilih Kelas & Mapel + Mode Switcher */}
             <div className="bg-white border-b border-slate-200 sm:shrink-0">
-            <div className="px-3.5 sm:px-5 py-2.5 flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
-              {/* Primary Essentials: Mapel + Kelas */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 flex-1 min-w-0">
-                <div className="sm:col-span-7 lg:col-span-6 min-w-0">
-                  <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                    Mata Pelajaran
-                  </label>
-                  {!isCustomSubject ? (
-                    <select
-                      value={
-                        DEFAULT_DAFTAR_NILAI_SUBJECTS.includes(subjectName)
-                          ? subjectName
-                          : '__custom__'
-                      }
-                      onChange={(e) => {
-                        if (e.target.value === '__custom__') {
-                          setIsCustomSubject(true);
-                        } else {
-                          setSubjectName(e.target.value);
-                        }
-                      }}
-                      className="w-full min-h-[38px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                    >
-                      {DEFAULT_DAFTAR_NILAI_SUBJECTS.map((subj) => (
-                        <option key={subj} value={subj}>
-                          {subj}
-                        </option>
-                      ))}
-                      <option value="__custom__">+ Ketik Mapel Lainnya...</option>
-                    </select>
-                  ) : (
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={subjectName}
-                        onChange={(e) => setSubjectName(e.target.value)}
-                        placeholder="Ketik nama mapel..."
-                        className="w-full min-h-[38px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsCustomSubject(false);
-                          if (!DEFAULT_DAFTAR_NILAI_SUBJECTS.includes(subjectName)) {
-                            setSubjectName(DEFAULT_DAFTAR_NILAI_SUBJECTS[1]);
-                          }
-                        }}
-                        className="px-2.5 min-h-[38px] rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
-                      >
-                        Daftar
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="sm:col-span-5 lg:col-span-3">
+            <div className="px-3.5 sm:px-5 pt-2.5 pb-2 space-y-2">
+              {/* Baris 1: Kelas & Mapel (Unified Single Selector) */}
+              <div className="grid grid-cols-12 gap-2">
+                <div className="col-span-5 sm:col-span-3">
                   <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                     Kelas
                   </label>
                   <select
                     value={selectedClass}
                     onChange={(e) => setSelectedClass(e.target.value)}
-                    className="w-full min-h-[38px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    className="w-full h-9 sm:h-10 bg-slate-50 focus:bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {availableClasses.map((cls) => (
@@ -1386,39 +1350,154 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </select>
                 </div>
 
-                {/* Compact Info Summary */}
-                <div className="sm:col-span-12 lg:col-span-3 flex items-center lg:pb-1.5">
-                  <p className="text-[11px] font-medium text-slate-500 tabular-nums truncate">
-                    Smt {semester} · TP {schoolYear} · KKTP {effectiveKktp} · {numChapters} Bab
-                    {numHarian > 0 ? ` · ${numHarian} Harian` : ''}
-                  </p>
+                <div className="col-span-7 sm:col-span-9 min-w-0">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <label className="block text-[10.5px] font-semibold text-slate-600 truncate">
+                      Mata Pelajaran
+                    </label>
+                    <span className="text-[10.5px] font-semibold tabular-nums shrink-0">
+                      <span className={classRecap.allTargetsComplete ? 'text-emerald-700' : 'text-amber-700'}>
+                        {classRecap.completedTargetsCount}/{targetSubjects.length} selesai
+                      </span>
+                    </span>
+                  </div>
+                  {!isCustomSubject ? (
+                    <select
+                      aria-label="Pilih mata pelajaran"
+                      value={
+                        classRecap.subjectSummaries.find(
+                          (s) => normalizeSubjectKey(s.subjectName) === normalizeSubjectKey(subjectName)
+                        )?.subjectName ||
+                        (DEFAULT_DAFTAR_NILAI_SUBJECTS.includes(subjectName) ? subjectName : '__custom__')
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === '__custom__') {
+                          setIsCustomSubject(true);
+                        } else {
+                          handleSwitchSubjectDirect(e.target.value);
+                        }
+                      }}
+                      className="w-full h-9 sm:h-10 bg-slate-50 focus:bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                    >
+                      {classRecap.subjectSummaries.length > 0 && (
+                        <optgroup label="Mapel Kelas Ini">
+                          {classRecap.subjectSummaries.map((sum) => (
+                            <option key={`t-${sum.subjectName}`} value={sum.subjectName}>
+                              {sum.isComplete ? '✓ ' : sum.filledCells > 0 ? '• ' : '○ '}
+                              {sum.subjectName} ({sum.completeStudents}/{sum.totalStudents})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {DEFAULT_DAFTAR_NILAI_SUBJECTS.some(
+                        (subj) =>
+                          !classRecap.subjectSummaries.some(
+                            (sum) => normalizeSubjectKey(sum.subjectName) === normalizeSubjectKey(subj)
+                          )
+                      ) && (
+                        <optgroup label="Mapel Lainnya">
+                          {DEFAULT_DAFTAR_NILAI_SUBJECTS.filter(
+                            (subj) =>
+                              !classRecap.subjectSummaries.some(
+                                (sum) => normalizeSubjectKey(sum.subjectName) === normalizeSubjectKey(subj)
+                              )
+                          ).map((subj) => (
+                            <option key={`d-${subj}`} value={subj}>
+                              {subj}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <option value="__custom__">+ Ketik Mapel Lainnya...</option>
+                    </select>
+                  ) : (
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={subjectName}
+                        onChange={(e) => setSubjectName(e.target.value)}
+                        placeholder="Ketik nama mapel..."
+                        className="w-full h-9 sm:h-10 bg-white border border-emerald-400 text-slate-900 rounded-xl px-2.5 text-xs font-semibold outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomSubject(false);
+                          if (!DEFAULT_DAFTAR_NILAI_SUBJECTS.includes(subjectName)) {
+                            setSubjectName(targetSubjects[0] || DEFAULT_DAFTAR_NILAI_SUBJECTS[0]);
+                          }
+                        }}
+                        className="px-2.5 h-9 sm:h-10 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50 shrink-0 cursor-pointer"
+                      >
+                        Daftar
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Toggle Advanced Settings */}
-              <button
-                type="button"
-                onClick={() => setIsAdvancedSettingsOpen((v) => !v)}
-                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
-                  isAdvancedSettingsOpen
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Atur Kolom &amp; Semester</span>
-                {isAdvancedSettingsOpen ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
+              {/* Baris 2: Aksi Mapel & Pengaturan (Sejajar 50/50 di mobile, rapi tanpa tumpuk) */}
+              <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                <div className="hidden sm:flex items-center gap-2 min-w-0">
+                  <span className="text-[11px] font-medium text-slate-500 tabular-nums truncate">
+                    Smt {semester} · TP {schoolYear} · KKTP {effectiveKktp}
+                  </span>
+                  {!isCurrentSubjectInTarget && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTargetSubject(subjectName)}
+                      className="h-6 px-2 rounded-md border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Masukkan Target</span>
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsTargetModalOpen(true)}
+                  className="h-9 sm:h-8 px-3 rounded-xl border border-emerald-200/90 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer tabular-nums transition-colors sm:ml-auto"
+                >
+                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Kelola Mapel ({targetSubjects.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAdvancedSettingsOpen((v) => !v)}
+                  className={`h-9 sm:h-8 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                    isAdvancedSettingsOpen
+                      ? 'bg-slate-800 border-slate-800 text-white'
+                      : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Atur &amp; Kolom</span>
+                  {isAdvancedSettingsOpen ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                </button>
+              </div>
+
+              {!isCurrentSubjectInTarget && (
+                <button
+                  type="button"
+                  onClick={() => handleToggleTargetSubject(subjectName)}
+                  className="sm:hidden w-full h-8 px-2.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Masukkan &ldquo;{subjectName}&rdquo; ke target kelas</span>
+                </button>
+              )}
             </div>
 
-            {/* Collapsible Advanced Settings (Tanpa input Kepala Sekolah agar ringkas) */}
+            {/* Collapsible Advanced Settings (termasuk stepper Harian/Bab & tombol Reset) */}
             {isAdvancedSettingsOpen && (
-              <div className="px-3.5 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/70">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2.5">
+              <div className="px-3.5 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/80 space-y-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2">
                   <div className="lg:col-span-2">
                     <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
                       Semester
@@ -1426,10 +1505,10 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     <select
                       value={semester}
                       onChange={(e) => setSemester(e.target.value)}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                      className="w-full h-9 bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                     >
-                      <option value="Ganjil">Semester Ganjil</option>
-                      <option value="Genap">Semester Genap</option>
+                      <option value="Ganjil">Ganjil</option>
+                      <option value="Genap">Genap</option>
                     </select>
                   </div>
 
@@ -1440,7 +1519,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     <select
                       value={SCHOOL_YEAR_OPTIONS.includes(schoolYear) ? schoolYear : '2026-2027'}
                       onChange={(e) => setSchoolYear(e.target.value)}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
+                      className="w-full h-9 bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
                     >
                       {SCHOOL_YEAR_OPTIONS.map((yr) => (
                         <option key={yr} value={yr}>
@@ -1452,7 +1531,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
 
                   <div className="lg:col-span-2">
                     <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                      KKTP (Ketuntasan)
+                      KKTP
                     </label>
                     <input
                       type="number"
@@ -1464,279 +1543,213 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         if (!Number.isFinite(val)) return;
                         setKktp(Math.min(100, Math.max(1, val)));
                       }}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-bold tabular-nums focus:border-emerald-500 outline-none"
+                      className="w-full h-9 bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold tabular-nums focus:border-emerald-500 outline-none"
                     />
                   </div>
 
                   <div className="lg:col-span-2">
                     <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                      Kolom Nilai Harian
+                      Nilai Harian
                     </label>
-                    <select
-                      value={numHarian}
-                      onChange={(e) => setNumHarian(Number(e.target.value))}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                    >
-                      <option value={0}>0 (Tanpa Harian)</option>
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                        <option key={n} value={n}>
-                          {n} Kolom Harian
-                        </option>
-                      ))}
-                    </select>
+                    <div className="h-9 bg-white border border-slate-200 rounded-xl flex items-center justify-between px-1">
+                      <button
+                        type="button"
+                        disabled={numHarian <= 0}
+                        onClick={handleRemoveHarianColumn}
+                        className="w-7 h-7 rounded-lg hover:bg-slate-100 disabled:opacity-35 text-slate-700 inline-flex items-center justify-center cursor-pointer"
+                        aria-label="Kurangi kolom Harian"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-xs font-semibold text-slate-900 tabular-nums">
+                        {numHarian} Kolom
+                      </span>
+                      <button
+                        type="button"
+                        disabled={numHarian >= 8}
+                        onClick={handleAddHarianColumn}
+                        className="w-7 h-7 rounded-lg hover:bg-slate-100 disabled:opacity-35 text-slate-700 inline-flex items-center justify-center cursor-pointer"
+                        aria-label="Tambah kolom Harian"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="lg:col-span-2">
                     <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                      Kolom Nilai Bab
+                      Nilai Bab
                     </label>
-                    <select
-                      value={numChapters}
-                      onChange={(e) => setNumChapters(Number(e.target.value))}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer"
-                    >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                        <option key={n} value={n}>
-                          {n} Bab Formatif
-                        </option>
-                      ))}
-                    </select>
+                    <div className="h-9 bg-white border border-slate-200 rounded-xl flex items-center justify-between px-1">
+                      <button
+                        type="button"
+                        disabled={numChapters <= 1}
+                        onClick={handleRemoveBabColumn}
+                        className="w-7 h-7 rounded-lg hover:bg-slate-100 disabled:opacity-35 text-slate-700 inline-flex items-center justify-center cursor-pointer"
+                        aria-label="Kurangi kolom Bab"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-xs font-semibold text-slate-900 tabular-nums">
+                        {numChapters} Bab
+                      </span>
+                      <button
+                        type="button"
+                        disabled={numChapters >= 8}
+                        onClick={handleAddBabColumn}
+                        className="w-7 h-7 rounded-lg hover:bg-slate-100 disabled:opacity-35 text-slate-700 inline-flex items-center justify-center cursor-pointer"
+                        aria-label="Tambah kolom Bab"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="col-span-2 sm:col-span-3 lg:col-span-2">
                     <label className="block text-[10.5px] font-semibold text-slate-600 mb-0.5">
-                      {isHomeroom ? 'Nama Wali Kelas' : 'Nama Guru Mapel'}
+                      {isHomeroom ? 'Wali Kelas' : 'Guru Mapel'}
                     </label>
                     <input
                       type="text"
                       value={teacherName}
                       onChange={(e) => setTeacherName(e.target.value)}
-                      className="w-full min-h-[36px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-base sm:text-xs font-semibold focus:border-emerald-500 outline-none"
+                      className="w-full h-9 bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none"
                     />
                   </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70">
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    Smt {semester} · TP {schoolYear} · KKTP {effectiveKktp}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsResetConfirmOpen(true)}
+                    className="h-8 px-2.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset Nilai Mapel Ini</span>
+                  </button>
                 </div>
               </div>
             )}
 
-            {/* Compact Mapel Selector + Mode Switcher + Quick Pull Actions */}
-            <div className="px-3.5 sm:px-5 py-2 border-t border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {/* Mode Switcher + Clean Balanced Quick Actions (ZERO Horizontal Scroll) */}
+            <div className="px-3.5 sm:px-5 py-2.5 border-t border-slate-100 bg-slate-50/70 space-y-2 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
+              <div className="grid grid-cols-3 md:inline-flex rounded-xl border border-slate-200/90 bg-slate-200/60 p-0.5 w-full md:w-auto shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsTargetModalOpen(true)}
-                  className="min-h-[34px] px-2.5 py-1 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 tabular-nums"
+                  onClick={() => setViewMode('column')}
+                  className={`h-8 px-2.5 rounded-[10px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    viewMode === 'column'
+                      ? 'bg-white text-emerald-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  <ListChecks className="w-3.5 h-3.5" />
-                  <span>Mapel Kelas Ini ({targetSubjects.length})</span>
+                  <ListOrdered className="w-3.5 h-3.5 shrink-0" />
+                  <span>Per Kolom</span>
                 </button>
-
-                <select
-                  aria-label="Pilih mata pelajaran di kelas ini"
-                  value={
-                    isCurrentSubjectInTarget
-                      ? classRecap.subjectSummaries.find(
-                          (s) => normalizeSubjectKey(s.subjectName) === normalizeSubjectKey(subjectName)
-                        )?.subjectName || ''
-                      : ''
-                  }
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      handleSwitchSubjectDirect(e.target.value);
-                    }
-                  }}
-                  className="min-h-[34px] max-w-full sm:max-w-[260px] bg-white border border-slate-200 text-slate-900 rounded-xl px-2.5 text-xs font-semibold focus:border-emerald-500 outline-none cursor-pointer tabular-nums"
+                <button
+                  type="button"
+                  onClick={() => setViewMode('cards')}
+                  className={`h-8 px-2.5 rounded-[10px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    viewMode === 'cards'
+                      ? 'bg-white text-emerald-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  {!isCurrentSubjectInTarget && <option value="">Ganti Mapel...</option>}
-                  {classRecap.subjectSummaries.map((sum) => (
-                    <option key={sum.subjectName} value={sum.subjectName}>
-                      {sum.isComplete ? '✓ ' : sum.filledCells > 0 ? '• ' : '○ '}
-                      {sum.subjectName} ({sum.completeStudents}/{sum.totalStudents})
-                    </option>
-                  ))}
-                </select>
-
-                <span className="text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
-                  <b className={classRecap.allTargetsComplete ? 'text-emerald-700' : 'text-amber-700'}>
-                    {classRecap.completedTargetsCount} dari {targetSubjects.length} mapel lengkap
-                  </b>
-                </span>
-
-                {!isCurrentSubjectInTarget && (
-                  <button
-                    type="button"
-                    onClick={() => handleToggleTargetSubject(subjectName)}
-                    className="min-h-[30px] px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Masukkan &ldquo;{subjectName}&rdquo;</span>
-                  </button>
-                )}
+                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                  <span>Per Siswa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`hidden md:flex h-8 px-2.5 rounded-[10px] text-xs font-semibold items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    viewMode === 'table'
+                      ? 'bg-white text-emerald-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Table2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Tabel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('recap')}
+                  className={`h-8 px-2.5 rounded-[10px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    viewMode === 'recap'
+                      ? 'bg-white text-emerald-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="md:hidden">Rekap</span>
+                  <span className="hidden md:inline">Rekap Mapel</span>
+                </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2">
-                {/* View Mode Switcher */}
-                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 overflow-x-auto max-w-full">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('cards')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                      viewMode === 'cards'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Kartu</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('column')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                      viewMode === 'column'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <ListOrdered className="w-3.5 h-3.5" />
-                    <span>Per Kolom</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('table')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                      viewMode === 'table'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Table2 className="w-3.5 h-3.5" />
-                    <span>Tabel</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('recap')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
-                      viewMode === 'recap'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <BarChart3 className="w-3.5 h-3.5" />
-                    <span>Rekap Mapel</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Proportional Column & Quick Actions Strip */}
-            <div className="px-3.5 sm:px-5 py-1.5 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {/* Harian Column Stepper */}
-                <div className="inline-flex items-center rounded-lg border border-sky-200 bg-sky-50/70 overflow-hidden">
-                  <button
-                    type="button"
-                    disabled={numHarian >= 8}
-                    onClick={handleAddHarianColumn}
-                    title="Tambah 1 kolom Nilai Harian"
-                    className="h-8 px-2.5 text-[11px] font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-45 inline-flex items-center gap-1 cursor-pointer tabular-nums whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Nilai Harian{numHarian > 0 ? ` (${numHarian})` : ''}</span>
-                  </button>
-                  {numHarian > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveHarianColumn}
-                      title={`Hapus kolom Harian ${numHarian}`}
-                      className="h-8 px-2.5 border-l border-sky-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                    >
-                      <Minus className="w-3 h-3" />
-                      <span>Hapus Nilai Harian</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Bab Column Stepper */}
-                <div className="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50/70 overflow-hidden">
-                  <button
-                    type="button"
-                    disabled={numChapters >= 8}
-                    onClick={handleAddBabColumn}
-                    title="Tambah 1 kolom Bab Formatif"
-                    className="h-8 px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-45 inline-flex items-center gap-1 cursor-pointer tabular-nums whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Bab ({numChapters})</span>
-                  </button>
-                  {numChapters > 1 && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveBabColumn}
-                      title={`Hapus kolom Bab ${numChapters}`}
-                      className="h-8 px-2.5 border-l border-amber-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                    >
-                      <Minus className="w-3 h-3" />
-                      <span>Hapus Bab</span>
-                    </button>
-                  )}
-                </div>
-
+              {/* Clean Uniform 4-Col Quick Actions Grid on Mobile (No Horizontal Scroll!) */}
+              <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   disabled={pullingExamTarget !== null}
                   onClick={() => void handlePullAnalysisScores('STS')}
-                  title="Tarik otomatis nilai STS siswa dari menu Analisis Soal"
-                  className="h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="h-9 sm:h-8 px-1.5 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-800 text-[11px] font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   {pullingExamTarget === 'STS' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600 shrink-0" />
                   ) : (
-                    <ArrowDownToLine className="w-3.5 h-3.5" />
+                    <ArrowDownToLine className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                   )}
-                  <span>Tarik STS</span>
+                  <span className="leading-none truncate max-w-full">
+                    <span className="sm:hidden">STS</span>
+                    <span className="hidden sm:inline">Tarik STS</span>
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   disabled={pullingExamTarget !== null}
                   onClick={() => void handlePullAnalysisScores('SAS')}
-                  title="Tarik otomatis nilai SAS / SAT siswa dari menu Analisis Soal"
-                  className="h-8 px-2.5 rounded-lg border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="h-9 sm:h-8 px-1.5 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-800 text-[11px] font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   {pullingExamTarget === 'SAS' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600 shrink-0" />
                   ) : (
-                    <ArrowDownToLine className="w-3.5 h-3.5" />
+                    <ArrowDownToLine className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                   )}
-                  <span>Tarik SAS</span>
+                  <span className="leading-none truncate max-w-full">
+                    <span className="sm:hidden">SAS</span>
+                    <span className="hidden sm:inline">Tarik SAS</span>
+                  </span>
                 </button>
-              </div>
 
-              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setIsImportModalOpen(true)}
-                  className="h-8 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="h-9 sm:h-8 px-1.5 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-700 hover:text-emerald-800 text-[11px] font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 cursor-pointer transition-colors"
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Import Excel</span>
+                  <Upload className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="leading-none truncate max-w-full">Import</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleManualSaveDraft}
-                  className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="h-9 sm:h-8 px-1.5 sm:px-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 cursor-pointer transition-colors"
+                  title="Simpan draft"
                 >
-                  <Save className="w-3.5 h-3.5 text-slate-500" />
-                  <span className="hidden sm:inline">Simpan</span>
+                  <Save className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span className="leading-none truncate max-w-full">Simpan</span>
                 </button>
 
+                {/* Desktop-only direct Reset icon */}
                 <button
                   type="button"
                   onClick={() => setIsResetConfirmOpen(true)}
-                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-600 inline-flex items-center justify-center cursor-pointer shrink-0"
-                  title="Reset nilai kelas ini"
-                  aria-label="Reset nilai kelas ini"
+                  className="hidden sm:inline-flex h-8 w-8 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-500 items-center justify-center cursor-pointer shrink-0 transition-colors"
+                  title="Reset nilai mapel ini"
+                  aria-label="Reset nilai mapel ini"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -1854,7 +1867,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                       Nilai Rapor
                                     </span>
                                     <span
-                                      className={`text-base font-extrabold tabular-nums ${
+                                      className={`text-base font-bold tabular-nums ${
                                         passStatus === 'belum_lulus'
                                           ? 'text-rose-700'
                                           : avg !== ''
@@ -1941,43 +1954,25 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </div>
                 )}
 
-                {/* VIEW 2: RAPID PER-COLUMN INPUT */}
+                {/* VIEW 2: RAPID PER-COLUMN INPUT (REKOMENDASI UTAMA MOBILE) */}
                 {viewMode === 'column' && (
-                  <div className="max-w-3xl mx-auto space-y-3.5">
-                    <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900">
-                          Pilih Kolom Nilai yang Diisi
-                        </span>
-                        <div className="flex items-center gap-2">
-                          {(activeColumnKey === 'sts' || activeColumnKey === 'sas') && (
-                            <button
-                              type="button"
-                              disabled={pullingExamTarget !== null}
-                              onClick={() =>
-                                void handlePullAnalysisScores(
-                                  activeColumnKey === 'sts' ? 'STS' : 'SAS'
-                                )
-                              }
-                              className="min-h-[32px] px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                            >
-                              {pullingExamTarget === (activeColumnKey === 'sts' ? 'STS' : 'SAS') ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <ArrowDownToLine className="w-3 h-3" />
-                              )}
-                              <span>
-                                Tarik Nilai {activeColumnKey.toUpperCase()} dari Analisis
-                              </span>
-                            </button>
-                          )}
-                          <span className="text-xs font-semibold text-emerald-700 tabular-nums">
-                            Terisi: {activeColumnFilledCount}/{filteredStudents.length} siswa
+                  <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-3">
+                    <div className="bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-slate-900 block">
+                            Pilih Nilai yang Diisi
+                          </span>
+                          <span className="text-[11px] text-slate-500 block truncate">
+                            Ketik angka lalu tekan Berikutnya/Enter untuk turun
                           </span>
                         </div>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700 tabular-nums shrink-0">
+                          {activeColumnFilledCount}/{filteredStudents.length}
+                        </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {assessmentColumns.map((col) => {
                           const isActive = activeColumnKey === col.key;
                           return (
@@ -1985,7 +1980,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                               key={col.key}
                               type="button"
                               onClick={() => setActiveColumnKey(col.key)}
-                              className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                              className={`h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                 isActive
                                   ? 'bg-emerald-600 border-emerald-600 text-white'
                                   : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -1997,14 +1992,36 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         })}
                       </div>
 
+                      {(activeColumnKey === 'sts' || activeColumnKey === 'sas') && (
+                        <button
+                          type="button"
+                          disabled={pullingExamTarget !== null}
+                          onClick={() =>
+                            void handlePullAnalysisScores(
+                              activeColumnKey === 'sts' ? 'STS' : 'SAS'
+                            )
+                          }
+                          className="w-full h-9 px-3 rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          {pullingExamTarget === (activeColumnKey === 'sts' ? 'STS' : 'SAS') ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <ArrowDownToLine className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            Tarik Nilai {activeColumnKey.toUpperCase()} dari Analisis Soal
+                          </span>
+                        </button>
+                      )}
+
                       <div className="relative">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Cari nama siswa... (tekan Enter di kolom nilai untuk turun ke siswa berikutnya)"
-                          className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-xs font-medium text-slate-900 outline-none"
+                          placeholder="Cari nama siswa..."
+                          className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-xs font-medium text-slate-900 outline-none"
                         />
                       </div>
                     </div>
@@ -2014,29 +2031,30 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                         const val = getScoreByColumnKey(student.id, activeColumnKey);
                         const avg = calculateStudentAverageScore(scores[student.id], numChapters, numHarian);
                         const passStatus = evaluatePassStatus(avg, effectiveKktp);
+                        const isLast = listIdx === displayedStudentsForMobile.length - 1;
                         return (
                           <div
                             key={student.id}
-                            className="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"
+                            className="px-3 sm:px-4 py-2 flex items-center justify-between gap-2.5 hover:bg-slate-50/70"
                           >
-                            <div className="min-w-0">
-                              <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
-                                <span className="text-slate-400 tabular-nums mr-2">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs sm:text-[13px] font-semibold text-slate-900 truncate">
+                                <span className="text-slate-400 tabular-nums mr-1.5 font-medium">
                                   {String(no).padStart(2, '0')}
                                 </span>
                                 {student.name}
                               </p>
                               <p className="text-[11px] text-slate-500 tabular-nums flex items-center gap-1.5 flex-wrap">
                                 <span>
-                                  Nilai Rapor: <b className="text-slate-800">{avg !== '' ? avg : '-'}</b>
+                                  Rapor: <b className="text-slate-700 font-semibold">{avg !== '' ? avg : '-'}</b>
                                 </span>
                                 {passStatus !== 'belum_lengkap' && (
                                   <span
-                                    className={`font-bold ${
+                                    className={`font-semibold ${
                                       passStatus === 'lulus' ? 'text-emerald-700' : 'text-rose-700'
                                     }`}
                                   >
-                                    · {passStatus === 'lulus' ? 'Tuntas' : 'Belum Tuntas'}
+                                    · {passStatus === 'lulus' ? 'Tuntas' : 'Remidi'}
                                   </span>
                                 )}
                               </p>
@@ -2047,22 +2065,31 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                 columnInputRefs.current[listIdx] = el;
                               }}
                               value={val}
-                              placeholder="0–100"
+                              placeholder="-"
+                              enterKeyHint={isLast ? 'done' : 'next'}
                               onCommit={(v) =>
                                 setScoreByColumnKey(student.id, activeColumnKey, v)
                               }
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' || e.key === 'ArrowDown') {
                                   e.preventDefault();
-                                  columnInputRefs.current[listIdx + 1]?.focus();
-                                  columnInputRefs.current[listIdx + 1]?.select();
+                                  const nextEl = columnInputRefs.current[listIdx + 1];
+                                  if (nextEl) {
+                                    nextEl.focus();
+                                    nextEl.select();
+                                    nextEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                                  }
                                 } else if (e.key === 'ArrowUp') {
                                   e.preventDefault();
-                                  columnInputRefs.current[listIdx - 1]?.focus();
-                                  columnInputRefs.current[listIdx - 1]?.select();
+                                  const prevEl = columnInputRefs.current[listIdx - 1];
+                                  if (prevEl) {
+                                    prevEl.focus();
+                                    prevEl.select();
+                                    prevEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                                  }
                                 }
                               }}
-                              className="w-24 min-h-[44px] rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 text-center text-sm font-bold text-slate-900 tabular-nums outline-none shrink-0"
+                              className="w-20 h-10 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 text-center text-sm font-bold text-slate-900 tabular-nums outline-none shrink-0"
                             />
                           </div>
                         );
@@ -2071,7 +2098,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                   </div>
                 )}
 
-                {/* VIEW 3: FORMAL DESKTOP LEGGER TABLE + KOP + SIGNATURES */}
+                {/* VIEW 3: FORMAL DESKTOP LEGGER TABLE (Desktop Only >= md) */}
                 {viewMode === 'table' && (
                   <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs text-slate-900">
                     {/* KOP Title */}
@@ -2331,7 +2358,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                 </td>
 
                                 <td
-                                  className={`border-r border-slate-200 text-center font-extrabold py-1.5 px-2 tabular-nums ${
+                                  className={`border-r border-slate-200 text-center font-bold py-1.5 px-2 tabular-nums ${
                                     passStatus === 'belum_lulus'
                                       ? 'text-rose-700 bg-rose-50/70'
                                       : 'text-sky-900 bg-sky-50/70'
@@ -2408,25 +2435,25 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
                         <p className="text-[11px] font-semibold text-slate-500">Mapel Target Lengkap</p>
-                        <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+                        <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
                           {classRecap.completedTargetsCount}/{targetSubjects.length}
                         </p>
                       </div>
                       <div className="bg-white border border-emerald-200 rounded-2xl p-3.5">
                         <p className="text-[11px] font-semibold text-emerald-700">Siswa Lulus Semua Mapel</p>
-                        <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
+                        <p className="text-xl sm:text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
                           {classRecap.totalPassedStudents}
                         </p>
                       </div>
                       <div className="bg-white border border-rose-200 rounded-2xl p-3.5">
                         <p className="text-[11px] font-semibold text-rose-700">Perlu Remedial (&lt; {effectiveKktp})</p>
-                        <p className="text-xl sm:text-2xl font-extrabold text-rose-700 mt-1 tabular-nums">
+                        <p className="text-xl sm:text-2xl font-bold text-rose-700 mt-1 tabular-nums">
                           {classRecap.totalFailedStudents}
                         </p>
                       </div>
                       <div className="bg-white border border-slate-200 rounded-2xl p-3.5">
                         <p className="text-[11px] font-semibold text-slate-500">Nilai Rapor Kelas</p>
-                        <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+                        <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
                           {classRecap.classOverallAverage !== '' ? classRecap.classOverallAverage : '-'}
                         </p>
                       </div>
@@ -2537,7 +2564,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                     </td>
                                   );
                                 })}
-                                <td className="border-r border-slate-200 px-2 py-2 text-center font-extrabold text-sky-900 bg-sky-50/60 tabular-nums">
+                                <td className="border-r border-slate-200 px-2 py-2 text-center font-bold text-sky-900 bg-sky-50/60 tabular-nums">
                                   {row.overallAverage !== '' ? row.overallAverage : '-'}
                                 </td>
                                 <td className="border-r border-slate-200 px-2 py-2 text-center">
@@ -2624,7 +2651,7 @@ export const DaftarNilaiGeneratorModal: React.FC<DaftarNilaiGeneratorModalProps>
                                 >
                                   <span className="text-[11px] font-medium truncate">{subj}</span>
                                   <span
-                                    className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                                    className={`text-xs font-semibold tabular-nums shrink-0 ${
                                       isFail
                                         ? 'text-rose-700'
                                         : avg !== ''

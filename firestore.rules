@@ -271,6 +271,33 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
     }
 
+    function isValidTeacherProfile(teacherId) {
+      let data = request.resource.data;
+      return teacherId.matches('^[a-zA-Z0-9_\\-]+$')
+        && teacherId.size() > 0 && teacherId.size() <= 100
+        && data.keys().hasOnly([
+          'id',
+          'nickname',
+          'roleTitle',
+          'phone',
+          'email',
+          'subjectsNote',
+          'bio',
+          'photoUrl',
+          'updatedAt'
+        ])
+        && data.keys().hasAll(['id', 'updatedAt'])
+        && data.id is string && data.id == teacherId
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64
+        && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 60))
+        && (!('roleTitle' in data) || (data.roleTitle is string && data.roleTitle.size() <= 80))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && (!('subjectsNote' in data) || (data.subjectsNote is string && data.subjectsNote.size() <= 140))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 300))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 120000));
+    }
+
     // ===============================================================
     // Tracking Soal (Strict Public Read-Only, Verified Admin Write)
     // ===============================================================
@@ -349,6 +376,11 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isValidGrade6TranscriptSimulation(simId);
       allow delete: if simId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    match /teacher_profiles/{teacherId} {
+      allow read: if true;
+      allow create, update: if isValidTeacherProfile(teacherId);
+      allow delete: if teacherId.matches('^[a-zA-Z0-9_\\-]+$');
     }
   }
 }

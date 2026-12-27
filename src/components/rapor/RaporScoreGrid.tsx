@@ -1264,7 +1264,7 @@ export const RaporScoreGrid: React.FC<RaporScoreGridProps> = ({
                               typeof scoreData.stsScore === 'number' ? String(scoreData.stsScore) : ''
                             }
                             onChange={(e) => handleStsScoreChange(st.id, st.name, e.target.value)}
-                            className="w-16 h-9 text-center font-black text-base rounded-xl border border-emerald-300 bg-emerald-50/50 text-emerald-900 focus:outline-none focus:border-emerald-500 focus:bg-white"
+                            className="w-16 h-9 text-center font-bold text-base rounded-xl border border-emerald-300 bg-emerald-50/50 text-emerald-900 focus:outline-none focus:border-emerald-500 focus:bg-white"
                           />
                           <button
                             type="button"
@@ -1476,7 +1476,7 @@ export const RaporScoreGrid: React.FC<RaporScoreGridProps> = ({
                                     e.target.value
                                   )
                                 }
-                                className="w-16 h-8 text-center rounded-lg font-black text-sm border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all no-spin-button [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-16 h-8 text-center rounded-lg font-bold text-sm border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all no-spin-button [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
                             </td>
 

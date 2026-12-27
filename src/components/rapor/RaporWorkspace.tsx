@@ -1556,7 +1556,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                   placeholder="Cari fitur, kelas, atau bantuan..."
                   className="w-full h-9 pl-9 pr-14 rounded-xl border border-slate-200 bg-slate-50 text-xs font-normal text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-all"
                 />
-                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[9px] font-medium text-slate-500 tracking-wider">
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[11px] font-medium text-slate-500 tracking-wider">
                   Ctrl K
                 </div>
               </div>
@@ -1607,7 +1607,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                 >
                   <Bell className="w-4 h-4" />
                   {pendingNotificationCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center shadow-xs">
+                    <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-[11px] font-bold text-white flex items-center justify-center shadow-xs">
                       {pendingNotificationCount}
                     </span>
                   )}
@@ -1768,7 +1768,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                         <BarChart2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                       </div>
                       <div className="min-w-0 leading-tight">
-                        <p className="whitespace-nowrap text-[9px] font-bold leading-tight text-slate-900 sm:text-xs">Kelola Nilai</p>
+                        <p className="whitespace-nowrap text-[11px] font-bold leading-tight text-slate-900 sm:text-xs">Kelola Nilai</p>
                         <p className="hidden text-[10px] font-normal text-slate-500 sm:block">Lebih terstruktur</p>
                       </div>
                     </div>
@@ -1778,7 +1778,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                         <Users className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                       </div>
                       <div className="min-w-0 leading-tight">
-                        <p className="whitespace-nowrap text-[9px] font-bold leading-tight text-slate-900 sm:text-xs">Pantau Siswa</p>
+                        <p className="whitespace-nowrap text-[11px] font-bold leading-tight text-slate-900 sm:text-xs">Pantau Siswa</p>
                         <p className="hidden text-[10px] font-normal text-slate-500 sm:block">Capaian belajar</p>
                       </div>
                     </div>
@@ -1788,7 +1788,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                         <FileText className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                       </div>
                       <div className="min-w-0 leading-tight">
-                        <p className="whitespace-nowrap text-[9px] font-bold leading-tight text-slate-900 sm:text-xs">Rapor Siap</p>
+                        <p className="whitespace-nowrap text-[11px] font-bold leading-tight text-slate-900 sm:text-xs">Rapor Siap</p>
                         <p className="hidden text-[10px] font-normal text-slate-500 sm:block">Cetak & ekspor</p>
                       </div>
                     </div>
@@ -1949,7 +1949,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                               {/* Badges di atas nama: WALI KELAS / GURU MAPEL + ROMBEL */}
                               <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                                 <span
-                                  className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                                     isHomeroom
                                       ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                                       : 'border-sky-200 bg-sky-50 text-sky-800'
@@ -1958,7 +1958,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                                   {isHomeroom ? 'Wali Kelas' : 'Guru Mapel'}
                                 </span>
 
-                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-800">
+                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800">
                                   Rombel
                                 </span>
                               </div>
@@ -1974,12 +1974,12 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                                   <Layers className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span>Tingkat {academicClass.grade ?? '-'}</span>
                                 </div>
-                                <span className="text-slate-300 text-[9px]">•</span>
+                                <span className="text-slate-300 text-[11px]">•</span>
                                 <div className="flex items-center gap-1 shrink-0">
                                   <BookOpen className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span>{totalContextMapel} Mapel</span>
                                 </div>
-                                <span className="text-slate-300 text-[9px]">•</span>
+                                <span className="text-slate-300 text-[11px]">•</span>
                                 <div className="flex items-center gap-1 shrink-0">
                                   <Users className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span>{studentCount} Siswa</span>
@@ -2252,12 +2252,12 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
                   {/* 3 Quick Metric Chips (Top Right on Mobile) */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 sm:px-2.5 sm:py-1.5 text-center min-w-[54px] sm:min-w-[68px]">
-                      <p className="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 font-bold">Siswa</p>
+                      <p className="text-[11px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-bold">Siswa</p>
                       <p className="text-xs sm:text-base font-bold text-slate-900 leading-tight mt-0.5">{classStudents.length}</p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 sm:px-2.5 sm:py-1.5 text-center min-w-[54px] sm:min-w-[68px]">
-                      <p className="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 font-bold">Mapel</p>
+                      <p className="text-[11px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-bold">Mapel</p>
                       <p className="text-xs sm:text-base font-bold text-slate-900 leading-tight mt-0.5">{selectedClassContexts.length}</p>
                     </div>
                   </div>
@@ -2573,7 +2573,7 @@ export const RaporWorkspace: React.FC<RaporWorkspaceProps> = ({
               </div>
               <div className="flex-1 text-xs space-y-1">
                 <div className="flex items-center gap-2">
-                  <h5 className="font-black text-sm text-slate-900">Nilai Berhasil Masuk ke Rapor!</h5>
+                  <h5 className="font-bold text-sm text-slate-900">Nilai Berhasil Masuk ke Rapor!</h5>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
                     Otomatis Tersimpan
                   </span>

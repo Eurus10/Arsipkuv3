@@ -437,22 +437,22 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
     >
       <div className="relative w-full mobile-modal-full sm:h-[92vh] sm:max-h-[94vh] sm:max-w-6xl flex flex-col bg-[#F8FAFC] border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden text-slate-800">
         {/* TOP MODAL HEADER */}
-        <div className="px-4 sm:px-6 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-2.5 shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:py-3 bg-white border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
-            <h2 className="text-sm sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+            <h2 className="text-[13px] sm:text-base font-bold text-slate-900 tracking-tight truncate">
               Olah Nilai &amp; Analisis Soal
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsDownloadBoxOpen(true)}
               title="Unduh langsung file rekap analisis yang sudah 100% selesai tanpa membuka sesi"
-              className="h-9 px-2.5 sm:px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="h-8 sm:h-9 px-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <FolderArchive className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Berkas Lengkap</span>
@@ -463,7 +463,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
               type="button"
               onClick={() => setIsHelpOpen(true)}
               title="Panduan singkat cara memakai menu Olah Nilai & Analisis Soal"
-              className="h-9 px-2.5 sm:px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="h-8 sm:h-9 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <HelpCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Cara Pakai</span>
@@ -473,7 +473,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
               type="button"
               onClick={onClose}
               aria-label="Tutup analisis soal"
-              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -481,21 +481,21 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
         </div>
 
         {/* MODAL BODY */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
           {/* 3 COMPACT MODE CARDS */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
             {/* KARTU 1: WALI KELAS */}
             <button
               type="button"
               onClick={() => setPersonaMode('WALI_KELAS')}
-              className={`relative py-2.5 px-2 sm:py-3 sm:px-3 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1 ${
+              className={`relative min-h-[60px] sm:min-h-[70px] py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1 ${
                 personaMode === 'WALI_KELAS'
-                  ? 'bg-emerald-50/80 border-emerald-500 text-emerald-950 shadow-2xs ring-1 ring-emerald-500/20'
+                  ? 'bg-emerald-50/80 border-emerald-500 text-emerald-950 shadow-2xs'
                   : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <Users className={`w-5 h-5 ${personaMode === 'WALI_KELAS' ? 'text-emerald-600' : 'text-slate-500'}`} />
-              <span className="text-xs font-bold tracking-tight leading-tight">
+              <Users className={`w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0 ${personaMode === 'WALI_KELAS' ? 'text-emerald-600' : 'text-slate-500'}`} />
+              <span className="text-[11px] sm:text-xs font-bold tracking-tight leading-tight">
                 Wali Kelas
               </span>
               <span className={`text-[10px] leading-tight hidden sm:block ${personaMode === 'WALI_KELAS' ? 'text-emerald-700 font-medium' : 'text-slate-400'}`}>
@@ -503,18 +503,18 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
               </span>
             </button>
 
-            {/* KARTU 2: GURU BIDANG (Warna Sky/Indigo agar langsung beda) */}
+            {/* KARTU 2: GURU BIDANG */}
             <button
               type="button"
               onClick={() => setPersonaMode('GURU_BIDANG')}
-              className={`relative py-2.5 px-2 sm:py-3 sm:px-3 rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1 ${
+              className={`relative min-h-[60px] sm:min-h-[70px] py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1 ${
                 personaMode === 'GURU_BIDANG'
-                  ? 'bg-sky-50/90 border-sky-500 text-sky-950 shadow-2xs ring-1 ring-sky-500/20'
+                  ? 'bg-sky-50/90 border-sky-500 text-sky-950 shadow-2xs'
                   : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <BookOpen className={`w-5 h-5 ${personaMode === 'GURU_BIDANG' ? 'text-sky-600' : 'text-slate-500'}`} />
-              <span className="text-xs font-bold tracking-tight leading-tight">
+              <BookOpen className={`w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0 ${personaMode === 'GURU_BIDANG' ? 'text-sky-600' : 'text-slate-500'}`} />
+              <span className="text-[11px] sm:text-xs font-bold tracking-tight leading-tight">
                 Guru Bidang
               </span>
               <span className={`text-[10px] leading-tight hidden sm:block ${personaMode === 'GURU_BIDANG' ? 'text-sky-700 font-medium' : 'text-slate-400'}`}>
@@ -526,10 +526,10 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
             <button
               type="button"
               onClick={() => setIsRestoreModalOpen(true)}
-              className="relative py-2.5 px-2 sm:py-3 sm:px-3 rounded-2xl border border-amber-200/90 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300 transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1"
+              className="relative min-h-[60px] sm:min-h-[70px] py-2 px-1.5 sm:py-2.5 sm:px-3 rounded-xl sm:rounded-2xl border border-amber-200/90 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300 transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-1"
             >
-              <FolderOpen className="w-5 h-5 text-amber-600" />
-              <span className="text-xs font-bold text-slate-800 tracking-tight leading-tight">
+              <FolderOpen className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-amber-600 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-bold text-slate-800 tracking-tight leading-tight">
                 Buka / Pindah HP
               </span>
               <span className="text-[10px] leading-tight text-amber-700/80 hidden sm:block">
@@ -538,11 +538,11 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
             </button>
           </div>
 
-          {/* PERSISTENT REMINDER BANNER: WAJIB UNDUH EXCEL */}
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-amber-950 shadow-2xs">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="text-[11.5px] sm:text-xs font-medium leading-relaxed">
-              <strong className="font-bold">Pengingat Penting:</strong> Menu ini hanya alat bantu (bukan penyimpanan utama di Admin). Setiap selesai input nilai, <strong className="font-bold underline decoration-amber-500">wajib klik Unduh File Excel (.xlsx)</strong> dan simpan di HP/Laptop Anda.
+          {/* COMPACT REMINDER BANNER: WAJIB UNDUH EXCEL */}
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-amber-950">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-[11px] font-medium leading-relaxed">
+              <strong className="font-bold">Catatan:</strong> Data disimpan sementara di perangkat ini. Setelah selesai input nilai, pastikan <strong className="font-bold">Unduh File Excel (.xlsx)</strong> sebagai arsip aman.
             </p>
           </div>
 
@@ -634,7 +634,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
             ==================================================== */}
         {showEntryDownloadWarning && (
           <div
-            className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-[fadeIn_150ms_ease-out]"
+            className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px] animate-[fadeIn_150ms_ease-out]"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) setShowEntryDownloadWarning(false);
             }}
@@ -643,62 +643,42 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="analisis-entry-warning-title"
-              className="w-full max-w-md bg-white border-2 border-amber-400 rounded-3xl shadow-2xl overflow-hidden text-slate-800"
+              className="w-full max-w-sm bg-white border border-amber-200 rounded-2xl shadow-xl overflow-hidden text-slate-800"
             >
-              <div className="px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              <div className="px-4 py-3 bg-amber-50/90 border-b border-amber-200/80 flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+                    <AlertTriangle className="w-4 h-4" aria-hidden="true" />
                   </div>
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-amber-100">
-                      Peringatan Wajib Sebelum Mulai
-                    </span>
-                    <h3
-                      id="analisis-entry-warning-title"
-                      className="text-sm sm:text-base font-extrabold leading-snug"
-                    >
-                      Selalu Unduh File Excel Anda!
-                    </h3>
-                  </div>
+                  <h3
+                    id="analisis-entry-warning-title"
+                    className="text-xs sm:text-[13px] font-bold text-slate-900 leading-snug"
+                  >
+                    Jangan lupa unduh Excel ya
+                  </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowEntryDownloadWarning(false)}
-                  className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-lg hover:bg-amber-100/80 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                   aria-label="Tutup peringatan"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-5 space-y-3.5">
-                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs sm:text-[13px] text-amber-950 font-medium leading-relaxed">
-                  Generator Analisis Soal ini hanya sebagai <strong className="font-bold">alat bantu hitung sementara</strong>, bukan tempat penyimpanan arsip permanen di Admin.
-                </div>
-
-                <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
-                  <li className="flex items-start gap-2.5">
-                    <Download className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>
-                      Setelah selesai mengisi nilai, <strong className="text-slate-900">wajib langsung klik tombol &ldquo;Unduh File Excel (.xlsx)&rdquo;</strong> berwarna oranye agar file tersimpan aman di HP/Laptop Anda.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>
-                      File Excel hasil unduhan dapat dibuka ulang kapan saja melalui menu <strong className="text-slate-900">Buka Excel</strong> jika ingin melanjutkan atau mengedit data.
-                    </span>
-                  </li>
-                </ul>
+              <div className="p-4 space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Halaman ini hanya untuk bantu hitung sementara. Setelah selesai isi nilai, langsung klik <strong className="font-semibold text-slate-900">Unduh Excel</strong> agar data aman tersimpan dan bisa dibuka lagi lewat menu <strong className="font-semibold text-slate-900">Buka Excel</strong>.
+                </p>
 
                 <button
                   type="button"
                   onClick={() => setShowEntryDownloadWarning(false)}
-                  className="w-full py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                  className="w-full h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Saya Mengerti, Lanjut ke Analisis</span>
+                  <span>Oke, Mengerti</span>
                 </button>
               </div>
             </div>

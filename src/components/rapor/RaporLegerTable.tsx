@@ -214,7 +214,7 @@ export const RaporLegerTable: React.FC<RaporLegerTableProps> = ({
                 <div className="shrink-0 text-right">
                   {item.total > 0 ? (
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-extrabold border tabular-nums ${
+                      className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-semibold border tabular-nums ${
                         item.ranking === 1
                           ? 'bg-amber-100 text-amber-800 border-amber-300'
                           : item.ranking <= 3
@@ -244,7 +244,7 @@ export const RaporLegerTable: React.FC<RaporLegerTableProps> = ({
                     >
                       <span className="font-bold text-amber-800 truncate">{s.code}</span>
                       <span
-                        className={`font-extrabold tabular-nums ${
+                        className={`font-bold tabular-nums ${
                           typeof sc === 'number'
                             ? isBelow
                               ? 'text-rose-700'
@@ -282,7 +282,7 @@ export const RaporLegerTable: React.FC<RaporLegerTableProps> = ({
                     className="py-3 px-2 text-center font-bold border-l border-slate-200 bg-slate-50 min-w-[65px]"
                     title={s.name}
                   >
-                    <span className="text-amber-700 font-extrabold">{s.code}</span>
+                    <span className="text-amber-700 font-semibold">{s.code}</span>
                   </th>
                 ))}
                 <th className="py-3 px-2 text-center font-bold text-sky-700 border-l border-slate-200 bg-slate-50 w-16">
@@ -340,15 +340,15 @@ export const RaporLegerTable: React.FC<RaporLegerTableProps> = ({
                   <td className="py-2.5 px-2 text-center font-bold text-amber-700 border-l border-slate-100 bg-amber-50/30 tabular-nums">
                     {item.total > 0 ? (
                       item.ranking === 1 ? (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px] border border-amber-300">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px] border border-amber-300">
                           🥇 #1
                         </span>
                       ) : item.ranking === 2 ? (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-extrabold text-[11px] border border-slate-300">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-300">
                           🥈 #2
                         </span>
                       ) : item.ranking === 3 ? (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-extrabold text-[11px] border border-amber-200">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px] border border-amber-200">
                           🥉 #3
                         </span>
                       ) : (

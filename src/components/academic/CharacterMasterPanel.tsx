@@ -240,7 +240,7 @@ export const CharacterMasterPanel: React.FC<CharacterMasterPanelProps> = ({
                     <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-1.5 shadow-2xs">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded bg-emerald-200 text-emerald-900 inline-flex items-center justify-center text-[10px] font-black">A</span>
+                          <span className="w-4 h-4 rounded bg-emerald-200 text-emerald-900 inline-flex items-center justify-center text-[10px] font-semibold">A</span>
                           <span>Predikat A — Sangat Baik</span>
                         </span>
                         <span className="text-[10px] text-slate-500 font-medium">Budaya Konsisten</span>
@@ -257,7 +257,7 @@ export const CharacterMasterPanel: React.FC<CharacterMasterPanelProps> = ({
                     <div className="p-3.5 rounded-xl border border-sky-200 bg-sky-50/40 space-y-1.5 shadow-2xs">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-sky-800 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded bg-sky-200 text-sky-900 inline-flex items-center justify-center text-[10px] font-black">B</span>
+                          <span className="w-4 h-4 rounded bg-sky-200 text-sky-900 inline-flex items-center justify-center text-[10px] font-semibold">B</span>
                           <span>Predikat B — Baik</span>
                         </span>
                         <span className="text-[10px] text-slate-500 font-medium">Terbiasa Mandiri</span>
@@ -274,7 +274,7 @@ export const CharacterMasterPanel: React.FC<CharacterMasterPanelProps> = ({
                     <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 space-y-1.5 shadow-2xs">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded bg-amber-200 text-amber-900 inline-flex items-center justify-center text-[10px] font-black">C</span>
+                          <span className="w-4 h-4 rounded bg-amber-200 text-amber-900 inline-flex items-center justify-center text-[10px] font-semibold">C</span>
                           <span>Predikat C — Cukup</span>
                         </span>
                         <span className="text-[10px] text-slate-500 font-medium">Perlu Pengingat</span>
@@ -291,7 +291,7 @@ export const CharacterMasterPanel: React.FC<CharacterMasterPanelProps> = ({
                     <div className="p-3.5 rounded-xl border border-rose-200 bg-rose-50/40 space-y-1.5 shadow-2xs">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-rose-800 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded bg-rose-200 text-rose-900 inline-flex items-center justify-center text-[10px] font-black">D</span>
+                          <span className="w-4 h-4 rounded bg-rose-200 text-rose-900 inline-flex items-center justify-center text-[10px] font-semibold">D</span>
                           <span>Predikat D — Perlu Bimbingan</span>
                         </span>
                         <span className="text-[10px] text-slate-500 font-medium">Bimbingan Khusus</span>

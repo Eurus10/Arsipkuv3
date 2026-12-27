@@ -291,13 +291,12 @@ export const DashboardView: React.FC<
               )}
             </div>
 
-            <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white font-heading leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white font-heading leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
               Portal Arsip &amp; Alat Bantu Guru
             </h1>
 
             <p className="text-emerald-50/90 font-medium text-xs sm:text-sm md:text-base max-w-3xl leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] line-clamp-2 sm:line-clamp-none">
-              Pusat akses terpadu Administrasi Guru Kurikulum Merdeka, Folder Induk Bank Soal
-              Ujian, Arsip Sertifikat &amp; Piagam, serta Arsip Rapor &amp; Rekap Nilai Sekolah.
+              Tempat kumpul perangkat ajar Kurikulum Merdeka, Bank Soal ujian, piagam sertifikat, sampai urusan e-Rapor di satu portal yang praktis.
             </p>
           </div>
         </div>

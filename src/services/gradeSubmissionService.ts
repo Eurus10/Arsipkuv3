@@ -350,16 +350,16 @@ export async function updateGradeSubmissionStatus(
         type: status === 'telah_diprint' ? 'print' : status === 'revisi' ? 'revision' : 'approved',
         title:
           status === 'telah_diprint'
-            ? `Daftar Nilai (${subjectLabel}) Sudah Dicetak TU`
+            ? `✓ ${subjectLabel} · Sudah diprint`
             : status === 'revisi'
-            ? `Revisi Daftar Nilai (${subjectLabel})`
-            : `Daftar Nilai (${subjectLabel}) Disetujui`,
+            ? `Revisi ${subjectLabel}`
+            : `✓ ${subjectLabel} · Disetujui`,
         message:
           status === 'telah_diprint'
-            ? `Daftar Nilai ${target.className} (${subjectLabel}) telah selesai dicetak oleh Pak Zaki.`
+            ? `Daftar Nilai ${target.className} sudah diprint.`
             : status === 'revisi'
-            ? `Pak Zaki meminta perbaikan Daftar Nilai ${target.className} (${subjectLabel}).${adminNote ? ` Catatan: "${adminNote}"` : ''}`
-            : `Daftar Nilai ${target.className} (${subjectLabel}) telah disetujui.`,
+            ? `${adminNote || `Periksa kembali Daftar Nilai ${target.className}.`}`
+            : `Daftar Nilai ${target.className} disetujui.`,
         submissionId: target.id,
         className: target.className,
         subjectName: subjectLabel,

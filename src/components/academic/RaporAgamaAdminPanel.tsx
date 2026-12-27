@@ -453,7 +453,7 @@ export const RaporAgamaAdminPanel: React.FC<RaporAgamaAdminPanelProps> = ({
                     {gradeMentors.map((item) => (
                       <tr key={item.gradeLevel} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-4 text-center">
-                          <span className="inline-block font-extrabold text-slate-900 tabular-nums">
+                          <span className="inline-block font-semibold text-slate-900 tabular-nums">
                             Kelas {item.gradeLevel}
                           </span>
                         </td>

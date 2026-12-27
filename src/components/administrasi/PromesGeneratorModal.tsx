@@ -824,7 +824,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
               >
                 {/* Header Formal Promes */}
                 <div className="text-center border-b-2 border-slate-900 pb-3 mb-4">
-                  <h1 className="text-sm sm:text-base font-black tracking-wide uppercase text-slate-900">
+                  <h1 className="text-sm sm:text-base font-bold tracking-wide uppercase text-slate-900">
                     PROGRAM SEMESTER (PROMES)
                   </h1>
                   <h2 className="text-xs sm:text-sm font-bold text-slate-800 uppercase mt-0.5">
@@ -892,7 +892,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                           Keterangan & Catatan
                         </th>
                       </tr>
-                      <tr className="bg-slate-50 font-bold text-slate-700 text-[9.5px]">
+                      <tr className="bg-slate-50 font-bold text-slate-700 text-[11px]">
                         {hasilPromes.daftarBulan.map((bln) => (
                           <React.Fragment key={bln}>
                             <th className="border border-slate-400 p-0.5 w-6">1</th>
@@ -939,10 +939,10 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                                     return (
                                       <td
                                         key={wIdx}
-                                        className={`border border-slate-400 p-0.5 text-[9.5px] ${
+                                        className={`border border-slate-400 p-0.5 text-[11px] ${
                                           hasValue
                                             ? isTextBadge
-                                              ? 'bg-amber-200 font-extrabold text-amber-950'
+                                              ? 'bg-amber-200 font-bold text-amber-950'
                                               : 'bg-teal-100/80 font-bold text-teal-900'
                                             : ''
                                         }`}
@@ -955,7 +955,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                               );
                             })}
 
-                            <td className="border border-slate-400 p-1 text-[9.5px] text-slate-700 text-left leading-tight">
+                            <td className="border border-slate-400 p-1 text-[11px] text-slate-700 text-left leading-tight">
                               {item.keterangan || (isSpecial ? 'Jadwal Asesmen Terprogram' : 'KBM Efektif & Formatif')}
                             </td>
                           </tr>
@@ -963,7 +963,7 @@ Bab 4: Asesmen Formatif & Proyek Kolaboratif`
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-slate-100 font-black text-slate-900">
+                      <tr className="bg-slate-100 font-bold text-slate-900">
                         <td colSpan={2} className="border border-slate-400 p-1.5 text-right">
                           TOTAL ALOKASI JP SEMESTER:
                         </td>

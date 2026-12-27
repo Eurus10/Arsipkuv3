@@ -507,7 +507,7 @@ export const RaporAdditionalInput: React.FC<RaporAdditionalInputProps> = ({
 
         {/* Nama Siswa Terpilih */}
         <div className="min-w-0 flex-1">
-          <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
             Siswa terpilih
           </p>
           <p className="truncate text-xs font-bold text-slate-900">
@@ -599,7 +599,7 @@ export const RaporAdditionalInput: React.FC<RaporAdditionalInputProps> = ({
                     NIS: {st.nim || '-'}
                   </span>
 
-                  <span className="text-[9px] text-slate-300">•</span>
+                  <span className="text-[11px] text-slate-300">•</span>
 
                   {remedialCount > 0 ? (
                     <span className="text-[10px] font-bold text-rose-600">
@@ -625,7 +625,7 @@ export const RaporAdditionalInput: React.FC<RaporAdditionalInputProps> = ({
             </div>
 
             {totalAbsen > 0 && (
-              <span className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700">
+              <span className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold text-rose-700">
                 {totalAbsen} absen
               </span>
             )}

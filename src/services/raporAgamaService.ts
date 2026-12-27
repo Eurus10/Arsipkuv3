@@ -36,6 +36,35 @@ const LOCAL_META_TTL_KEY = 'sdit_rapor_agama_meta_ts_v1';
 const LOCAL_SCORES_PREFIX = 'sdit_rapor_agama_scores_v1_';
 const META_CACHE_TTL_MS = 20 * 60 * 1000; // 20 menit cache metadata agar hemat egress
 
+type RaporAgamaSyncScope = 'settings' | 'mentors' | 'items' | 'scores';
+const syncErrorsByScope: Partial<Record<RaporAgamaSyncScope, string>> = {};
+
+function recordSyncError(scope: RaporAgamaSyncScope, actionLabel: string, err: any): void {
+  const formatted = formatRaporAgamaSupabaseError(actionLabel, err);
+  syncErrorsByScope[scope] = formatted.message;
+}
+
+function clearSyncError(scope: RaporAgamaSyncScope): void {
+  delete syncErrorsByScope[scope];
+}
+
+export function clearRaporAgamaSyncErrors(): void {
+  delete syncErrorsByScope.settings;
+  delete syncErrorsByScope.mentors;
+  delete syncErrorsByScope.items;
+  delete syncErrorsByScope.scores;
+}
+
+export function getLastRaporAgamaSyncError(): string | null {
+  const order: RaporAgamaSyncScope[] = ['scores', 'items', 'mentors', 'settings'];
+  for (const scope of order) {
+    if (syncErrorsByScope[scope]) {
+      return syncErrorsByScope[scope] || null;
+    }
+  }
+  return null;
+}
+
 export interface FetchMetaOptions {
   forceRefresh?: boolean;
 }
@@ -160,9 +189,11 @@ export async function fetchRaporAgamaSettings(
 
     if (error) {
       console.warn('Supabase Rapor Agama settings fetch error:', error.message);
+      recordSyncError('settings', 'Gagal memuat pengaturan Rapor Agama', error);
       return local;
     }
 
+    clearSyncError('settings');
     if (!data) return local;
 
     const mapped: RaporAgamaSettings = {
@@ -183,6 +214,7 @@ export async function fetchRaporAgamaSettings(
     return mapped;
   } catch (err) {
     console.warn('Error fetching Rapor Agama settings:', err);
+    recordSyncError('settings', 'Gagal terhubung ke pengaturan Rapor Agama', err);
     return local;
   }
 }
@@ -256,9 +288,11 @@ export async function fetchRaporAgamaMentors(
 
     if (error) {
       console.warn('Supabase Rapor Agama mentors fetch error:', error.message);
+      recordSyncError('mentors', 'Gagal memuat penugasan pembimbing', error);
       return local;
     }
 
+    clearSyncError('mentors');
     if (!data || data.length === 0) {
       return local;
     }
@@ -276,6 +310,7 @@ export async function fetchRaporAgamaMentors(
     return mapped;
   } catch (err) {
     console.warn('Error fetching Rapor Agama mentors:', err);
+    recordSyncError('mentors', 'Gagal terhubung ke data pembimbing Rapor Agama', err);
     return local;
   }
 }
@@ -287,9 +322,13 @@ export async function saveRaporAgamaMentors(
 
   if (isRaporAgamaSupabaseConfigured()) {
     // Delete removed class overrides that aren't in new list, then upsert current list
-    const { data: existingRows } = await supabaseRaporAgama
+    const { data: existingRows, error: existingErr } = await supabaseRaporAgama
       .from('rapor_agama_mentors')
       .select('id');
+
+    if (existingErr) {
+      throw formatRaporAgamaSupabaseError('Gagal memeriksa data pembimbing di Supabase', existingErr);
+    }
 
     const incomingIds = new Set(mentors.map((m) => m.id));
     const toDeleteIds = (existingRows || [])
@@ -297,7 +336,14 @@ export async function saveRaporAgamaMentors(
       .filter((id) => !incomingIds.has(id));
 
     if (toDeleteIds.length > 0) {
-      await supabaseRaporAgama.from('rapor_agama_mentors').delete().in('id', toDeleteIds);
+      const { error: delError } = await supabaseRaporAgama
+        .from('rapor_agama_mentors')
+        .delete()
+        .in('id', toDeleteIds);
+
+      if (delError) {
+        throw formatRaporAgamaSupabaseError('Gagal menghapus data pembimbing lama di Supabase', delError);
+      }
     }
 
     if (mentors.length > 0) {
@@ -392,9 +438,11 @@ export async function fetchRaporAgamaItems(
 
     if (error) {
       console.warn('Supabase Rapor Agama items fetch error:', error.message);
+      recordSyncError('items', 'Gagal memuat daftar materi Rapor Agama', error);
       return local;
     }
 
+    clearSyncError('items');
     if (!data || data.length === 0) {
       // Auto-seed default items on first connect if table is empty
       try {
@@ -423,6 +471,7 @@ export async function fetchRaporAgamaItems(
     return mapped;
   } catch (err) {
     console.warn('Error fetching Rapor Agama items:', err);
+    recordSyncError('items', 'Gagal terhubung ke daftar materi Rapor Agama', err);
     return local;
   }
 }
@@ -639,6 +688,7 @@ export async function fetchRaporAgamaClassScores(params: {
 
       if (error) {
         console.warn('Supabase Rapor Agama scores fetch error:', error.message);
+        recordSyncError('scores', 'Gagal memuat nilai Rapor Agama', error);
         return localMap;
       }
 
@@ -657,6 +707,7 @@ export async function fetchRaporAgamaClassScores(params: {
       if (from > 50000) break;
     }
 
+    clearSyncError('scores');
     const map: ClassScoresMap = {};
     allRows.forEach((row) => {
       const sid = String(row.student_id);
@@ -670,6 +721,7 @@ export async function fetchRaporAgamaClassScores(params: {
     return map;
   } catch (err) {
     console.warn('Error fetching Rapor Agama class scores:', err);
+    recordSyncError('scores', 'Gagal terhubung ke server nilai Rapor Agama', err);
     return localMap;
   }
 }

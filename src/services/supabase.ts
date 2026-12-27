@@ -1,7 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { db } from './firebase';
 
 const STORAGE_URL_KEY = 'sdit_supabase_custom_url_v1';
 const STORAGE_KEY_KEY = 'sdit_supabase_custom_anon_key_v1';
+const FIRESTORE_CONFIG_DOC_COLLECTION = 'rapor_sts_settings';
+const FIRESTORE_CONFIG_DOC_ID = 'main_supabase';
+export const SUPABASE_CONFIG_UPDATED_EVENT = 'sdit:main-supabase-config-updated';
 
 export const isPlaceholderUrl = (url: string): boolean => {
   if (!url || !url.startsWith('https://')) return true;
@@ -26,29 +31,69 @@ export const isPlaceholderKey = (key: string): boolean => {
   );
 };
 
+export function normalizeSupabaseUrl(raw: string): string {
+  let cleaned = (raw || '').trim().replace(/\/+$/, '');
+  if (!cleaned) return '';
+
+  const dashboardMatch = cleaned.match(
+    /^https?:\/\/(?:app\.)?supabase\.com\/dashboard\/project\/([a-z0-9]+)/i
+  );
+  if (dashboardMatch && dashboardMatch[1]) {
+    return `https://${dashboardMatch[1]}.supabase.co`;
+  }
+
+  const legacyMatch = cleaned.match(
+    /^https?:\/\/app\.supabase\.com\/project\/([a-z0-9]+)/i
+  );
+  if (legacyMatch && legacyMatch[1]) {
+    return `https://${legacyMatch[1]}.supabase.co`;
+  }
+
+  if (!/^https?:\/\//i.test(cleaned) && cleaned.includes('.supabase.co')) {
+    cleaned = `https://${cleaned}`;
+  }
+
+  return cleaned.replace(/\/+$/, '');
+}
+
+function isForbiddenSecretKey(anonKey: string): boolean {
+  const trimmed = (anonKey || '').trim();
+  return trimmed.startsWith('sb_secret_') || trimmed.includes('"role":"service_role"');
+}
+
 /**
  * Mendapatkan konfigurasi Supabase saat ini (dari environment atau localStorage)
  */
 export function getStoredSupabaseConfig(): { url: string; anonKey: string; source: 'env' | 'storage' | 'none' } {
-  const envUrl = String((typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) || process.env?.VITE_SUPABASE_URL || '').trim();
-  const envKey = String((typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_ANON_KEY) || process.env?.VITE_SUPABASE_ANON_KEY || '').trim();
+  const envUrl = normalizeSupabaseUrl(
+    String(
+      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) ||
+        (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_URL) ||
+        ''
+    )
+  );
+  const envKey = String(
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_ANON_KEY) ||
+      (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_ANON_KEY) ||
+      ''
+  ).trim();
 
   let localUrl = '';
   let localKey = '';
   try {
-    localUrl = (localStorage.getItem(STORAGE_URL_KEY) || '').trim();
+    localUrl = normalizeSupabaseUrl(localStorage.getItem(STORAGE_URL_KEY) || '');
     localKey = (localStorage.getItem(STORAGE_KEY_KEY) || '').trim();
-  } catch (e) {
+  } catch {
     // ignore
   }
 
-  // Prioritas 1: localStorage yang diinputkan pengguna via UI
-  if (!isPlaceholderUrl(localUrl) && !isPlaceholderKey(localKey)) {
+  // Prioritas 1: localStorage / cloud sync
+  if (!isPlaceholderUrl(localUrl) && !isPlaceholderKey(localKey) && !isForbiddenSecretKey(localKey)) {
     return { url: localUrl, anonKey: localKey, source: 'storage' };
   }
 
   // Prioritas 2: Environment variables dari .env
-  if (!isPlaceholderUrl(envUrl) && !isPlaceholderKey(envKey)) {
+  if (!isPlaceholderUrl(envUrl) && !isPlaceholderKey(envKey) && !isForbiddenSecretKey(envKey)) {
     return { url: envUrl, anonKey: envKey, source: 'env' };
   }
 
@@ -60,35 +105,140 @@ export function getStoredSupabaseConfig(): { url: string; anonKey: string; sourc
   };
 }
 
-/**
- * Menyimpan konfigurasi Supabase langsung dari UI aplikasi
- */
-export function saveStoredSupabaseConfig(url: string, anonKey: string): void {
+export function saveLocalSupabaseConfig(url: string, anonKey: string): void {
+  const normalizedUrl = normalizeSupabaseUrl(url);
+  const cleanedKey = (anonKey || '').trim();
+  if (isForbiddenSecretKey(cleanedKey)) {
+    console.warn('Refused to store Supabase secret/service_role key in browser.');
+    return;
+  }
   try {
-    localStorage.setItem(STORAGE_URL_KEY, url.trim());
-    localStorage.setItem(STORAGE_KEY_KEY, anonKey.trim());
+    if (normalizedUrl && cleanedKey) {
+      localStorage.setItem(STORAGE_URL_KEY, normalizedUrl);
+      localStorage.setItem(STORAGE_KEY_KEY, cleanedKey);
+    } else {
+      localStorage.removeItem(STORAGE_URL_KEY);
+      localStorage.removeItem(STORAGE_KEY_KEY);
+    }
   } catch (e) {
     console.error('Failed to save supabase config to storage:', e);
   }
   reinitSupabaseClient();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SUPABASE_CONFIG_UPDATED_EVENT));
+  }
 }
 
 /**
- * Menghapus konfigurasi custom Supabase dari localStorage
+ * Menyimpan konfigurasi Supabase ke localStorage dan Cloud Firestore agar semua domain & perangkat ikut tersambung
  */
-export function clearStoredSupabaseConfig(): void {
+export async function saveStoredSupabaseConfig(url: string, anonKey: string): Promise<void> {
+  const normalizedUrl = normalizeSupabaseUrl(url);
+  const cleanedKey = (anonKey || '').trim();
+  if (isForbiddenSecretKey(cleanedKey)) {
+    throw new Error('Jangan gunakan Secret / Service Role Key di browser. Gunakan Anon Public / Publishable Key.');
+  }
+
+  saveLocalSupabaseConfig(normalizedUrl, cleanedKey);
+
+  try {
+    const docRef = doc(db, FIRESTORE_CONFIG_DOC_COLLECTION, FIRESTORE_CONFIG_DOC_ID);
+    await setDoc(
+      docRef,
+      {
+        url: normalizedUrl,
+        anonKey: cleanedKey,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Could not sync main Supabase config to Firestore:', err);
+  }
+}
+
+/**
+ * Menarik konfigurasi Supabase publik dari Cloud Firestore (untuk domain kustom / browser baru),
+ * serta otomatis mempublikasikan config env/local yang valid bila dokumen cloud belum ada.
+ */
+export async function syncSupabaseConfigFromCloud(): Promise<boolean> {
+  const current = getStoredSupabaseConfig();
+
+  try {
+    const docRef = doc(db, FIRESTORE_CONFIG_DOC_COLLECTION, FIRESTORE_CONFIG_DOC_ID);
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data() as { url?: string; anonKey?: string } | undefined;
+      const cloudUrl = normalizeSupabaseUrl(data?.url || '');
+      const cloudKey = (data?.anonKey || '').trim();
+      if (!isPlaceholderUrl(cloudUrl) && !isPlaceholderKey(cloudKey) && !isForbiddenSecretKey(cloudKey)) {
+        if (current.source !== 'env' && (cloudUrl !== current.url || cloudKey !== current.anonKey)) {
+          saveLocalSupabaseConfig(cloudUrl, cloudKey);
+        }
+        return true;
+      }
+    }
+
+    // Jika dokumen Firestore belum ada, tetapi client saat ini sudah terkonfigurasi valid (.env atau localStorage),
+    // bagikan URL & Anon Public Key ke Firestore supaya domain kustom otomatis tersambung.
+    if (
+      current.source !== 'none' &&
+      !isPlaceholderUrl(current.url) &&
+      !isPlaceholderKey(current.anonKey) &&
+      !isForbiddenSecretKey(current.anonKey)
+    ) {
+      await setDoc(
+        docRef,
+        {
+          url: current.url,
+          anonKey: current.anonKey,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return true;
+    }
+  } catch (err) {
+    console.warn('Could not hydrate main Supabase config from Firestore:', err);
+  }
+
+  return isSupabaseConfigured();
+}
+
+/**
+ * Menghapus konfigurasi custom Supabase dari localStorage dan Firestore
+ */
+export async function clearStoredSupabaseConfig(): Promise<void> {
   try {
     localStorage.removeItem(STORAGE_URL_KEY);
     localStorage.removeItem(STORAGE_KEY_KEY);
-  } catch (e) {
+  } catch {
     // ignore
   }
   reinitSupabaseClient();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SUPABASE_CONFIG_UPDATED_EVENT));
+  }
+
+  try {
+    const docRef = doc(db, FIRESTORE_CONFIG_DOC_COLLECTION, FIRESTORE_CONFIG_DOC_ID);
+    await setDoc(
+      docRef,
+      {
+        url: '',
+        anonKey: '',
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn('Could not clear main Supabase config in Firestore:', err);
+  }
 }
 
 export const isSupabaseConfigured = (): boolean => {
   const cfg = getStoredSupabaseConfig();
-  return !isPlaceholderUrl(cfg.url) && !isPlaceholderKey(cfg.anonKey);
+  return !isPlaceholderUrl(cfg.url) && !isPlaceholderKey(cfg.anonKey) && !isForbiddenSecretKey(cfg.anonKey);
 };
 
 function createInternalClient(): SupabaseClient {
@@ -137,7 +287,7 @@ export async function testSupabaseConnection(
   const start = Date.now();
   try {
     const cfg = getStoredSupabaseConfig();
-    const url = (customUrl !== undefined ? customUrl : cfg.url).trim();
+    const url = normalizeSupabaseUrl(customUrl !== undefined ? customUrl : cfg.url);
     const anonKey = (customKey !== undefined ? customKey : cfg.anonKey).trim();
 
     if (!url || isPlaceholderUrl(url)) {
@@ -151,6 +301,13 @@ export async function testSupabaseConnection(
       return {
         success: false,
         message: 'API Key (Anon Key) Supabase belum diisi atau masih berupa placeholder.',
+      };
+    }
+
+    if (isForbiddenSecretKey(anonKey)) {
+      return {
+        success: false,
+        message: 'Jangan gunakan Secret / Service Role Key di browser. Gunakan Anon Public Key atau Publishable Key.',
       };
     }
 

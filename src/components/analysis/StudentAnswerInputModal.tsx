@@ -229,138 +229,118 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
         if (e.target === e.currentTarget) handleCloseWithSave();
       }}
     >
-      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-6xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden font-sans text-slate-800">
-        {/* Subtle decorative background gradient */}
-        <div className="hidden sm:block absolute -top-10 right-0 w-80 h-32 bg-sky-100/50 rounded-full blur-3xl pointer-events-none -z-10" />
-
-        {/* ====================================================
-            TOP HEADER BAR (Safe-area protected & Compact on Mobile)
-            ==================================================== */}
-        <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2.5 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-600 flex-shrink-0 shadow-sm">
-              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
+      <div className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[90dvh] sm:max-w-5xl flex flex-col bg-white border-0 sm:border sm:border-slate-200/90 rounded-none sm:rounded-2xl shadow-2xl overflow-hidden font-sans text-slate-800">
+        {/* TOP HEADER (Compact) */}
+        <div className="px-3 sm:px-5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-white border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-600 shrink-0">
+              <BookOpen className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="text-[11px] sm:text-xs uppercase tracking-wider text-sky-700 font-semibold truncate">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h3 className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
                   {subject.subjectName}
-                </span>
-                <span className="text-[10px] bg-slate-200/70 text-slate-700 border border-slate-300/80 px-1.5 sm:px-2 py-0.5 rounded-full font-semibold shrink-0">
-                  Kelas {session.className}
+                </h3>
+                <span className="text-[10px] bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-md font-semibold shrink-0 leading-none">
+                  {session.className}
                 </span>
               </div>
-              <h3 className="text-xs sm:text-base font-bold text-slate-900 truncate">
-                Input Nilai ({completedCount}/{sortedStudents.length} Selesai)
-              </h3>
+              <p className="text-[10.5px] text-slate-500 tabular-nums mt-0.5">
+                {completedCount}/{sortedStudents.length} siswa selesai · KKTP {session.kktp}
+              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={handleCloseWithSave}
-            className="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer flex-shrink-0 shadow-xs"
-            title="Tutup (Esc / Back)"
+            className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            title="Tutup"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* ====================================================
-            STUDENT SELECTOR & NAVIGATION (Full-width student name on mobile)
-            ==================================================== */}
-        <div className="px-3 sm:px-6 py-2.5 bg-white border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 flex-1 w-full">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center font-bold text-xs shrink-0 shadow-xs tabular-nums">
-              {currentIdx + 1}
-            </div>
-            <div className="min-w-0 flex-1">
-              <select
-                value={currentIdx}
-                onChange={(e) => handleChangeStudentIndex(Number(e.target.value))}
-                className="w-full min-h-[38px] bg-slate-50 hover:bg-slate-100/80 border border-slate-200 focus:border-sky-500 rounded-xl text-sm font-semibold text-slate-900 outline-none cursor-pointer py-1.5 px-2.5 transition-all"
-              >
-                {sortedStudents.map((s, idx) => {
-                  const isGraded = (s.id === currentStudent?.id && isDirtyRef.current) || !!getStudentResultSafely(subject.studentResults, s);
-                  return (
-                    <option key={s.id} value={idx} className="bg-white text-slate-800">
-                      {idx + 1}. {s.name} {isGraded ? '✓' : ''}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          </div>
+        {/* SINGLE-ROW STUDENT SELECTOR & PREV/NEXT */}
+        <div className="px-3 sm:px-5 py-2 bg-slate-50/70 border-b border-slate-200/80 flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handlePrevStudent}
+            disabled={currentIdx === 0}
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+              currentIdx === 0
+                ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 cursor-pointer'
+            }`}
+            title="Siswa sebelumnya"
+            aria-label="Siswa sebelumnya"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
 
-          {/* Quick Nav Buttons */}
-          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 shrink-0 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={handlePrevStudent}
-              disabled={currentIdx === 0}
-              className={`min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
-                currentIdx === 0
-                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                  : 'bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer shadow-xs'
-              }`}
-              title="Siswa Sebelumnya"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
-              <span>Sebelumnya</span>
-            </button>
+          <select
+            value={currentIdx}
+            onChange={(e) => handleChangeStudentIndex(Number(e.target.value))}
+            className="flex-1 min-w-0 h-9 bg-white border border-slate-200 focus:border-sky-500 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-900 outline-none cursor-pointer px-2.5 transition-colors"
+          >
+            {sortedStudents.map((s, idx) => {
+              const isGraded = (s.id === currentStudent?.id && isDirtyRef.current) || !!getStudentResultSafely(subject.studentResults, s);
+              return (
+                <option key={s.id} value={idx} className="bg-white text-slate-800">
+                  {idx + 1}. {s.name} {isGraded ? '✓' : ''}
+                </option>
+              );
+            })}
+          </select>
 
-            <button
-              type="button"
-              onClick={handleNextStudent}
-              className="min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-xs"
-              title="Siswa Berikutnya"
-            >
-              <span>Berikutnya</span>
-              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleNextStudent}
+            className="w-9 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            title="Siswa berikutnya"
+            aria-label="Siswa berikutnya"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* ====================================================
-            SCROLLABLE QUESTION GRADING CANVAS
-            ==================================================== */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-6 space-y-4 sm:space-y-6 overscroll-contain bg-slate-50/50">
-          {/* 1. BAGIAN A: PILIHAN GANDA (PG) */}
+        {/* GRADING CANVAS (Ringkas & Efisien) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-3 overscroll-contain bg-slate-50/40">
+          {/* 1. BAGIAN A: PILIHAN GANDA */}
           {config.pgCount > 0 && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5 pb-2.5 border-b border-slate-100">
-                <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-sky-100 text-sky-700 border border-sky-200 rounded-md text-[11px] font-bold">
-                      Bagian A
-                    </span>
-                    <span>Pilihan Ganda ({config.pgCount} Soal &times; Bobot {config.pgWeight})</span>
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-100">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="px-1.5 py-0.5 bg-sky-50 text-sky-700 border border-sky-200 rounded-md text-[10px] font-bold shrink-0">
+                    PG
+                  </span>
+                  <h4 className="text-xs font-bold text-slate-900 truncate">
+                    Pilihan Ganda
                   </h4>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Klik nomor soal untuk menandai Benar (Hijau ✓) atau Salah (Merah ✗).
-                  </p>
+                  <span className="text-[10.5px] text-slate-400 tabular-nums shrink-0">
+                    {config.pgCount}×{config.pgWeight}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleSetAllPg(1)}
-                    className="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10.5px] font-bold transition-all cursor-pointer"
+                    className="h-6 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10.5px] font-semibold transition-colors cursor-pointer"
                   >
-                    Semua Benar
+                    Benar Semua
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSetAllPg(0)}
-                    className="flex-1 sm:flex-none px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10.5px] font-bold transition-all cursor-pointer"
+                    className="h-6 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10.5px] font-semibold transition-colors cursor-pointer"
                   >
-                    Semua Salah
+                    Salah Semua
                   </button>
                 </div>
               </div>
 
-              {/* Grid Buttons (Touch friendly min height on mobile) */}
-              <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 sm:gap-2.5">
+              <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5">
                 {Array.from({ length: config.pgCount }).map((_, i) => {
                   const isCorrect = (answers.pg[i] ?? 1) === 1;
                   return (
@@ -368,25 +348,22 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
                       key={`pg-${i}`}
                       type="button"
                       onClick={() => handleTogglePg(i)}
-                      className={`relative flex flex-col items-center justify-center min-h-[50px] p-2 rounded-xl border transition-all cursor-pointer ${
+                      className={`flex flex-col items-center justify-center h-11 rounded-xl border transition-colors cursor-pointer active:scale-95 ${
                         isCorrect
-                          ? 'bg-emerald-50/80 border-emerald-300 text-emerald-700 hover:bg-emerald-100/90 shadow-xs'
-                          : 'bg-rose-50/80 border-rose-200 text-rose-600 hover:bg-rose-100/90'
+                          ? 'bg-emerald-50/90 border-emerald-300/90 text-emerald-700 hover:bg-emerald-100'
+                          : 'bg-rose-50/90 border-rose-200 text-rose-600 hover:bg-rose-100'
                       }`}
                     >
-                      <span className="text-[10px] text-slate-500 font-semibold mb-0.5">
-                        #{i + 1}
+                      <span className="text-[9.5px] text-slate-500 font-semibold leading-none tabular-nums">
+                        {i + 1}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <span className="text-xs font-bold leading-tight mt-0.5 tabular-nums flex items-center gap-0.5">
                         {isCorrect ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <Check className="w-3.5 h-3.5 stroke-[2.75]" />
                         ) : (
-                          <XCircle className="w-4 h-4 text-rose-500" />
+                          <X className="w-3.5 h-3.5 stroke-[2.75]" />
                         )}
-                        <span className="text-xs font-bold tabular-nums">
-                          {isCorrect ? config.pgWeight : 0}
-                        </span>
-                      </div>
+                      </span>
                     </button>
                   );
                 })}
@@ -396,49 +373,36 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
 
           {/* 2. BAGIAN B: ISIAN SINGKAT */}
           {config.isianCount > 0 && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
-              <div className="mb-3.5 pb-2.5 border-b border-slate-100">
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-amber-100 text-amber-700 border border-amber-200 rounded-md text-[11px] font-bold">
-                    Bagian B
-                  </span>
-                  <span>Isian Singkat ({config.isianCount} Soal &times; Bobot {config.isianWeight})</span>
-                </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Klik nomor soal untuk mengubah skor jawaban isian siswa.
-                </p>
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-2xs">
+              <div className="flex items-center gap-1.5 mb-2.5 pb-2 border-b border-slate-100">
+                <span className="px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-md text-[10px] font-bold shrink-0">
+                  Isian
+                </span>
+                <h4 className="text-xs font-bold text-slate-900">Isian Singkat</h4>
+                <span className="text-[10.5px] text-slate-400 tabular-nums">
+                  {config.isianCount}×{config.isianWeight}
+                </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
                 {Array.from({ length: config.isianCount }).map((_, i) => {
                   const currentVal = answers.isian[i] ?? 1;
-                  const isCorrect = currentVal >= 1;
                   return (
                     <div
                       key={`isian-${i}`}
-                      className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-2 shadow-xs"
+                      className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700">Isian #{i + 1}</span>
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
-                            isCorrect
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-100 text-rose-800 border-rose-200'
-                          }`}
-                        >
-                          Skor: {currentVal}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 pt-1">
+                      <span className="text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
+                        #{i + 1}
+                      </span>
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => handleToggleIsian(i, 0)}
-                          className={`flex-1 min-h-[32px] py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`w-8 h-7 rounded-lg text-[11px] font-bold transition-colors cursor-pointer tabular-nums ${
                             currentVal === 0
-                              ? 'bg-rose-100 border border-rose-300 text-rose-800'
-                              : 'bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs'
+                              ? 'bg-rose-500 text-white shadow-2xs'
+                              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                           }`}
                         >
                           0
@@ -446,10 +410,10 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
                         <button
                           type="button"
                           onClick={() => handleToggleIsian(i, config.isianWeight)}
-                          className={`flex-1 min-h-[32px] py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`w-8 h-7 rounded-lg text-[11px] font-bold transition-colors cursor-pointer tabular-nums ${
                             currentVal >= 1
-                              ? 'bg-emerald-100 border border-emerald-300 text-emerald-800'
-                              : 'bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-2xs'
+                              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                           }`}
                         >
                           {config.isianWeight}
@@ -464,40 +428,37 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
 
           {/* 3. BAGIAN C: URAIAN / ESSAY / MENJODOHKAN */}
           {config.cCount > 0 && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs">
-              <div className="mb-3.5 pb-2.5 border-b border-slate-100">
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-purple-100 text-purple-700 border border-purple-200 rounded-md text-[11px] font-bold">
-                    Bagian C
-                  </span>
-                  <span>
-                    {config.cType || 'Uraian'} ({config.cCount} Soal &times; Maks. Bobot {config.cWeight})
-                  </span>
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 shadow-2xs">
+              <div className="flex items-center gap-1.5 mb-2.5 pb-2 border-b border-slate-100">
+                <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-md text-[10px] font-bold shrink-0">
+                  {config.cType || 'Uraian'}
+                </span>
+                <h4 className="text-xs font-bold text-slate-900">
+                  {config.cType || 'Uraian'}
                 </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Pilih perolehan skor siswa untuk setiap butir soal bagian C.
-                </p>
+                <span className="text-[10.5px] text-slate-400 tabular-nums">
+                  {config.cCount}×{config.cWeight}
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                 {Array.from({ length: config.cCount }).map((_, i) => {
                   const currentScore = answers.c[i] !== undefined ? answers.c[i] : config.cWeight;
                   return (
                     <div
                       key={`c-${i}`}
-                      className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5 shadow-xs"
+                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700">
-                          {config.cType || 'Soal'} #{i + 1}
+                        <span className="text-[11px] font-bold text-slate-700 tabular-nums">
+                          #{i + 1}
                         </span>
-                        <span className="text-xs font-bold text-purple-700 tabular-nums">
-                          {currentScore} / {config.cWeight} Poin
+                        <span className="text-[10.5px] font-semibold text-purple-700 tabular-nums">
+                          {currentScore}/{config.cWeight}
                         </span>
                       </div>
 
-                      {/* Score Options */}
-                      <div className="grid grid-flow-col auto-cols-fr gap-1.5">
+                      <div className="grid grid-flow-col auto-cols-fr gap-1">
                         {Array.from({ length: config.cWeight + 1 }).map((__, scoreVal) => {
                           const isSelected = currentScore === scoreVal;
                           return (
@@ -505,10 +466,10 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
                               key={`c-score-${i}-${scoreVal}`}
                               type="button"
                               onClick={() => handleSetScoreC(i, scoreVal)}
-                              className={`min-h-[34px] py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              className={`h-8 rounded-lg text-[11px] font-bold transition-colors cursor-pointer tabular-nums ${
                                 isSelected
-                              ? 'bg-purple-600 text-white shadow-xs'
-                              : 'bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 shadow-xs'
+                                  ? 'bg-purple-600 text-white shadow-2xs'
+                                  : 'bg-white hover:bg-slate-100 border border-slate-200 text-slate-700'
                               }`}
                             >
                               {scoreVal}
@@ -524,71 +485,53 @@ export const StudentAnswerInputModal: React.FC<StudentAnswerInputModalProps> = (
           )}
         </div>
 
-        {/* ====================================================
-            FOOTER SUMMARY BAR & NEXT ACTION (SAFE-AREA & MOBILE OPTIMIZED)
-            ==================================================== */}
-        <div className="flex-shrink-0 px-3 sm:px-6 py-2.5 sm:py-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-          <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-6 bg-slate-50 sm:bg-transparent px-3 py-1.5 sm:p-0 rounded-xl border border-slate-200 sm:border-0">
-            <div>
-              <span className="text-[9px] sm:text-[10px] text-slate-500 block font-semibold uppercase tracking-wider">
-                Total Skor
-              </span>
-              <span className="text-xs sm:text-base font-bold text-slate-800 tabular-nums">
-                {totalScore} <span className="text-[10px] sm:text-xs text-slate-400 font-normal">/ {maxScore}</span>
+        {/* COMPACT FOOTER SUMMARY & ACTION */}
+        <div className="shrink-0 px-3 sm:px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center justify-between sm:justify-start gap-3">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[11px] text-slate-500">Skor</span>
+              <span className="text-xs sm:text-sm font-bold text-slate-800 tabular-nums">
+                {totalScore}/{maxScore}
               </span>
             </div>
-
-            <div className="h-5 sm:h-6 w-px bg-slate-200" />
-
-            <div>
-              <span className="text-[9px] sm:text-[10px] text-slate-500 block font-semibold uppercase tracking-wider">
-                Nilai Akhir
-              </span>
-              <span className="text-sm sm:text-xl font-bold text-sky-700 tabular-nums">
+            <span className="text-slate-200">|</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[11px] text-slate-500">Nilai</span>
+              <span className="text-sm sm:text-base font-bold text-sky-700 tabular-nums">
                 {finalGrade}
               </span>
             </div>
-
-            <div className="h-5 sm:h-6 w-px bg-slate-200" />
-
-            <div>
-              <span className="text-[9px] sm:text-[10px] text-slate-500 block font-semibold uppercase tracking-wider">
-                Keterangan
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase border ${
-                  isPassed
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                    : 'bg-rose-100 text-rose-800 border-rose-200'
-                }`}
-              >
-                {isPassed ? 'Lulus (L)' : 'Remidi (TL)'}
-              </span>
-            </div>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                isPassed
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}
+            >
+              {isPassed ? 'Lulus' : 'Remidi'}
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
             <button
               type="button"
               onClick={handleCloseWithSave}
-              className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center text-center shadow-xs"
-              title="Tutup lembar input (Kembali ke modul analisis)"
+              className="h-9 sm:h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
             >
-              Selesai & Tutup
+              Tutup
             </button>
 
             <button
               type="button"
               onClick={handleNextStudent}
-              className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] px-4 sm:px-5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm active:scale-98 transition-all cursor-pointer text-center"
-              title="Simpan nilai dan lanjutkan ke siswa berikutnya"
+              className="h-9 sm:h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs inline-flex items-center justify-center gap-1 shadow-xs active:scale-[0.99] transition-all cursor-pointer whitespace-nowrap"
             >
-              <span className="truncate">
+              <span>
                 {currentIdx < sortedStudents.length - 1
                   ? 'Simpan & Lanjut'
                   : 'Simpan & Selesai'}
               </span>
-              <ChevronRight className="w-4 h-4 shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
         </div>

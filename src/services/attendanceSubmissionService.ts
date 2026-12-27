@@ -264,12 +264,12 @@ export async function updateAttendanceSubmissionStatus(
         type: status === 'telah_diprint' ? 'print' : 'revision',
         title:
           status === 'telah_diprint'
-            ? `🖨️ Rekap Absensi ${target.className} Telah Dicetak`
-            : `⚠️ Catatan Revisi Rekap Absensi ${target.className}`,
+            ? `✓ Absensi ${target.className} · Sudah diprint`
+            : `Revisi Absensi ${target.className}`,
         message:
           status === 'telah_diprint'
-            ? `Alhamdulillah, rekap absensi periode ${target.periodLabel} untuk ${target.className} telah selesai dicetak fisik oleh Pak Zaki.`
-            : adminNote || `Mohon cek kembali data presensi ${target.className} untuk periode ${target.periodLabel}.`,
+            ? `Rekap ${target.periodLabel} sudah diprint.`
+            : adminNote || `Cek kembali presensi ${target.className} (${target.periodLabel}).`,
         teacherId: target.teacherId,
         teacherName: target.teacherName,
         className: target.className,

@@ -1389,11 +1389,30 @@ export interface TeacherUser {
   loginAliases?: string[];
 
   roleTitle?: string; // e.g. "Wali Kelas 1A", "Guru B. Inggris", "Guru PJOK"
+  nickname?: string; // Nama sapaan / panggilan akrab
+  phone?: string; // No. WhatsApp guru (otomatis terisi saat kirim soal)
+  email?: string;
+  bio?: string; // Bio / catatan singkat guru
+  photoUrl?: string; // Foto profil (data URL terkompresi / URL)
+  subjectsNote?: string; // Mapel atau fokus mengajar
+  profileUpdatedAt?: string;
   status: 'active' | 'blocked';
   maxDevices: number; // default 2
   activeSessions?: TeacherDeviceSession[];
   lastLoginAt?: string;
   createdAt: string;
   note?: string;
+}
+
+export interface TeacherProfileData {
+  id: string;
+  nickname?: string;
+  roleTitle?: string;
+  phone?: string;
+  email?: string;
+  subjectsNote?: string;
+  bio?: string;
+  photoUrl?: string;
+  updatedAt: string;
 }
 

@@ -74,7 +74,7 @@ export const TeacherToolsInfoModal: React.FC<TeacherToolsInfoModalProps> = ({
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="text-[10.5px] sm:text-[11px] font-extrabold tracking-wider uppercase text-amber-800">
+                  <span className="text-[10.5px] sm:text-[11px] font-semibold tracking-wider uppercase text-amber-800">
                     {config.badgeText}
                   </span>
                   {isPreview && (
@@ -86,7 +86,7 @@ export const TeacherToolsInfoModal: React.FC<TeacherToolsInfoModalProps> = ({
 
                 <h2
                   id="teacher-tools-info-title"
-                  className="font-heading text-base sm:text-xl font-extrabold text-slate-900 tracking-tight leading-snug"
+                  className="font-heading text-base sm:text-xl font-bold text-slate-900 tracking-tight leading-snug"
                 >
                   {config.title}
                 </h2>

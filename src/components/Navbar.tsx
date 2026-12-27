@@ -47,6 +47,7 @@ interface NavbarProps {
   globalSearch: string;
   onGlobalSearchChange: (query: string) => void;
   onOpenRaporSelector?: () => void;
+  onOpenProfileModal?: (tab: 'profile' | 'security') => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -67,6 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   globalSearch,
   onGlobalSearchChange,
   onOpenRaporSelector,
+  onOpenProfileModal,
 }) => {
   const [showNotificationPopover, setShowNotificationPopover] = useState(false);
   const [showProfilePopover, setShowProfilePopover] = useState(false);
@@ -133,24 +135,24 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       {/* Desktop & Tablet Top Navbar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs print:hidden">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-8 h-[60px] sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           
           
 {/* Logo & School Branding */}
 <div
-  className="flex items-center gap-3 cursor-pointer select-none"
+  className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none min-w-0 shrink"
   onClick={() => onSelectTab('dashboard')}
 >
   {/* Ikon aplikasi tetap dipertahankan */}
-  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#176B45] to-[#125335] text-white flex items-center justify-center font-bold shadow-sm ring-2 ring-emerald-500/20">
+  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#176B45] to-[#125335] text-white flex items-center justify-center font-bold shadow-sm ring-2 ring-emerald-500/20 shrink-0">
     {branding.logoImageUrl ? (
       <img
         src={branding.logoImageUrl}
         alt="Logo"
-        className="w-full h-full object-cover rounded-2xl"
+        className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
       />
     ) : (
-      <span className="text-sm font-bold text-white">
+      <span className="text-xs sm:text-sm font-bold text-white">
         {branding.logoText || 'AF'}
       </span>
     )}
@@ -161,9 +163,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     <img
       src="assets/Asetlogo/Arsipku Logo Exploration Grid.png"
       alt="arsipku"
-      className="h-7 w-auto max-w-[150px] object-contain object-left"
+      className="h-6 sm:h-7 w-auto max-w-[118px] sm:max-w-[150px] object-contain object-left"
     />
-    <p className="mt-0.5 text-[8px] leading-tight text-slate-500 font-medium tracking-wide">
+    <p className="mt-0.5 text-[9px] leading-tight text-slate-500 font-medium tracking-wide truncate">
       Made with care by Muzaki
     </p>
   </div>
@@ -314,7 +316,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Right Action Controls (Search, Notifications, QRIS, Profile/Login) */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Global Search Bar */}
             <div className="relative hidden lg:block w-56">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
@@ -367,7 +369,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* QRIS / Donation Button (Diletakkan di samping tombol notifikasi) */}
             <button
               onClick={onOpenQris}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all cursor-pointer"
               title="Donasi & QRIS App"
             >
               <QrCode className="w-4 h-4 text-[#176B45]" />
@@ -411,22 +413,49 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setShowNotificationPopover(false);
                     setShowArsipPopover(false);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold hover:bg-slate-200 transition-all cursor-pointer"
-                  title={activeTeacher.name}
+                  className={`flex items-center gap-2 pl-1.5 pr-2.5 sm:pr-3 py-1 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                    showProfilePopover
+                      ? 'bg-emerald-50 border-emerald-300 text-[#176B45] shadow-xs'
+                      : 'bg-slate-100/90 border-slate-200 text-slate-800 hover:bg-slate-200/80'
+                  }`}
+                  title={`${activeTeacher.name} — Klik untuk buka Profil Guru`}
                 >
-                  <UserCheck className="w-4 h-4 text-[#176B45] shrink-0" />
-                  <span className="max-w-[110px] sm:max-w-[160px] truncate">{activeTeacher.name}</span>
+                  {activeTeacher.photoUrl ? (
+                    <img
+                      src={activeTeacher.photoUrl}
+                      alt={activeTeacher.name}
+                      className="w-6.5 h-6.5 rounded-lg object-cover border border-emerald-200 shrink-0 bg-white"
+                    />
+                  ) : (
+                    <div className="w-6.5 h-6.5 rounded-lg bg-[#176B45] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {activeTeacher.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="max-w-[78px] sm:max-w-[140px] truncate">
+                    {activeTeacher.nickname || activeTeacher.name}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block transition-transform duration-150 ${
+                      showProfilePopover ? 'rotate-180 text-[#176B45]' : ''
+                    }`}
+                  />
                 </button>
                 <RaporTeacherProfilePopover
                   isOpen={showProfilePopover}
                   onClose={() => setShowProfilePopover(false)}
                   teacherName={activeTeacher.name}
+                  teacherNickname={activeTeacher.nickname}
                   teacherInitials={activeTeacher.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                  teacherPhotoUrl={activeTeacher.photoUrl}
                   teacherRoleSubtitle={activeTeacher.roleTitle || 'Guru Pengajar'}
-                  academicPeriodName="Semua Rombel"
-                  stats={{ totalClasses: 1, totalSubjects: 5, totalStudents: studentCount }}
+                  teacherPhone={activeTeacher.phone}
+                  teacherEmail={activeTeacher.email}
+                  teacherSubjectsNote={activeTeacher.subjectsNote}
+                  teacherBio={activeTeacher.bio}
+                  activeDeviceCount={activeTeacher.activeSessions?.length || 1}
                   onLogout={onLogoutTeacher}
                   isAdmin={false}
+                  onOpenProfile={onOpenProfileModal}
                 />
               </div>
             ) : (
@@ -444,29 +473,26 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav aria-label="Mobile Navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/[0.98] border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around print:hidden">
+      <nav aria-label="Mobile Navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/[0.98] border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5 print:hidden">
         {/* 1. Beranda */}
         <button
           type="button"
           id="mobile-nav-beranda"
           onClick={() => handleMobileTabClick('dashboard')}
-          className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all duration-300 cursor-pointer min-w-[62px] ${
+          className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 cursor-pointer ${
             isBerandaActive
               ? 'bg-[#E8F0E8] text-[#176B45] border border-[#D7E4D7] font-bold'
-              : 'text-[#718174] hover:text-[#26372D]'
+              : 'text-[#718174] hover:text-[#26372D] border border-transparent'
           }`}
         >
-          <Home className="w-5 h-5 mb-0.5" />
+          <Home className="w-[18px] h-[18px] mb-0.5 shrink-0" />
           <span
-            className={`text-[10.5px] leading-tight tracking-tight ${
+            className={`text-[10px] leading-tight tracking-tight truncate max-w-full ${
               isBerandaActive ? 'font-bold' : 'font-medium'
             }`}
           >
             Beranda
           </span>
-          {isBerandaActive && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#176B45] mt-0.5" />
-          )}
         </button>
 
         {/* 2. Administrasi */}
@@ -474,23 +500,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           id="mobile-nav-administrasi"
           onClick={() => handleMobileTabClick('administrasi')}
-          className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all duration-300 cursor-pointer min-w-[56px] ${
+          className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 cursor-pointer ${
             isAdministrasiActive
               ? 'bg-[#E8F0E8] text-[#176B45] border border-[#D7E4D7] font-bold'
-              : 'text-[#718174] hover:text-[#26372D]'
+              : 'text-[#718174] hover:text-[#26372D] border border-transparent'
           }`}
         >
-          <Layers className="w-5 h-5 mb-0.5" />
+          <Layers className="w-[18px] h-[18px] mb-0.5 shrink-0" />
           <span
-            className={`text-[10.5px] leading-tight tracking-tight ${
+            className={`text-[10px] leading-tight tracking-tight truncate max-w-full ${
               isAdministrasiActive ? 'font-bold' : 'font-medium'
             }`}
           >
-            Administrasi
+            Admin.
           </span>
-          {isAdministrasiActive && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#176B45] mt-0.5" />
-          )}
         </button>
 
         {/* 3. e-Rapor (Modul e-Rapor STS) */}
@@ -498,23 +521,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           id="mobile-nav-rapor"
           onClick={() => handleMobileTabClick('rapor_sts')}
-          className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all duration-300 cursor-pointer min-w-[56px] ${
+          className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 cursor-pointer ${
             isRaporActive
               ? 'bg-[#E8F0E8] text-[#176B45] border border-[#D7E4D7] font-bold'
-              : 'text-[#718174] hover:text-[#26372D]'
+              : 'text-[#718174] hover:text-[#26372D] border border-transparent'
           }`}
         >
-          <GraduationCap className="w-5 h-5 mb-0.5" />
+          <GraduationCap className="w-[18px] h-[18px] mb-0.5 shrink-0" />
           <span
-            className={`text-[10.5px] leading-tight tracking-tight ${
+            className={`text-[10px] leading-tight tracking-tight truncate max-w-full ${
               isRaporActive ? 'font-bold' : 'font-medium'
             }`}
           >
             e-Rapor
           </span>
-          {isRaporActive && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#176B45] mt-0.5" />
-          )}
         </button>
 
         {/* 4. Arsip */}
@@ -522,79 +542,70 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           id="mobile-nav-akademik"
           onClick={() => setShowArsipPopover(true)}
-          className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all duration-300 cursor-pointer min-w-[56px] ${
+          className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 cursor-pointer ${
             isArsipActive || showArsipPopover
               ? 'bg-[#E8F0E8] text-[#176B45] border border-[#D7E4D7] font-bold'
-              : 'text-[#718174] hover:text-[#26372D]'
+              : 'text-[#718174] hover:text-[#26372D] border border-transparent'
           }`}
         >
           <div className="relative">
-            <BookOpen className="w-5 h-5 mb-0.5" />
+            <BookOpen className="w-[18px] h-[18px] mb-0.5 shrink-0" />
             {pendingSubmissionsCount > 0 && !isArsipActive && (
-              <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_6px_#f59e0b] animate-pulse" />
+              <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-amber-500" />
             )}
           </div>
           <span
-            className={`text-[10.5px] leading-tight tracking-tight truncate max-w-[70px] ${
+            className={`text-[10px] leading-tight tracking-tight truncate max-w-full ${
               isArsipActive || showArsipPopover ? 'font-bold' : 'font-medium'
             }`}
           >
             Arsip
           </span>
-          {isArsipActive && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#176B45] mt-0.5" />
-          )}
         </button>
 
-        {/* 4. Siswa (Hanya Admin) */}
+        {/* 5. Siswa (Hanya Admin) */}
         {isAdmin && (
           <button
             type="button"
             id="mobile-nav-student_db"
             onClick={() => handleMobileTabClick('siswa')}
-            className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all duration-300 cursor-pointer min-w-[62px] ${
+            className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 cursor-pointer ${
               isSiswaActive
                 ? 'bg-[#E8F0E8] text-[#176B45] border border-[#D7E4D7] font-bold'
-                : 'text-[#718174] hover:text-[#26372D]'
+                : 'text-[#718174] hover:text-[#26372D] border border-transparent'
             }`}
           >
-            <Users className="w-5 h-5 mb-0.5" />
+            <Users className="w-[18px] h-[18px] mb-0.5 shrink-0" />
             <span
-              className={`text-[10.5px] leading-tight tracking-tight ${
+              className={`text-[10px] leading-tight tracking-tight truncate max-w-full ${
                 isSiswaActive ? 'font-bold' : 'font-medium'
               }`}
             >
               Siswa
             </span>
-            {isSiswaActive && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#176B45] mt-0.5" />
-            )}
           </button>
         )}
 
-        {/* 5. Admin (Hanya Admin) */}
+        {/* 6. Admin (Hanya Admin) */}
         {isAdmin && (
           <button
             type="button"
             id="mobile-nav-lainnya"
             onClick={() => handleMobileTabClick('admin')}
-            className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all duration-300 cursor-pointer min-w-[62px] ${
+            className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 cursor-pointer ${
               isLainnyaActive
                 ? 'bg-[#E8F0E8] text-[#176B45] border border-[#D7E4D7] font-bold'
-                : 'text-[#718174] hover:text-[#26372D]'
+                : 'text-[#718174] hover:text-[#26372D] border border-transparent'
             }`}
           >
-            <Settings className="w-5 h-5 mb-0.5" />
+            <Settings className="w-[18px] h-[18px] mb-0.5 shrink-0" />
             <span
-              className={`text-[10.5px] leading-tight tracking-tight ${
+              className={`text-[10px] leading-tight tracking-tight truncate max-w-full ${
                 isLainnyaActive ? 'font-bold' : 'font-medium'
               }`}
             >
               Admin
             </span>
-            {isLainnyaActive && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#176B45] mt-0.5" />
-            )}
           </button>
         )}
       </nav>

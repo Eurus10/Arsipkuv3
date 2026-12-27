@@ -261,7 +261,7 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
             <div className="min-w-[1000px] bg-white text-slate-900 p-6 rounded-xl shadow-sm border border-slate-200 font-sans text-xs">
               {/* KOP Title */}
               <div className="text-center mb-5">
-                <h1 className="text-base font-black tracking-wide uppercase">DATA USIA KELAS {selectedClass}</h1>
+                <h1 className="text-base font-bold tracking-wide uppercase">DATA USIA KELAS {selectedClass}</h1>
                 <h2 className="text-xs font-bold uppercase">TAHUN PELAJARAN {schoolYear}</h2>
                 <p className="text-[10px] text-slate-500 mt-0.5">
                   (Patokan Perhitungan: Juli {startYear} s.d. Juni {endYear})
@@ -303,7 +303,7 @@ export const DataUsiaGeneratorModal: React.FC<DataUsiaGeneratorModalProps> = ({
                           <td className="border border-slate-900 text-center py-1 tabular-nums">{birth.formatted}</td>
 
                           {MONTHS.map((m, mIdx) => (
-                            <td key={m} className="border border-slate-900 text-center py-1 text-[9px] font-medium text-slate-700 tabular-nums">
+                            <td key={m} className="border border-slate-900 text-center py-1 text-[11px] font-medium text-slate-700 tabular-nums">
                               {calculateAgeStr(birth.bYear, birth.bMonth, mIdx)}
                             </td>
                           ))}

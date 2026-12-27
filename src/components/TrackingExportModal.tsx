@@ -776,7 +776,7 @@ export const TrackingExportModal: React.FC<
         className="flex flex-col h-full bg-white select-none break-inside-avoid"
       >
         {/* HEADER ATAS: KELAS 1A: NAMA WALI KELAS */}
-        <div className="text-[8.5px] font-black text-slate-900 tracking-tight pb-0.5 text-center truncate uppercase">
+        <div className="text-[8.5px] font-semibold text-slate-900 tracking-tight pb-0.5 text-center truncate uppercase">
           KELAS {c.name}: {c.waliKelas ? c.waliKelas.toUpperCase() : 'GURU KELAS'}
         </div>
 
@@ -841,7 +841,7 @@ export const TrackingExportModal: React.FC<
                     </td>
 
                     <td
-                      className={`border-r border-black py-0.5 px-0.5 text-center font-black ${
+                      className={`border-r border-black py-0.5 px-0.5 text-center font-bold ${
                         isKumpul
                           ? 'text-emerald-900'
                           : 'text-slate-400'
@@ -851,7 +851,7 @@ export const TrackingExportModal: React.FC<
                     </td>
 
                     <td
-                      className={`py-0.5 px-0.5 text-center font-black ${
+                      className={`py-0.5 px-0.5 text-center font-bold ${
                         isPrint
                           ? 'text-blue-900'
                           : 'text-slate-400'
@@ -1074,11 +1074,11 @@ export const TrackingExportModal: React.FC<
             >
               {/* KOP */}
               <div className="text-center pb-2.5 mb-3.5 border-b border-black">
-                <h1 className="text-sm sm:text-base font-black text-slate-900 tracking-wide uppercase">
+                <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-wide uppercase">
                   DATA REKAP PENYERAHAN &amp; FOTOCOPY SOAL {examSession.name.toUpperCase()}
                 </h1>
 
-                <h2 className="text-xs sm:text-sm font-black text-slate-800 uppercase mt-0.5 tracking-wider">
+                <h2 className="text-xs sm:text-sm font-bold text-slate-800 uppercase mt-0.5 tracking-wider">
                   SDIT AL FIKRI — TAHUN PELAJARAN {examSession.schoolYear}
                 </h2>
               </div>
@@ -1115,7 +1115,7 @@ export const TrackingExportModal: React.FC<
               {/* KETERANGAN SIMBOL & RINGKASAN */}
               <div className="mt-4 pt-2.5 border-t-2 border-black flex flex-col sm:flex-row items-center justify-between text-[9px] sm:text-[9.5px] text-slate-900 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-300">
                 <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                  <span className="font-black text-slate-900 uppercase">
+                  <span className="font-semibold text-slate-900 uppercase">
                     KETERANGAN:
                   </span>
                   <span>

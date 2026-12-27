@@ -1178,34 +1178,34 @@ const handleExportAllClasses = () => {
     ];
 
     return (
-      <div className="space-y-3.5 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
+      <div className="space-y-3 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
         {/* Lanjut Garap yang Kemarin */}
         {availableSubjectsList.length > 0 && (
-          <div className="p-3.5 rounded-2xl bg-white border border-sky-200/80 space-y-2.5 shadow-2xs">
+          <div className="p-3 rounded-xl bg-white border border-sky-200/80 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
+                <div className="w-6 h-6 rounded-md bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 shrink-0">
                   <FolderOpen className="w-3.5 h-3.5" />
                 </div>
-                <span className="text-xs font-bold text-slate-900 truncate">
-                  Lanjut Garap yang Kemarin
+                <span className="text-xs font-semibold text-slate-900 truncate">
+                  Lanjut Garap
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 tabular-nums shrink-0">
                 {availableSubjectsList.length} Mapel
               </span>
             </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
               {availableSubjectsList.map((item) => (
                 <button
                   key={item.sessionGroupKey}
                   type="button"
                   onClick={() => handleSelectExistingSubject(item)}
-                  className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-sky-50/80 border border-slate-200 hover:border-sky-300 text-left transition-all shrink-0 cursor-pointer flex items-center gap-2.5 group"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-sky-50/80 border border-slate-200 hover:border-sky-300 text-left transition-colors shrink-0 cursor-pointer flex items-center gap-2 group"
                 >
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-sky-700 flex items-center gap-1.5">
+                    <div className="text-xs font-semibold text-slate-900 group-hover:text-sky-700 flex items-center gap-1.5">
                       <span className="max-w-[140px] truncate">{item.subjectName}</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100/80 text-sky-800 font-semibold">
                         {item.examType}
@@ -1223,44 +1223,42 @@ const handleExportAllClasses = () => {
         )}
 
         {/* Single Clean Setup Card */}
-        <div className="bg-white border border-sky-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
-          <div className="pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  Mulai Analisis Guru Bidang
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-bold text-sky-700">
-                  Mode Guru Bidang
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Pilih mapel, jenis ujian, dan kelas-kelas yang Anda ajar.
-              </p>
+        <div className="bg-white border border-sky-200/90 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="pb-2 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[13px] sm:text-sm font-bold text-slate-900">
+                Mulai Analisis Guru Bidang
+              </h3>
+              <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-semibold text-sky-700">
+                Guru Bidang
+              </span>
             </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Pilih mapel, jenis ujian, dan kelas yang Anda ajar.
+            </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* 1. Mata Pelajaran & Nama Guru */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="text-xs font-bold text-slate-700">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="text-xs font-semibold text-slate-700">
                     Mata Pelajaran
                   </label>
                   {teacherAssignedSubjects.length > 0 ? (
                     <button
                       type="button"
                       onClick={() => setShowAllEraporSubjects((prev) => !prev)}
-                      className="text-[11px] font-semibold text-sky-700 hover:text-sky-800 underline underline-offset-2 cursor-pointer"
+                      className="text-[11px] font-medium text-sky-700 hover:text-sky-800 underline underline-offset-2 cursor-pointer"
                     >
                       {showAllEraporSubjects
-                        ? `Hanya Mapel Saya (${teacherAssignedSubjects.length})`
-                        : `Semua Mapel e-Rapor (${eraporCatalog.subjects.length})`}
+                        ? `Mapel Saya (${teacherAssignedSubjects.length})`
+                        : `Semua e-Rapor (${eraporCatalog.subjects.length})`}
                     </button>
                   ) : (
-                    <span className="text-[11px] font-semibold text-sky-700">
-                      {eraporCatalog.isFromErapor ? 'e-Rapor' : 'Default e-Rapor'}
+                    <span className="text-[11px] font-medium text-sky-700">
+                      {eraporCatalog.isFromErapor ? 'e-Rapor' : 'Default'}
                     </span>
                   )}
                 </div>
@@ -1282,7 +1280,7 @@ const handleExportAllClasses = () => {
                       }
                     }
                   }}
-                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-semibold outline-none focus:border-sky-500 focus:bg-white cursor-pointer transition-all"
+                  className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs sm:text-[13px] text-slate-900 font-semibold outline-none focus:border-sky-500 focus:bg-white cursor-pointer transition-colors"
                 >
                   {setupSubjectOptions.map((subj) => (
                     <option key={`${subj.id}-${subj.name}`} value={subj.name}>
@@ -1300,13 +1298,11 @@ const handleExportAllClasses = () => {
                   );
                   if (!activeOpt) return null;
                   return (
-                    <p className="mt-1 text-[11px] text-slate-500 flex items-center justify-between gap-2">
-                      <span>
-                        Kode: <strong className="font-semibold text-slate-700">{activeOpt.code}</strong>
-                        {assignedMatch
-                          ? ` · Penugasan e-Rapor (${assignedMatch.classIds.length} kelas)`
-                          : ' · Daftar e-Rapor'}
-                      </span>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Kode: <strong className="font-semibold text-slate-700">{activeOpt.code}</strong>
+                      {assignedMatch
+                        ? ` · Penugasan (${assignedMatch.classIds.length} kelas)`
+                        : ' · Daftar e-Rapor'}
                     </p>
                   );
                 })()}
@@ -1316,14 +1312,14 @@ const handleExportAllClasses = () => {
                     placeholder="Ketik nama mapel..."
                     value={customSubjectText}
                     onChange={(e) => setCustomSubjectText(e.target.value)}
-                    className="w-full mt-2 min-h-[40px] bg-white border border-sky-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-semibold outline-none"
+                    className="w-full mt-1.5 h-9 bg-white border border-sky-400 rounded-xl px-3 text-xs text-slate-900 font-semibold outline-none placeholder:font-normal"
                     autoFocus
                   />
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Nama Guru
                 </label>
                 <input
@@ -1331,22 +1327,22 @@ const handleExportAllClasses = () => {
                   placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd.I"
                   value={teacherName}
                   onChange={(e) => setTeacherName(e.target.value)}
-                  className="w-full min-h-[42px] bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl px-3.5 py-2 text-base sm:text-sm text-slate-900 font-bold outline-none transition-all placeholder:text-slate-400"
+                  className="w-full h-10 bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-xl px-3 text-xs sm:text-[13px] text-slate-900 font-semibold outline-none transition-colors placeholder:text-slate-400 placeholder:font-normal"
                 />
               </div>
             </div>
 
-            {/* 2. Jenis Ujian (Compact Chips) */}
+            {/* 2. Jenis Ujian */}
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="block text-xs font-bold text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
                   Jenis Ujian
                 </label>
-                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-800">
-                  Periode {smartDefaults.periodLabel} · Default {smartDefaults.examType}
+                <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                  {smartDefaults.periodLabel} · Default {smartDefaults.examType}
                 </span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {SETUP_EXAM_OPTIONS.map((exam) => {
                   const isSelected =
                     examType === exam.id ||
@@ -1359,9 +1355,9 @@ const handleExportAllClasses = () => {
                         userEditedInitialExamRef.current = true;
                         setExamType(exam.id as ExamType);
                       }}
-                      className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      className={`h-9 px-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
+                          ? 'bg-sky-600 border-sky-600 text-white'
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50/60 hover:border-sky-300'
                       }`}
                     >
@@ -1375,9 +1371,9 @@ const handleExportAllClasses = () => {
                     userEditedInitialExamRef.current = true;
                     setExamType('__CUSTOM__' as ExamType);
                   }}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                  className={`h-9 px-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                     examType === '__CUSTOM__'
-                      ? 'bg-sky-600 border-sky-600 text-white shadow-2xs'
+                      ? 'bg-sky-600 border-sky-600 text-white'
                       : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -1390,51 +1386,51 @@ const handleExportAllClasses = () => {
                   placeholder="Ketik nama ujian (mis. PH 1)..."
                   value={customExamText}
                   onChange={(e) => setCustomExamText(e.target.value)}
-                  className="w-full mt-2 min-h-[40px] bg-white border border-sky-400 rounded-xl px-3.5 py-2 text-base sm:text-xs text-slate-900 font-bold outline-none"
+                  className="w-full mt-1.5 h-9 bg-white border border-sky-400 rounded-xl px-3 text-xs text-slate-900 font-semibold outline-none placeholder:font-normal"
                 />
               )}
             </div>
 
             {/* 3. Kelas yang Diajar */}
-            <div className="space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="text-xs font-bold text-slate-700">
+            <div className="space-y-1.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                <label className="text-xs font-semibold text-slate-700">
                   Kelas yang Diajar ({selectedClassIds.length} Dipilih)
                 </label>
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-1 flex-wrap">
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('ALL')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                    className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-700 cursor-pointer"
                   >
                     Semua
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('FASE_A')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                    className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-700 cursor-pointer"
                   >
-                    Kls 1–2
+                    1–2
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('FASE_B')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                    className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-700 cursor-pointer"
                   >
-                    Kls 3–4
+                    3–4
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectPhase('FASE_C')}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                    className="h-6 px-2 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-700 cursor-pointer"
                   >
-                    Kls 5–6
+                    5–6
                   </button>
                   {masterClasses.length > availableClassesForSchool.length && (
                     <button
                       type="button"
                       onClick={() => setShowAllClasses((prev) => !prev)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-700 cursor-pointer"
+                      className="h-6 px-2 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-semibold text-emerald-700 cursor-pointer"
                     >
                       {showAllClasses ? 'Sembunyikan Kosong' : 'Semua Rombel'}
                     </button>
@@ -1442,7 +1438,7 @@ const handleExportAllClasses = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {availableClassesForSchool.map((cls) => {
                   const isSelected = selectedClassIds.includes(cls.id);
                   const count = studentCountPerClass[cls.id.toUpperCase()] || 0;
@@ -1451,17 +1447,17 @@ const handleExportAllClasses = () => {
                       key={cls.id}
                       type="button"
                       onClick={() => handleToggleClass(cls.id)}
-                      className={`py-2 px-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
+                      className={`py-1.5 px-2 rounded-lg border flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-sky-50 border-sky-400 text-sky-950 shadow-2xs ring-1 ring-sky-500/20'
+                          ? 'bg-sky-50 border-sky-400 text-sky-900'
                           : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       <div className="flex items-center gap-1">
-                        <span className="font-bold text-xs">Kelas {cls.name}</span>
-                        {isSelected && <Check className="w-3 h-3 text-sky-600 stroke-[3]" />}
+                        <span className="font-semibold text-xs">Kelas {cls.name}</span>
+                        {isSelected && <Check className="w-3 h-3 text-sky-600 stroke-[2.5]" />}
                       </div>
-                      <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                      <span className="text-[10px] text-slate-500 tabular-nums">
                         {count} Siswa
                       </span>
                     </button>
@@ -1475,12 +1471,12 @@ const handleExportAllClasses = () => {
               <button
                 type="button"
                 onClick={() => setShowAdvancedSetup((v) => !v)}
-                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition-colors"
+                className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-100/70 transition-colors"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Settings2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="text-xs font-bold text-slate-700 truncate tabular-nums">
-                    Struktur Soal &amp; Lanjutan · {pgCount} PG, {isianCount} Isian, {cCount} {cType} · KKTP {kktp}
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-700 truncate tabular-nums">
+                    Soal &amp; Opsi · {pgCount} PG, {isianCount} Isian, {cCount} {cType} · KKTP {kktp}
                   </span>
                 </div>
                 {showAdvancedSetup ? (
@@ -1491,16 +1487,16 @@ const handleExportAllClasses = () => {
               </button>
 
               {showAdvancedSetup && (
-                <div className="px-3.5 pb-3.5 pt-3 border-t border-slate-200/80 space-y-3 bg-white">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="px-3 pb-3 pt-2.5 border-t border-slate-200/80 space-y-2.5 bg-white">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                         Sekolah / Lembaga
                       </label>
                       <select
                         value={selectedSchool}
                         onChange={(e) => setSelectedSchool(e.target.value)}
-                        className="w-full min-h-[38px] bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-xl px-3 text-base sm:text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                        className="w-full h-9 bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-lg px-2.5 text-xs font-semibold text-slate-900 outline-none cursor-pointer"
                       >
                         {schoolsList.map((sch) => (
                           <option key={sch} value={sch}>
@@ -1511,7 +1507,7 @@ const handleExportAllClasses = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                         Tahun Pelajaran
                       </label>
                       <input
@@ -1522,13 +1518,13 @@ const handleExportAllClasses = () => {
                           setSchoolYear(e.target.value);
                         }}
                         placeholder="2026/2027"
-                        className="w-full min-h-[38px] bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-xl px-3 text-base sm:text-xs font-bold text-slate-900 outline-none tabular-nums"
+                        className="w-full h-9 bg-slate-50 border border-slate-200 focus:border-emerald-500 rounded-lg px-2.5 text-xs font-semibold text-slate-900 outline-none tabular-nums"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                        Standar KKTP (Nilai ≥ Lulus)
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Standar KKTP
                       </label>
                       <PillStepper
                         value={kktp}
@@ -1541,60 +1537,66 @@ const handleExportAllClasses = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-xs font-bold text-slate-700">
-                      Struktur &amp; Bobot Butir Soal
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-xs font-semibold text-slate-700">
+                      Struktur &amp; Bobot Soal
                     </span>
-                    <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg tabular-nums">
+                    <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md tabular-nums">
                       Skor Maks: {maxScore}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
-                      <span className="text-xs font-bold text-slate-800 block">1. Pilihan Ganda</span>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Jumlah Soal</label>
-                        <PillStepper value={pgCount} onChange={setPgCount} min={0} max={100} className="w-full" />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Bobot / Soal</label>
-                        <PillStepper value={pgWeight} onChange={setPgWeight} min={1} max={20} className="w-full" />
-                      </div>
-                    </div>
-
-                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
-                      <span className="text-xs font-bold text-slate-800 block">2. Isian Singkat</span>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Jumlah Soal</label>
-                        <PillStepper value={isianCount} onChange={setIsianCount} min={0} max={100} className="w-full" />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Bobot / Soal</label>
-                        <PillStepper value={isianWeight} onChange={setIsianWeight} min={1} max={20} className="w-full" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5 space-y-2">
+                      <span className="text-xs font-semibold text-slate-800 block">1. Pilihan Ganda</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 mb-1">Jumlah</label>
+                          <PillStepper value={pgCount} onChange={setPgCount} min={0} max={100} className="w-full" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 mb-1">Bobot / Soal</label>
+                          <PillStepper value={pgWeight} onChange={setPgWeight} min={1} max={20} className="w-full" />
+                        </div>
                       </div>
                     </div>
 
-                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
+                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5 space-y-2">
+                      <span className="text-xs font-semibold text-slate-800 block">2. Isian Singkat</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 mb-1">Jumlah</label>
+                          <PillStepper value={isianCount} onChange={setIsianCount} min={0} max={100} className="w-full" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 mb-1">Bobot / Soal</label>
+                          <PillStepper value={isianWeight} onChange={setIsianWeight} min={1} max={20} className="w-full" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-800">3. Bagian C</span>
+                        <span className="text-xs font-semibold text-slate-800">3. Bagian C</span>
                         <select
                           value={cType}
                           onChange={(e) => setCType(e.target.value as any)}
-                          className="bg-white border border-slate-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-slate-700 outline-none cursor-pointer"
+                          className="bg-white border border-slate-200 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 outline-none cursor-pointer"
                         >
                           <option value="Uraian">Uraian</option>
                           <option value="Essay">Essay</option>
                           <option value="Menjodohkan">Menjodohkan</option>
                         </select>
                       </div>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Jumlah Soal</label>
-                        <PillStepper value={cCount} onChange={setCCount} min={0} max={100} className="w-full" />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Bobot / Soal</label>
-                        <PillStepper value={cWeight} onChange={setCWeight} min={1} max={50} className="w-full" />
+                      <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 mb-1">Jumlah</label>
+                          <PillStepper value={cCount} onChange={setCCount} min={0} max={100} className="w-full" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-medium text-slate-500 mb-1">Bobot / Soal</label>
+                          <PillStepper value={cWeight} onChange={setCWeight} min={1} max={50} className="w-full" />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1607,7 +1609,7 @@ const handleExportAllClasses = () => {
             type="button"
             onClick={handleApplyConfig}
             disabled={selectedClassIds.length === 0}
-            className="w-full py-3.5 px-5 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-between shadow-sm cursor-pointer transition-all"
+            className="w-full h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] disabled:opacity-50 text-white font-semibold text-xs sm:text-[13px] flex items-center justify-between cursor-pointer transition-colors"
           >
             <span>Lanjut Isi Nilai ({selectedClassIds.length} Kelas)</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
@@ -1627,61 +1629,56 @@ const handleExportAllClasses = () => {
   return (
     <div className="space-y-3 animate-[fadeIn_150ms_ease-out] font-sans text-slate-800">
       {/* 1. IDENTITY CARD */}
-      <div className="relative bg-white border border-sky-200/80 rounded-2xl sm:rounded-3xl p-4 shadow-xs overflow-hidden">
+      <div className="relative bg-white border border-sky-200/80 rounded-2xl p-3.5 sm:p-4 shadow-xs overflow-hidden">
         {/* Subtle top-right sky accent */}
-        <div className="pointer-events-none absolute -top-6 -right-6 w-32 h-24 rounded-full bg-sky-100/60 blur-2xl" />
+        <div className="pointer-events-none absolute -top-6 -right-6 w-28 h-20 rounded-full bg-sky-100/60 blur-2xl" />
 
         {/* Top Row: Guru & Badge Ujian */}
-        <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-700 shrink-0">
-              <User className="w-5 h-5" />
+        <div className="relative flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-700 shrink-0">
+              <User className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-slate-500">
-                  Guru Mapel
-                </span>
-                <span className="px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 text-[9.5px] font-bold">
-                  Guru Bidang
-                </span>
-              </div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <span className="inline-block px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-semibold leading-none">
+                Guru Bidang
+              </span>
+              <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 truncate mt-1">
                 {teacherName || 'Guru Mata Pelajaran'}
               </h3>
             </div>
           </div>
 
-          <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-semibold text-sky-800 tabular-nums shrink-0">
+          <span className="px-2 py-1 rounded-full bg-sky-50 border border-sky-200 text-[10.5px] font-semibold text-sky-800 tabular-nums shrink-0">
             {examType} · {schoolYear}
           </span>
         </div>
 
         {/* Bottom 2-Col Split: Mata Pelajaran & Kelas Diajar */}
-        <div className="relative pt-3 grid grid-cols-2 divide-x divide-slate-200/80 items-center">
-          <div className="flex items-center gap-2.5 pr-2 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-700 shrink-0">
+        <div className="relative pt-2.5 grid grid-cols-2 divide-x divide-slate-200/80 items-center">
+          <div className="flex items-center gap-2 pr-2 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-sky-50 border border-sky-200/80 flex items-center justify-center text-sky-700 shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="block text-[11px] font-medium text-slate-500 truncate">
+              <span className="block text-[10.5px] font-medium text-slate-500 truncate leading-tight">
                 Mapel
               </span>
-              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate">
+              <span className="block text-xs sm:text-[13px] font-bold text-slate-900 truncate">
                 {activeSubjectName}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 pl-3 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
+          <div className="flex items-center gap-2 pl-3 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shrink-0">
               <Users className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="block text-[11px] font-medium text-slate-500 truncate">
+              <span className="block text-[10.5px] font-medium text-slate-500 truncate leading-tight">
                 Kelas Diajar
               </span>
-              <span className="block text-xs sm:text-sm font-bold text-slate-900 truncate tabular-nums">
+              <span className="block text-xs sm:text-[13px] font-bold text-slate-900 truncate tabular-nums">
                 {selectedClassIds.length} Kelas ({totalStudentsAllClasses} Siswa)
               </span>
             </div>
@@ -1790,47 +1787,55 @@ const handleExportAllClasses = () => {
         </div>
       )}
 
-      {/* 2. PRIMARY ACTIONS: TAMBAH KELAS & UNDUH EXCEL MENCOLOK */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {/* 2. PRIMARY ACTIONS: 2 TOMBOL SEJAJAR DALAM 1 BARIS */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={handleOpenAddClassModal}
-          className="w-full py-3.5 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base flex items-center justify-between shadow-sm cursor-pointer transition-all"
+          className="w-full min-h-[46px] sm:min-h-[52px] py-2 px-2.5 sm:px-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 active:scale-[0.99] text-white flex items-center justify-between gap-1.5 sm:gap-2.5 shadow-sm cursor-pointer transition-all"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Plus className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="truncate">
-              Tambah Kelas
-            </span>
+          <div className="flex items-center gap-2 min-w-0 text-left">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/20 border border-white/25 flex items-center justify-center shrink-0">
+              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[11.5px] sm:text-[13px] font-bold tracking-tight leading-tight truncate">
+                Tambah Kelas
+              </span>
+              <span className="hidden sm:block text-[10px] font-medium text-sky-100 leading-tight truncate mt-0.5">
+                Tambahkan kelas yang diajar
+              </span>
+            </div>
           </div>
-          <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-white/85 hidden sm:block" />
         </button>
 
         <button
           type="button"
           onClick={() => setDownloadChoiceOpen(true)}
-          className="w-full py-3 px-4 sm:px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white flex items-center justify-between gap-3 shadow-md shadow-amber-500/25 ring-2 ring-amber-300/70 cursor-pointer transition-all"
+          className="w-full min-h-[46px] sm:min-h-[52px] py-2 px-2.5 sm:px-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.99] text-white flex items-center justify-between gap-1.5 sm:gap-2.5 shadow-sm cursor-pointer transition-all"
           title="Unduh file Excel hasil analisis agar arsip aman di perangkat Anda"
         >
-          <div className="flex items-center gap-3 min-w-0 text-left">
-            <div className="w-9 h-9 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-2 min-w-0 text-left">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-white/20 border border-white/25 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <span className="block text-sm sm:text-[15px] font-extrabold tracking-tight leading-tight truncate">
-                Unduh File Excel (.xlsx)
+              <span className="block text-[11.5px] sm:text-[13px] font-bold tracking-tight leading-tight truncate">
+                <span className="sm:hidden">Unduh Excel</span>
+                <span className="hidden sm:inline">Unduh File Excel (.xlsx)</span>
               </span>
-              <span className="block text-[10.5px] font-semibold text-amber-100 leading-tight truncate mt-0.5">
-                Wajib unduh &amp; simpan ke HP/Laptop
+              <span className="hidden sm:block text-[10px] font-medium text-amber-100 leading-tight truncate mt-0.5">
+                Simpan cadangan ke perangkat
               </span>
             </div>
           </div>
-          <Download className="w-5 h-5 shrink-0" />
+          <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-white/85 hidden sm:block" />
         </button>
       </div>
 
       {/* 3. 3-COLUMN QUICK ACTION ROW */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => {
@@ -1845,11 +1850,11 @@ const handleExportAllClasses = () => {
               targetClassSession: activeClassSession,
             });
           }}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          className="py-2.5 px-1.5 sm:px-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.98] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
           title="Buka file Excel nilai untuk kelas ini"
         >
           <FolderUp className="w-4 h-4 text-sky-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
+          <span className="text-[11px] font-semibold leading-tight truncate max-w-full">
             Buka Excel
           </span>
         </button>
@@ -1857,12 +1862,12 @@ const handleExportAllClasses = () => {
         <button
           type="button"
           onClick={() => setSendChoiceOpen(true)}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
+          className="py-2.5 px-1.5 sm:px-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.98] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer"
           title="Kirim hasil analisis ke Pak Zaki"
         >
           <Send className="w-4 h-4 text-sky-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            Kirim ke Pak Zaki
+          <span className="text-[11px] font-semibold leading-tight truncate max-w-full">
+            Kirim Admin
           </span>
         </button>
 
@@ -1870,24 +1875,24 @@ const handleExportAllClasses = () => {
           type="button"
           onClick={handleGenerateTransferCodeForActiveClass}
           disabled={isGeneratingCode}
-          className="py-2.5 px-1.5 sm:px-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.97] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
+          className="py-2.5 px-1.5 sm:px-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200/90 active:scale-[0.98] text-slate-800 flex flex-col items-center justify-center gap-1 text-center transition-all cursor-pointer disabled:opacity-50"
           title="Buat kode 6-digit untuk pindah HP/laptop"
         >
           <ArrowRightLeft className="w-4 h-4 text-sky-700" />
-          <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-            {isGeneratingCode ? 'Bentar...' : 'Pindah HP/Laptop'}
+          <span className="text-[11px] font-semibold leading-tight truncate max-w-full">
+            {isGeneratingCode ? 'Bentar...' : 'Pindah HP'}
           </span>
         </button>
       </div>
 
       {batchDownloadStatus && (
-        <div className="text-xs font-semibold text-sky-900 bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-xl">
+        <div className="text-[11px] font-semibold text-sky-900 bg-sky-50 border border-sky-200 px-3 py-2 rounded-xl">
           {batchDownloadStatus}
         </div>
       )}
 
       {/* 4. 2-COLUMN SECONDARY ACTION ROW */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => {
@@ -1895,7 +1900,7 @@ const handleExportAllClasses = () => {
               onOpenSubjectStats(activeClassSession, activeSubjectInSession);
             }
           }}
-          className="py-3 px-3 rounded-2xl bg-[#FFF9EC] hover:bg-[#FFF2D6] border border-[#FBE3B3] active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+          className="h-10 px-3 rounded-xl bg-[#FFF9EC] hover:bg-[#FFF2D6] border border-[#FBE3B3] active:scale-[0.98] text-slate-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
         >
           <BarChart3 className="w-4 h-4 text-amber-600 shrink-0" />
           <span className="truncate">Rekap Mapel</span>
@@ -1904,7 +1909,7 @@ const handleExportAllClasses = () => {
         <button
           type="button"
           onClick={() => setShowWorkspaceSettingsModal(true)}
-          className="py-3 px-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.98] text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+          className="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.98] text-slate-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
         >
           <Settings2 className="w-4 h-4 text-slate-600 shrink-0" />
           <span className="truncate">Atur Mapel &amp; Soal</span>
@@ -1912,12 +1917,12 @@ const handleExportAllClasses = () => {
       </div>
 
       {/* 5. BOTTOM EXPANDABLE LIST CARD: DAFTAR KELAS YANG ANDA AJAR */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900">
+          <h3 className="text-[13px] sm:text-sm font-bold text-slate-900">
             Daftar Kelas yang Anda Ajar
           </h3>
-          <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold tabular-nums shrink-0">
+          <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-semibold tabular-nums shrink-0">
             {selectedClassIds.length} Kelas
           </span>
         </div>
@@ -1945,43 +1950,43 @@ const handleExportAllClasses = () => {
                 key={cId}
                 type="button"
                 onClick={() => handleOpenClassDirect(cId)}
-                className={`w-full text-left rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                className={`w-full text-left rounded-xl border p-3 flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
                   isCompleted
                     ? 'bg-[#F1FBF6] border-[#BBEAD2] hover:border-emerald-400'
                     : isActive
-                    ? 'bg-sky-50/60 border-sky-400 ring-1 ring-sky-500/20'
+                    ? 'bg-sky-50/60 border-sky-400'
                     : 'bg-white border-slate-200 hover:border-sky-300 hover:bg-slate-50/70'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-slate-900 truncate">
+                    <span className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
                       Kelas {cId}
                     </span>
                     {isActive && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-semibold shrink-0">
+                      <span className="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-semibold shrink-0 leading-none">
                         Aktif
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 truncate mt-0.5 tabular-nums">
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5 tabular-nums">
                     {waliKelas ? `Wali: ${waliKelas} · ` : ''}
                     {totalCount} Siswa
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   {isCompleted ? (
-                    <span className="px-2.5 py-1 rounded-full bg-[#D8F5E5] text-[#047857] text-xs font-semibold inline-flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span className="px-2 py-0.5 rounded-full bg-[#D8F5E5] text-[#047857] text-[11px] font-semibold inline-flex items-center gap-1">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
                       <span>Selesai</span>
                     </span>
                   ) : (
                     <div className="text-right space-y-1">
-                      <span className="block text-xs font-bold text-slate-700 tabular-nums">
+                      <span className="block text-[11px] font-bold text-slate-700 tabular-nums">
                         {completedCount} / {totalCount} ({percent}%)
                       </span>
-                      <div className="w-20 sm:w-24 h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="w-16 sm:w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-sky-600 rounded-full transition-all"
                           style={{ width: `${percent}%` }}

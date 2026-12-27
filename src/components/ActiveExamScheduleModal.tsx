@@ -1654,7 +1654,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                           value={p.code}
                           onChange={(e) => handleUpdateProctorCode(pIdx, 'code', e.target.value)}
                           placeholder="Kode"
-                          className={`w-12 text-center font-black text-xs rounded-lg py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 ${colorCfg.badge} border`}
+                          className={`w-12 text-center font-semibold text-xs rounded-lg py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 ${colorCfg.badge} border`}
                           maxLength={4}
                           title="Kode Guru (misal: A, B, C...)"
                         />
@@ -1804,14 +1804,14 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                           onMouseLeave={() => setHoveredSpotlightCode(null)}
                           className={`px-2 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-1.5 cursor-pointer transition-all ${
                             isSelected
-                              ? 'bg-emerald-600 text-white border-emerald-700 font-black shadow-md scale-105 ring-2 ring-emerald-500/30 z-10'
+                              ? 'bg-emerald-600 text-white border-emerald-700 font-bold shadow-md scale-105 ring-2 ring-emerald-500/30 z-10'
                               : t.totalSessions === 0
                               ? 'bg-slate-100 border-slate-200 text-slate-400 hover:border-slate-300'
                               : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40 font-medium'
                           }`}
                           title={`${t.name} [${t.code}]: ${t.totalSessions} Sesi - Klik/hover untuk menyorot`}
                         >
-                          <span className={`w-5 h-5 rounded-lg text-[11px] flex items-center justify-center font-black ${
+                          <span className={`w-5 h-5 rounded-lg text-[11px] flex items-center justify-center font-semibold ${
                             isSelected ? 'bg-white text-emerald-700' : `${teacherColor.badge} border`
                           }`}>
                             {t.code}
@@ -1904,7 +1904,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                           {editRooms.map((rm) => (
                             <th
                               key={rm}
-                              className="py-2.5 px-0.5 text-center min-w-[36px] sm:min-w-[40px] bg-slate-100 text-emerald-700 font-black border-r border-slate-200 last:border-r-0"
+                              className="py-2.5 px-0.5 text-center min-w-[36px] sm:min-w-[40px] bg-slate-100 text-emerald-700 font-bold border-r border-slate-200 last:border-r-0"
                             >
                               <div className="flex items-center justify-center">
                                 <span className="text-[11px] font-bold">R.{rm}</span>
@@ -2036,7 +2036,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                                           value={codeVal}
                                           onChange={(e) => handleUpdateRoomCode(rIdx, rm, e.target.value)}
                                           placeholder="—"
-                                          className={`w-full max-w-[36px] sm:max-w-[40px] h-7 text-center font-black text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer ${cellStyle}`}
+                                          className={`w-full max-w-[36px] sm:max-w-[40px] h-7 text-center font-semibold text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all cursor-pointer ${cellStyle}`}
                                           maxLength={3}
                                           title={
                                             teacher
@@ -2295,12 +2295,12 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                             onMouseLeave={() => setHoveredSpotlightCode(null)}
                             className={`px-2 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-1.5 cursor-pointer transition-all ${
                               isSelected || isPopupOpen
-                                ? 'bg-emerald-600 text-white border-emerald-700 font-black shadow-md scale-105 ring-2 ring-emerald-500/30 z-10'
+                                ? 'bg-emerald-600 text-white border-emerald-700 font-bold shadow-md scale-105 ring-2 ring-emerald-500/30 z-10'
                                 : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40 font-medium'
                             }`}
                             title={`${p.name} [${p.code}]: ${p.totalSessions} Sesi - Klik untuk melihat ringkasan jadwal`}
                           >
-                            <span className={`w-5 h-5 rounded-lg text-[11px] flex items-center justify-center font-black ${
+                            <span className={`w-5 h-5 rounded-lg text-[11px] flex items-center justify-center font-semibold ${
                               isSelected || isPopupOpen ? 'bg-white text-emerald-700' : `${teacherColor.badge} border`
                             }`}>
                               {p.code}
@@ -2322,7 +2322,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2.5">
                           {singleMatchedTeacher && (
-                            <span className="w-8 h-8 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center shadow-2xs">
+                            <span className="w-8 h-8 rounded-lg bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center shadow-2xs">
                               {singleMatchedTeacher.code}
                             </span>
                           )}
@@ -2501,7 +2501,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                                           }`}>
                                             R.{rm}
                                           </span>
-                                          <span className={`text-xs font-black mt-1 leading-none ${
+                                          <span className={`text-xs font-semibold mt-1 leading-none ${
                                             isSpotlight ? 'text-white' : isAssigned ? 'text-slate-900' : 'text-slate-400'
                                           }`}>
                                             {codeVal || '—'}
@@ -2516,7 +2516,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                                 {highlightedCode && (
                                   <div className="pt-2.5 flex items-center justify-between text-xs bg-amber-50 -mx-4 -mb-4 px-4 py-2.5 rounded-b-2xl border-t border-amber-200">
                                     <div className="flex items-center gap-2">
-                                      <span className="w-6 h-6 rounded-md bg-amber-500 text-white font-black text-xs flex items-center justify-center flex-shrink-0">
+                                      <span className="w-6 h-6 rounded-md bg-amber-500 text-white font-semibold text-xs flex items-center justify-center flex-shrink-0">
                                         {highlightedCode}
                                       </span>
                                       <span className="font-bold text-amber-900 text-xs truncate">
@@ -2563,7 +2563,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                                   return (
                                     <th
                                       key={rm}
-                                      className={`py-3.5 px-2 text-center min-w-[44px] max-w-[54px] font-black text-xs ${gradeCfg.headerBg} ${gradeCfg.headerBorder} ${gradeCfg.headerText} print:bg-slate-200 print:text-black print:border-black`}
+                                      className={`py-3.5 px-2 text-center min-w-[44px] max-w-[54px] font-semibold text-xs ${gradeCfg.headerBg} ${gradeCfg.headerBorder} ${gradeCfg.headerText} print:bg-slate-200 print:text-black print:border-black`}
                                     >
                                       {rm}
                                     </th>
@@ -2698,7 +2698,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                                                     ? `Kode [${codeVal}]: ${teacher.name} (${teacher.subjectOrRole || 'Pengawas'}) - Klik untuk ringkasan jadwal`
                                                     : `Kode Guru: ${codeVal}`
                                                 }
-                                                className={`w-8 h-8 mx-auto rounded-lg text-xs font-black flex items-center justify-center transition-all cursor-pointer ${cellStyle} print:bg-none print:border-none print:text-black`}
+                                                className={`w-8 h-8 mx-auto rounded-lg text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${cellStyle} print:bg-none print:border-none print:text-black`}
                                               >
                                                 {codeVal}
                                               </button>
@@ -2781,7 +2781,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span
-                                  className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-xs font-black flex-shrink-0 border print:border-black print:text-black ${
+                                  className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-xs font-semibold flex-shrink-0 border print:border-black print:text-black ${
                                     isSelected
                                       ? 'bg-emerald-600 text-white border-emerald-700'
                                       : teacherColor.badge
@@ -2874,7 +2874,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                                 {/* Card Header: Kode Guru & Nama */}
                                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className={`w-8 h-8 rounded-lg ${teacherColor.badge} border text-xs font-black flex items-center justify-center flex-shrink-0`}>
+                                    <span className={`w-8 h-8 rounded-lg ${teacherColor.badge} border text-xs font-semibold flex items-center justify-center flex-shrink-0`}>
                                       {item.code}
                                     </span>
                                     <div className="min-w-0">
@@ -3037,7 +3037,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
               {/* Header Pop-up */}
               <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-10 h-10 rounded-xl ${teacherColor.badge} border flex items-center justify-center text-sm font-black flex-shrink-0`}>
+                  <div className={`w-10 h-10 rounded-xl ${teacherColor.badge} border flex items-center justify-center text-sm font-bold flex-shrink-0`}>
                     {teacherCode}
                   </div>
                   <div className="min-w-0">
@@ -3301,7 +3301,7 @@ export const ActiveExamScheduleModal: React.FC<ActiveExamScheduleModalProps> = (
                             key={p.code}
                             className={`text-[11px] px-2 py-0.5 rounded-md border ${pColor.badge} flex items-center gap-1.5`}
                           >
-                            <strong className="font-black">{p.code}</strong>
+                            <strong className="font-bold">{p.code}</strong>
                             <span className="truncate max-w-[120px]">{p.name}</span>
                           </span>
                         );

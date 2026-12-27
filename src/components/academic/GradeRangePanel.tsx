@@ -358,22 +358,22 @@ export const GradeRangePanel: React.FC<GradeRangePanelProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   <tr className="bg-emerald-50/30 hover:bg-emerald-50/60 transition-colors">
-                    <td className="py-2 px-3 text-center font-black text-emerald-700">A</td>
+                    <td className="py-2 px-3 text-center font-bold text-emerald-700">A</td>
                     <td className="py-2 px-3 text-center font-bold text-slate-800">{config.minA} – 100</td>
                     <td className="py-2 px-3 text-emerald-800 font-semibold">{config.labels.A}</td>
                   </tr>
                   <tr className="bg-sky-50/30 hover:bg-sky-50/60 transition-colors">
-                    <td className="py-2 px-3 text-center font-black text-sky-700">B</td>
+                    <td className="py-2 px-3 text-center font-bold text-sky-700">B</td>
                     <td className="py-2 px-3 text-center font-bold text-slate-800">{config.minB} – {config.minA - 1}</td>
                     <td className="py-2 px-3 text-sky-800 font-semibold">{config.labels.B}</td>
                   </tr>
                   <tr className="bg-amber-50/30 hover:bg-amber-50/60 transition-colors">
-                    <td className="py-2 px-3 text-center font-black text-amber-700">C</td>
+                    <td className="py-2 px-3 text-center font-bold text-amber-700">C</td>
                     <td className="py-2 px-3 text-center font-bold text-slate-800">{config.minC} – {config.minB - 1}</td>
                     <td className="py-2 px-3 text-amber-800 font-semibold">{config.labels.C}</td>
                   </tr>
                   <tr className="bg-rose-50/30 hover:bg-rose-50/60 transition-colors">
-                    <td className="py-2 px-3 text-center font-black text-rose-700">D</td>
+                    <td className="py-2 px-3 text-center font-bold text-rose-700">D</td>
                     <td className="py-2 px-3 text-center font-bold text-slate-800">0 – {config.minC - 1}</td>
                     <td className="py-2 px-3 text-rose-800 font-semibold">{config.labels.D}</td>
                   </tr>
@@ -419,7 +419,7 @@ export const GradeRangePanel: React.FC<GradeRangePanelProps> = ({
                   <span className="text-[10px] uppercase font-bold text-slate-500">Predikat Hasil:</span>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span
-                      className={`text-xl font-black px-2.5 py-0.5 rounded-lg border ${
+                      className={`text-xl font-bold px-2.5 py-0.5 rounded-lg border ${
                         simulatedPredicate === 'A'
                           ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                           : simulatedPredicate === 'B'

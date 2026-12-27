@@ -129,7 +129,7 @@ export const JadwalPelajaranGeneratorModal: React.FC<JadwalPelajaranGeneratorMod
             <div className="min-w-[900px] bg-white text-slate-900 p-6 rounded-xl shadow-sm border border-slate-200 font-sans text-xs">
               {/* Title Header */}
               <div className="text-center mb-5">
-                <h1 className="text-base font-black tracking-wide uppercase">JADWAL PELAJARAN</h1>
+                <h1 className="text-base font-bold tracking-wide uppercase">JADWAL PELAJARAN</h1>
                 <h2 className="text-sm font-bold uppercase">SDIT AL FIKRI</h2>
                 <p className="text-xs font-semibold uppercase">TAHUN PELAJARAN {schoolYear}</p>
               </div>
@@ -158,7 +158,7 @@ export const JadwalPelajaranGeneratorModal: React.FC<JadwalPelajaranGeneratorMod
                       {idx === 0 && (
                         <td
                           rowSpan={sessions.length}
-                          className="border border-slate-900 text-center font-black text-2xl bg-slate-50"
+                          className="border border-slate-900 text-center font-bold text-2xl bg-slate-50"
                         >
                           {selectedClass}
                         </td>

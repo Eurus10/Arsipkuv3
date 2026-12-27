@@ -826,7 +826,7 @@ const StudentDatabaseView: React.FC<
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight font-heading flex items-center gap-2">
               <span>Database Peserta Didik Multi-Sekolah</span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-teal-50 text-teal-700 border border-teal-200">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-teal-50 text-teal-700 border border-teal-200">
                 Admin Secure
               </span>
             </h1>
@@ -871,7 +871,7 @@ const StudentDatabaseView: React.FC<
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2.5 text-xs font-extrabold text-white transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition-all cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Siswa</span>
@@ -913,7 +913,7 @@ const StudentDatabaseView: React.FC<
           <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             Total Siswa ({selectedSchool || 'Semua Sekolah'})
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-slate-900 font-heading">
+          <div className="mt-2 text-3xl font-bold text-slate-900 font-heading">
             {filteredStudents.length}
             {selectedSchool && (
               <span className="text-sm font-normal text-slate-500 ml-2">/ {totalStudents}</span>
@@ -929,7 +929,7 @@ const StudentDatabaseView: React.FC<
           <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             Ekosistem Sekolah
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-cyan-700 font-heading">
+          <div className="mt-2 text-3xl font-bold text-cyan-700 font-heading">
             {schoolsList.length}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
@@ -942,7 +942,7 @@ const StudentDatabaseView: React.FC<
           <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             Total Rombel Aktif
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-amber-700 font-heading">
+          <div className="mt-2 text-3xl font-bold text-amber-700 font-heading">
             {Object.keys(classStatistics).length}
           </div>
           <div className="mt-1 text-[11px] text-slate-500">
@@ -960,7 +960,7 @@ const StudentDatabaseView: React.FC<
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
             </span>
-            <span className="text-xl font-black text-emerald-700 tracking-tight">Real-Time</span>
+            <span className="text-xl font-bold text-emerald-700 tracking-tight">Real-Time</span>
           </div>
           <div className="mt-1 text-[11px] text-emerald-700 font-medium flex items-center gap-1">
             <Activity className="w-3.5 h-3.5 text-emerald-600" />
@@ -1024,7 +1024,7 @@ const StudentDatabaseView: React.FC<
             {selectedSchool && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200">
                 Sekolah: {selectedSchool}
-                <button onClick={() => setSelectedSchool('')} className="hover:text-cyan-950 cursor-pointer ml-1 font-black">
+                <button onClick={() => setSelectedSchool('')} className="hover:text-cyan-950 cursor-pointer ml-1 font-semibold">
                   ×
                 </button>
               </span>
@@ -1032,7 +1032,7 @@ const StudentDatabaseView: React.FC<
             {selectedClass && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
                 Kelas: {getClassName(selectedClass)}
-                <button onClick={() => setSelectedClass('')} className="hover:text-teal-950 cursor-pointer ml-1 font-black">
+                <button onClick={() => setSelectedClass('')} className="hover:text-teal-950 cursor-pointer ml-1 font-semibold">
                   ×
                 </button>
               </span>
@@ -1040,7 +1040,7 @@ const StudentDatabaseView: React.FC<
             {search && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                 Kata kunci: "{search}"
-                <button onClick={() => setSearch('')} className="hover:text-slate-900 cursor-pointer ml-1 font-black">
+                <button onClick={() => setSearch('')} className="hover:text-slate-900 cursor-pointer ml-1 font-semibold">
                   ×
                 </button>
               </span>
@@ -1136,7 +1136,7 @@ const StudentDatabaseView: React.FC<
                           </h4>
                           {student.gender && (
                             <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                              className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                 student.gender === 'L'
                                   ? 'bg-blue-50 text-blue-700 border border-blue-200'
                                   : 'bg-pink-50 text-pink-700 border border-pink-200'
@@ -1147,7 +1147,7 @@ const StudentDatabaseView: React.FC<
                           )}
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
                             Kelas {getClassName(student.classId)}
                           </span>
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-cyan-50 text-cyan-800 border border-cyan-200">
@@ -1214,7 +1214,7 @@ const StudentDatabaseView: React.FC<
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                     <th className="py-3.5 px-6 w-12">No</th>
                     <th className="py-3.5 px-6">Nama Peserta Didik</th>
                     <th className="py-3.5 px-3 w-28">NIM</th>
@@ -1259,7 +1259,7 @@ const StudentDatabaseView: React.FC<
                         </td>
                       <td className="py-3.5 px-3 text-center">
                         {student.gender ? (
-                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${student.gender === 'L' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-pink-50 text-pink-700 border border-pink-200'}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${student.gender === 'L' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-pink-50 text-pink-700 border border-pink-200'}`}>
                             {student.gender}
                           </span>
                         ) : (
@@ -1276,7 +1276,7 @@ const StudentDatabaseView: React.FC<
                         )}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
                           Kelas {getClassName(student.classId)}
                         </span>
                       </td>
@@ -1379,7 +1379,7 @@ const StudentDatabaseView: React.FC<
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Simpan Sekolah</span>
@@ -1493,7 +1493,7 @@ const StudentDatabaseView: React.FC<
                 <button
                   type="submit"
                   disabled={isEditingSchool}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 text-xs font-extrabold flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   {isEditingSchool ? (
                     <>
@@ -1785,7 +1785,7 @@ const StudentDatabaseView: React.FC<
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
@@ -1830,7 +1830,7 @@ const StudentDatabaseView: React.FC<
             <div className="p-6 space-y-4">
               <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 leading-relaxed">
                 Anda akan menghapus seluruh data peserta didik yang terdaftar pada sekolah:
-                <div className="font-extrabold text-sm text-slate-900 mt-1.5 flex items-center gap-1.5">
+                <div className="font-bold text-sm text-slate-900 mt-1.5 flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-cyan-600" />
                   <span>{schoolToDelete}</span>
                 </div>
@@ -1854,7 +1854,7 @@ const StudentDatabaseView: React.FC<
                 type="button"
                 onClick={handleConfirmDeleteSchool}
                 disabled={isDeletingSchool}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
               >
                 {isDeletingSchool && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>
@@ -1974,7 +1974,7 @@ const StudentDatabaseView: React.FC<
                 type="button"
                 onClick={handleConfirmDeleteAll}
                 disabled={isDeletingAll}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
               >
                 {isDeletingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>

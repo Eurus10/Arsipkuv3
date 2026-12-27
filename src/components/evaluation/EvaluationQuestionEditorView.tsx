@@ -260,7 +260,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
               <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Mode Editor Soal
               </span>
-              <h2 className="text-base font-black text-slate-900">
+              <h2 className="text-base font-bold text-slate-900">
                 {pkg.subjectName} • Kelas {pkg.className}
               </h2>
             </div>
@@ -280,7 +280,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
           <button
             type="button"
             onClick={handleSave}
-            className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shadow-sm"
+            className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-all shadow-sm"
           >
             <Save className="w-4 h-4" />
             Simpan Perubahan
@@ -308,7 +308,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
             onClick={() => setActiveTab('needs-image')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'needs-image'
-                ? 'bg-amber-500 text-white font-black shadow-sm'
+                ? 'bg-amber-500 text-white font-bold shadow-sm'
                 : 'text-amber-700 hover:bg-amber-50'
             }`}
           >
@@ -400,7 +400,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 mb-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span
-                    className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center ${
+                    className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center ${
                       needsImage
                         ? 'bg-amber-500 text-white shadow-sm'
                         : 'bg-emerald-700 text-white'
@@ -421,7 +421,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
 
                   {/* BADGE KHUSUS PERLU GAMBAR */}
                   {needsImage && (
-                    <span className="text-[11px] font-black px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
                       <ImageIcon className="w-3.5 h-3.5" />
                       {hasImage ? 'GAMBAR TERPASANG' : 'PERLU SISIPAN GAMBAR'}
                     </span>
@@ -584,7 +584,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                           className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200"
                         >
                           <span
-                            className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
+                            className={`w-6 h-6 rounded-lg text-xs font-semibold flex items-center justify-center shrink-0 ${
                               q.answerKey === opt.key
                                 ? 'bg-emerald-600 text-white'
                                 : 'bg-slate-200 text-slate-700'
@@ -654,7 +654,7 @@ export const EvaluationQuestionEditorView: React.FC<EvaluationQuestionEditorView
                 <Trash2 className="w-4 h-4 text-rose-600" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900">Hapus Butir Soal ini?</h3>
+                <h3 className="text-sm font-bold text-slate-900">Hapus Butir Soal ini?</h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">Soal akan dihapus dari daftar naskah.</p>
               </div>
             </div>

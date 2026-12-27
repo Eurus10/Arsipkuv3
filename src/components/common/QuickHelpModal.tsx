@@ -86,7 +86,7 @@ export const QuickHelpModal: React.FC<QuickHelpModalProps> = ({
               key={idx}
               className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80"
             >
-              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+              <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
                 {idx + 1}
               </div>
               <div className="min-w-0">

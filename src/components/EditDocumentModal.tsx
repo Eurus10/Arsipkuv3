@@ -445,7 +445,7 @@ export const EditDocumentModal: React.FC<EditDocumentModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Target Penerima
+                  Penerima Sertifikat
                 </label>
                 <select
                   value={recipient}

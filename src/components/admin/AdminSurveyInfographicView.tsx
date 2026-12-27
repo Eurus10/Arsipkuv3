@@ -366,7 +366,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <h2
                   style={{
                     fontSize: '26px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     lineHeight: 1.2,
                     margin: 0,
                     color: '#ffffff',
@@ -404,7 +404,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <div
                   style={{
                     fontSize: '28px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: '#fbbf24',
                     lineHeight: 1.15,
                     marginTop: '2px',
@@ -447,7 +447,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <div
                   style={{
                     fontSize: '22px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: '#0f172a',
                     marginTop: '4px',
                     fontVariantNumeric: 'tabular-nums',
@@ -474,7 +474,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <div
                   style={{
                     fontSize: '22px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: '#d97706',
                     marginTop: '4px',
                     fontVariantNumeric: 'tabular-nums',
@@ -501,7 +501,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <div
                   style={{
                     fontSize: '18px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: '#0f172a',
                     marginTop: '6px',
                   }}
@@ -527,7 +527,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <div
                   style={{
                     fontSize: '22px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: '#0f172a',
                     marginTop: '4px',
                     fontVariantNumeric: 'tabular-nums',
@@ -562,7 +562,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 <div
                   style={{
                     fontSize: '13px',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     color: '#0f172a',
                     marginBottom: '14px',
                   }}
@@ -592,7 +592,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                           <div
                             style={{
                               fontSize: '12px',
-                              fontWeight: 800,
+                              fontWeight: 700,
                               color: '#b45309',
                               fontVariantNumeric: 'tabular-nums',
                               whiteSpace: 'nowrap',
@@ -650,7 +650,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                   <div
                     style={{
                       fontSize: '13px',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       color: '#0f172a',
                       marginBottom: '10px',
                     }}
@@ -731,7 +731,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                   <div
                     style={{
                       fontSize: '13px',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       color: '#0f172a',
                       marginBottom: '10px',
                     }}
@@ -806,7 +806,7 @@ export const AdminSurveyInfographicView: React.FC<AdminSurveyInfographicViewProp
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
                     5. {textQuestion?.shortLabel || 'Usulan Fitur PaJek'} &amp; Aspirasi Guru
                   </div>
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>

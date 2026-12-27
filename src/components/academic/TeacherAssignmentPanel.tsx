@@ -767,12 +767,12 @@ export const TeacherAssignmentPanel: React.FC<TeacherAssignmentPanelProps> = ({ 
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           {hasHomeroom && (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
                               Wali Kelas
                             </span>
                           )}
                           {subjectGroupsArray.length > 0 && (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                               Mapel ({subjectGroupsArray.length})
                             </span>
                           )}
@@ -799,7 +799,7 @@ export const TeacherAssignmentPanel: React.FC<TeacherAssignmentPanelProps> = ({ 
                                   }`}
                                 >
                                   <span>{cls?.name || `Kelas ${lvl?.grade ?? ''}`}</span>
-                                  {!assignment.active && <span className="text-[9px] text-rose-500 font-normal">(Off)</span>}
+                                  {!assignment.active && <span className="text-[11px] text-rose-500 font-normal">(Off)</span>}
                                   
                                   <div className="flex items-center gap-0.5 ml-1 pl-1 border-l border-amber-300">
                                     <button
@@ -860,7 +860,7 @@ export const TeacherAssignmentPanel: React.FC<TeacherAssignmentPanelProps> = ({ 
                                     >
                                       <span>{cls?.name || assignment.class_id}</span>
                                       {!assignment.active && (
-                                        <span className="text-[9px] text-rose-500 font-normal">(Off)</span>
+                                        <span className="text-[11px] text-rose-500 font-normal">(Off)</span>
                                       )}
 
                                       <div className="flex items-center gap-0.5 ml-1 pl-1 border-l border-emerald-200">

@@ -1009,13 +1009,13 @@ export async function updateSingleSubjectStatus(
 
   let logText = '';
   if (status === 'telah_diprint') {
-    logText = `🖨️ Pak Zaki (Admin) menandai mapel ${subjectName} (${sub.className}): Selesai dicetak fisik di TU.`;
+    logText = `✓ ${subjectName} · Sudah diprint`;
   } else if (status === 'disetujui') {
-    logText = `✅ Pak Zaki (Admin) menyetujui lembar analisis mapel ${subjectName} (${sub.className}).`;
+    logText = `✓ ${subjectName} · Disetujui`;
   } else if (status === 'revisi') {
-    logText = `⚠️ Pak Zaki (Admin) meminta revisi mapel ${subjectName} (${sub.className}).${adminNote ? ` Catatan: "${adminNote}"` : ''}`;
+    logText = `Revisi ${subjectName}${adminNote ? ` — Catatan: "${adminNote}"` : ''}`;
   } else {
-    logText = `⏳ Status mapel ${subjectName} (${sub.className}) dikembalikan ke antrean menunggu.`;
+    logText = `${subjectName} · Menunggu`;
   }
 
   const sysMsg: SubmissionChatMessage = {
@@ -1114,13 +1114,13 @@ export async function updateAnalysisSubmissionStatus(
 
   let systemText = '';
   if (status === 'telah_diprint') {
-    systemText = '🖨️ Berkas analisis telah selesai dicetak fisik oleh Pak Zaki (Admin TU).';
+    systemText = '✓ Sudah diprint';
   } else if (status === 'disetujui') {
-    systemText = '✅ Lembar analisis soal telah disetujui oleh Pak Zaki (Admin).';
+    systemText = '✓ Disetujui';
   } else if (status === 'revisi') {
-    systemText = `⚠️ Pak Zaki (Admin) meminta revisi berkas analisis ini.${adminNote ? ` Catatan: "${adminNote}"` : ''}`;
+    systemText = `Perlu revisi${adminNote ? ` — Catatan: "${adminNote}"` : ''}`;
   } else {
-    systemText = '⏳ Berkas dikembalikan ke status antrean menunggu.';
+    systemText = 'Menunggu dicek';
   }
 
   let updatedSubjectStatuses: Record<string, SubjectPrintStatus> | undefined;
