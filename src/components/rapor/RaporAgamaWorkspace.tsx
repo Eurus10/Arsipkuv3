@@ -549,6 +549,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
           schoolYear,
           semester,
           className: selectedClass,
+          forceRefresh: Boolean(opts?.forceRefreshMeta),
         });
         setScoresMap(map);
         setPendingUpdates({});
@@ -1522,7 +1523,7 @@ export const RaporAgamaWorkspace: React.FC<RaporAgamaWorkspaceProps> = ({
                 </>
               ) : (
                 <>
-                  <strong>Penyimpanan sementara di perangkat ini.</strong> Jangan lupa klik <strong>Unduh Excel (.xlsx)</strong> setelah selesai mengisi nilai agar berkas Anda aman.
+                  <strong>Data sementara di perangkat ini.</strong> Jangan lupa klik <strong>Unduh Excel (.xlsx)</strong> setelah selesai.
                 </>
               )}
             </div>

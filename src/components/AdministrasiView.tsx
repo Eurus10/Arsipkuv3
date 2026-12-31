@@ -537,12 +537,11 @@ export const AdministrasiView: React.FC<AdministrasiViewProps> = () => {
               'Tunggu beberapa detik hingga dokumen selesai disusun dan tampil di layar untuk Anda periksa.',
           },
           {
-            title: 'Wajib Unduh File ke HP / Laptop',
-            description:
-              'Klik tombol Unduh Word/Excel/PDF agar file tersimpan aman di perangkat Anda sendiri untuk dicetak.',
+            title: 'Unduh File Setelah Selesai',
+            description: 'Unduh Word/Excel/PDF ke perangkat Anda.',
           },
         ]}
-        tipText="Hasil pembuatan dokumen tidak disimpan otomatis selamanya di Admin. Pastikan selalu mengunduh berkas setelah selesai."
+        tipText="Selalu unduh berkas setelah selesai, karena tidak disimpan permanen."
       />
     </div>
   );

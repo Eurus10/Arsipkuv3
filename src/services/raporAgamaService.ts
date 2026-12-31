@@ -35,6 +35,8 @@ const LOCAL_ITEMS_KEY = 'sdit_rapor_agama_items_v1';
 const LOCAL_META_TTL_KEY = 'sdit_rapor_agama_meta_ts_v1';
 const LOCAL_SCORES_PREFIX = 'sdit_rapor_agama_scores_v1_';
 const META_CACHE_TTL_MS = 20 * 60 * 1000; // 20 menit cache metadata agar hemat egress
+const SCORES_CACHE_TTL_MS = 3 * 60 * 1000; // 3 menit cache skor per kelas dalam 1 sesi
+const scoresFetchedAtByKey = new Map<string, number>();
 
 type RaporAgamaSyncScope = 'settings' | 'mentors' | 'items' | 'scores';
 const syncErrorsByScope: Partial<Record<RaporAgamaSyncScope, string>> = {};
@@ -86,6 +88,7 @@ function isMetaCacheFresh(scope: 'settings' | 'mentors' | 'items'): boolean {
 }
 
 export function clearRaporAgamaMetaCache(): void {
+  scoresFetchedAtByKey.clear();
   try {
     localStorage.removeItem(LOCAL_META_TTL_KEY);
   } catch {
@@ -660,13 +663,22 @@ export async function fetchRaporAgamaClassScores(params: {
   schoolYear: string;
   semester: 'Ganjil' | 'Genap';
   className: string;
+  forceRefresh?: boolean;
 }): Promise<ClassScoresMap> {
-  const { schoolYear, semester, className } = params;
+  const { schoolYear, semester, className, forceRefresh = false } = params;
   const cacheKey = buildScoresCacheKey(schoolYear, semester, className);
   const localMap = safeReadJson<ClassScoresMap>(cacheKey, {});
 
   if (!isRaporAgamaSupabaseConfigured()) {
     return localMap;
+  }
+
+  // Hemat egress saat guru berpindah-pindah kelas/tab dalam 3 menit terakhir
+  if (!forceRefresh) {
+    const lastFetched = scoresFetchedAtByKey.get(cacheKey) || 0;
+    if (lastFetched > 0 && Date.now() - lastFetched < SCORES_CACHE_TTL_MS) {
+      return localMap;
+    }
   }
 
   try {
@@ -718,6 +730,7 @@ export async function fetchRaporAgamaClassScores(params: {
     });
 
     safeWriteJson(cacheKey, map);
+    scoresFetchedAtByKey.set(cacheKey, Date.now());
     return map;
   } catch (err) {
     console.warn('Error fetching Rapor Agama class scores:', err);
@@ -830,6 +843,7 @@ export async function saveRaporAgamaScoresBatch(params: {
   });
 
   safeWriteJson(cacheKey, currentMap);
+  scoresFetchedAtByKey.set(cacheKey, Date.now());
 
   return currentMap;
 }

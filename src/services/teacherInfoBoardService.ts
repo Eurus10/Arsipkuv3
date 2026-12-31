@@ -31,22 +31,19 @@ export interface TeacherInfoBoardConfig {
 
 export const DEFAULT_TEACHER_INFO_BOARD_CONFIG: TeacherInfoBoardConfig = {
   enabled: true,
-  badgeText: 'HIMBAUAN PENTING • BACA SEBELUM BEKERJA',
-  title: 'Web Ini Alat Bantu, Wajib Download Arsip Sendiri',
-  subtitle:
-    'Pengingat penting untuk seluruh Guru pengguna Arsipku (HP maupun Laptop)',
+  badgeText: 'PENGINGAT ARSIP',
+  title: 'Selalu Unduh File Anda',
+  subtitle: 'Arsipku hanya alat bantu hitung & buat dokumen.',
   highlightText:
-    'Portal Arsipku — khususnya Generator Analisis Soal & Rapor — hanya berfungsi sebagai tools (alat bantu kerja), BUKAN tempat penyimpanan arsip pribadi jangka panjang. Setiap selesai mengolah data, Bapak/Ibu WAJIB mengunduh (.xlsx / .docx) dan menyimpannya di HP, Laptop, atau Google Drive pribadi.',
+    'Data tidak disimpan permanen di web. Setelah selesai, langsung unduh file (.xlsx / .docx) ke HP atau laptop Anda.',
   points: [
-    'Setelah selesai mengisi Generator Analisis Soal atau Rapor, segera klik tombol Download Excel / Word agar file tersimpan aman di perangkat Anda.',
-    'Jangan mengandalkan data sementara di browser atau mengira arsip otomatis aman tersimpan permanen di akun Admin.',
-    'Data browser bisa hilang sewaktu-waktu saat ganti perangkat (HP/Laptop), hapus cache, atau pembersihan sistem berkala.',
-    'Fitur "Kirim ke Admin" hanya digunakan untuk antrean cetak/setoran resmi ke panitia — tetap simpan salinan pribadi Anda sendiri.',
+    'Unduh file setiap selesai bekerja agar tidak hilang.',
+    'Jangan mengandalkan cache browser atau ganti HP tanpa file.',
+    'Tetap simpan salinan pribadi meski sudah kirim ke Admin.',
   ],
   requireAcknowledgeCheckbox: false,
-  acknowledgeLabel:
-    'Saya memahami bahwa web ini hanya alat bantu dan saya akan selalu mengunduh arsip saya sendiri.',
-  buttonLabel: 'Saya Mengerti, Lanjutkan',
+  acknowledgeLabel: 'Saya paham dan akan selalu mengunduh arsip sendiri.',
+  buttonLabel: 'Oke, Mengerti',
   frequency: 'per_session',
 };
 

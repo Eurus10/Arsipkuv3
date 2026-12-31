@@ -286,9 +286,140 @@ const toStudentRow = (input: StudentInput | BulkImportItem, id?: string) => {
 
 /**
  * ============================================================
- * REALTIME SUBSCRIPTION
+ * REALTIME SUBSCRIPTION (SHARED POOL - HEMAT KUOTA & EGRESS)
  * ============================================================
+ * Seluruh komponen yang memanggil subscribeToStudents() berbagi
+ * 1 channel Realtime Supabase dan 1 pool cache aktif (TTL 5 menit),
+ * sehingga membuka banyak modal tidak lagi menarik ulang tabel siswa.
  */
+type StudentListenerEntry = {
+  callback: (students: Student[]) => void;
+  onError?: (error: Error) => void;
+};
+
+const STUDENTS_CACHE_FRESH_MS = 5 * 60 * 1000; // 5 menit (tetap live via 1 channel realtime)
+const STUDENTS_REALTIME_DEBOUNCE_MS = 1500; // Cegah banjir fetch saat import massal siswa
+
+const studentListeners = new Set<StudentListenerEntry>();
+let sharedStudentsChannel: ReturnType<typeof supabase.channel> | null = null;
+let lastStudentsFetchAt = 0;
+let inFlightStudentsFetch: Promise<void> | null = null;
+let studentsRealtimeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const notifyStudentListeners = (students: Student[]) => {
+  studentListeners.forEach((entry) => {
+    try {
+      entry.callback(students);
+    } catch (err) {
+      console.warn('[StudentPool] Listener callback error:', err);
+    }
+  });
+};
+
+const notifyStudentErrors = (err: Error) => {
+  studentListeners.forEach((entry) => {
+    try {
+      entry.onError?.(err);
+    } catch {
+      // ignore
+    }
+  });
+};
+
+const fetchAllStudentsShared = (force = false): Promise<void> => {
+  if (inFlightStudentsFetch) {
+    return inFlightStudentsFetch;
+  }
+
+  const isFresh =
+    lastStudentsFetchAt > 0 && Date.now() - lastStudentsFetchAt < STUDENTS_CACHE_FRESH_MS;
+  if (!force && isFresh) {
+    return Promise.resolve();
+  }
+
+  inFlightStudentsFetch = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('students')
+        .select(STUDENT_COLUMNS)
+        .order('name', { ascending: true });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      if (data) {
+        const students = data.map(normalizeStudentFromRow);
+        saveStoredStudentsLocal(students);
+        lastStudentsFetchAt = Date.now();
+        notifyStudentListeners(students);
+      }
+    } catch (err: any) {
+      console.warn('[Supabase] Gagal mengambil data siswa dari cloud, fallback ke cache lokal:', err);
+      const cached = getStoredStudentsLocal();
+      if (cached.length > 0) {
+        notifyStudentListeners(cached);
+      } else {
+        notifyStudentErrors(err instanceof Error ? err : new Error(String(err)));
+      }
+    } finally {
+      inFlightStudentsFetch = null;
+    }
+  })();
+
+  return inFlightStudentsFetch;
+};
+
+const scheduleStudentsRealtimeRefetch = (delayMs = STUDENTS_REALTIME_DEBOUNCE_MS) => {
+  if (studentsRealtimeDebounceTimer) {
+    clearTimeout(studentsRealtimeDebounceTimer);
+  }
+  studentsRealtimeDebounceTimer = setTimeout(() => {
+    studentsRealtimeDebounceTimer = null;
+    if (studentListeners.size > 0) {
+      void fetchAllStudentsShared(true);
+    }
+  }, delayMs);
+};
+
+const ensureSharedStudentsChannel = () => {
+  if (sharedStudentsChannel || !isSupabaseConfigured()) return;
+
+  sharedStudentsChannel = supabase
+    .channel('public:students_shared_realtime')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'students',
+      },
+      () => {
+        // Debounce event agar import/edit massal hanya memicu 1 fetch tunggal
+        scheduleStudentsRealtimeRefetch(STUDENTS_REALTIME_DEBOUNCE_MS);
+      }
+    )
+    .subscribe((status) => {
+      if (status === 'CHANNEL_ERROR') {
+        console.warn('[Supabase Realtime] Channel error on students, refetching...');
+        scheduleStudentsRealtimeRefetch(3000);
+      }
+    });
+};
+
+const teardownSharedStudentsChannelIfIdle = () => {
+  if (studentListeners.size > 0) return;
+  if (studentsRealtimeDebounceTimer) {
+    clearTimeout(studentsRealtimeDebounceTimer);
+    studentsRealtimeDebounceTimer = null;
+  }
+  if (sharedStudentsChannel) {
+    const ch = sharedStudentsChannel;
+    sharedStudentsChannel = null;
+    void supabase.removeChannel(ch);
+  }
+};
+
 export const subscribeToStudents = (
   callback: (students: Student[]) => void,
   onError?: (error: Error) => void
@@ -304,66 +435,19 @@ export const subscribeToStudents = (
     return () => {};
   }
 
-  let isSubscribed = true;
+  const entry: StudentListenerEntry = { callback, onError };
+  studentListeners.add(entry);
 
-  // Fungsi helper untuk mengambil seluruh data siswa terbaru dari Supabase
-  const fetchAllStudents = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('students')
-        .select(STUDENT_COLUMNS)
-        .order('name', { ascending: true });
+  // 2. Pastikan hanya ada 1 channel Realtime bersama
+  ensureSharedStudentsChannel();
 
-          if (error) {
-        throw new Error(error.message);
-      }
+  // 3. Ambil data terbaru hanya jika cache sesi belum segar (> 5 menit)
+  void fetchAllStudentsShared(false);
 
-      if (isSubscribed && data) {
-        const students = data.map(normalizeStudentFromRow);
-        saveStoredStudentsLocal(students);
-        callback(students);
-      }
-    } catch (err: any) {
-      console.warn('[Supabase] Gagal mengambil data siswa dari cloud, fallback ke cache lokal:', err);
-      const cached = getStoredStudentsLocal();
-      if (cached.length > 0) {
-        callback(cached);
-      } else {
-        onError?.(err instanceof Error ? err : new Error(String(err)));
-      }
-    }
-  };
-
-  // Panggil fetch awal
-  fetchAllStudents();
-
-  // Buat langganan Supabase Realtime channel pada tabel students
-  const channelName = `students_realtime_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'students',
-      },
-      () => {
-        // Ambil data terbaru secara konsisten saat ada event INSERT, UPDATE, atau DELETE
-        fetchAllStudents();
-      }
-    )
-    .subscribe((status) => {
-      if (status === 'CHANNEL_ERROR') {
-        console.warn('[Supabase Realtime] Channel error on students, refetching...');
-        fetchAllStudents();
-      }
-    });
-
-  // Return function unsubscribe yang kompatibel dengan format pemanggil
+  // Return function unsubscribe yang kompatibel dengan seluruh pemanggil
   return () => {
-    isSubscribed = false;
-    supabase.removeChannel(channel);
+    studentListeners.delete(entry);
+    teardownSharedStudentsChannelIfIdle();
   };
 };
 

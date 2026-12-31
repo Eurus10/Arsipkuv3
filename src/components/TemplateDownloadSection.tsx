@@ -2399,7 +2399,7 @@ export const TemplateDownloadSection: React.FC<
                         Mau Analisis Nilai
                       </p>
                       <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Analisis butir soal STS / SAS, ketuntasan KKM, dan unduh file Excel analisis. Akan muncul pengingat unduh berkas terlebih dahulu.
+                        Analisis butir soal STS / SAS, ketuntasan KKM, dan unduh file Excel.
                       </p>
                     </div>
                   </div>

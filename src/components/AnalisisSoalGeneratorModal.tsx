@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   FileSpreadsheet,
@@ -46,7 +46,14 @@ import { AnalysisSessionManagerModal } from './analysis/AnalysisSessionManagerMo
 import { RestoreAnalysisModal } from './analysis/RestoreAnalysisModal';
 import { CompletedAnalysisDownloadBoxModal } from './analysis/CompletedAnalysisDownloadBoxModal';
 import { QuickHelpModal } from './common/QuickHelpModal';
-import { findBestSubjectInSession } from '../services/analysis/analysisSubjectAliasing';
+import {
+  findBestSubjectInSession,
+  getStudentResultSafely,
+} from '../services/analysis/analysisSubjectAliasing';
+import {
+  exportSingleSubjectToExcel,
+  exportAnalysisProjectToExcel,
+} from '../services/analysis/analysisExcelService';
 import { verifyActiveTokenRealtime } from '../services/tokenAuthService';
 import { isAdminLoggedIn } from '../services/auth';
 import { useModalNavigation } from '../utils/modalNavigation';
@@ -91,6 +98,18 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
   const [studentInputTarget, setStudentInputTarget] = useState<{
     session: AnalysisSession;
     subject: AnalysisSubject;
+    sourceMode: 'WALI_KELAS' | 'GURU_BIDANG';
+  } | null>(null);
+  const [completedSubjectPrompt, setCompletedSubjectPrompt] = useState<{
+    session: AnalysisSession;
+    subject: AnalysisSubject;
+    students: Student[];
+    sourceMode: 'WALI_KELAS' | 'GURU_BIDANG';
+  } | null>(null);
+  const pendingCompletedSubjectRef = useRef<{
+    session: AnalysisSession;
+    subject: AnalysisSubject;
+    students: Student[];
     sourceMode: 'WALI_KELAS' | 'GURU_BIDANG';
   } | null>(null);
   const [teacherWorkspaceRefreshKey, setTeacherWorkspaceRefreshKey] = useState(0);
@@ -183,6 +202,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
     if (isAdminLoggedIn()) return; // Admin is exempt
 
     const checkInterval = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const { isValid, message } = await verifyActiveTokenRealtime('analysis', false);
         if (!isValid) {
@@ -192,7 +212,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
       } catch (err) {
         console.error('Error during token watchdog check:', err);
       }
-    }, 45000); // Check every 45s
+    }, 180000); // Check every 3 minutes when tab is active
 
     return () => clearInterval(checkInterval);
   }, [isOpen, onClose]);
@@ -289,6 +309,24 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
       setStudentInputTarget((prev) =>
         prev ? { ...prev, session: updated, subject: updatedSubject } : null
       );
+
+      // Tandai jika mapel ini sudah selesai 100% agar popup pengingat unduh muncul saat selesai input
+      const classStudents = students.filter(
+        (s) => s.classId.toLowerCase() === updated.classId.toLowerCase()
+      );
+      if (classStudents.length > 0) {
+        const completedCount = classStudents.filter(
+          (s) => !!getStudentResultSafely(updatedSubject.studentResults, s)
+        ).length;
+        if (completedCount >= classStudents.length) {
+          pendingCompletedSubjectRef.current = {
+            session: updated,
+            subject: updatedSubject,
+            students: classStudents,
+            sourceMode: studentInputTarget.sourceMode,
+          };
+        }
+      }
     }
   };
 
@@ -410,6 +448,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
     session: AnalysisSession,
     subject: AnalysisSubject
   ) => {
+    pendingCompletedSubjectRef.current = null;
     setStudentInputTarget({
       session,
       subject,
@@ -539,10 +578,10 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
           </div>
 
           {/* COMPACT REMINDER BANNER: WAJIB UNDUH EXCEL */}
-          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-amber-950">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="text-[11px] font-medium leading-relaxed">
-              <strong className="font-bold">Catatan:</strong> Data disimpan sementara di perangkat ini. Setelah selesai input nilai, pastikan <strong className="font-bold">Unduh File Excel (.xlsx)</strong> sebagai arsip aman.
+          <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-amber-950">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
+            <p className="text-[11px] font-medium leading-snug">
+              Data bersifat sementara. Setelah selesai, langsung <strong className="font-semibold">Unduh Excel (.xlsx)</strong>.
             </p>
           </div>
 
@@ -562,6 +601,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
                   setIsSubjectConfigOpen(true);
                 }}
                 onOpenStudentInput={(subj) => {
+                  pendingCompletedSubjectRef.current = null;
                   setStudentInputTarget({
                     session: activeSession,
                     subject: subj,
@@ -669,7 +709,7 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
 
               <div className="p-4 space-y-3">
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Halaman ini hanya untuk bantu hitung sementara. Setelah selesai isi nilai, langsung klik <strong className="font-semibold text-slate-900">Unduh Excel</strong> agar data aman tersimpan dan bisa dibuka lagi lewat menu <strong className="font-semibold text-slate-900">Buka Excel</strong>.
+                  Data di sini hanya sementara. Setelah selesai, langsung klik <strong className="font-semibold text-slate-900">Unduh Excel</strong> agar file aman.
                 </p>
 
                 <button
@@ -714,7 +754,12 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
               if (studentInputTarget.sourceMode === 'GURU_BIDANG') {
                 setTeacherWorkspaceRefreshKey((prev) => prev + 1);
               }
+              const completed = pendingCompletedSubjectRef.current;
+              pendingCompletedSubjectRef.current = null;
               setStudentInputTarget(null);
+              if (completed) {
+                setCompletedSubjectPrompt(completed);
+              }
             }}
             session={studentInputTarget.session}
             subject={studentInputTarget.subject}
@@ -893,18 +938,132 @@ export const AnalisisSoalGeneratorModal: React.FC<AnalisisSoalGeneratorModalProp
                 'Klik nama mata pelajaran lalu isi skor tiap siswa, atau gunakan tombol "Unggah Excel" jika sudah menyiapkan nilai di lembar Excel.',
             },
             {
-              title: 'Wajib Unduh File Excel (.xlsx)',
+              title: 'Unduh File Excel (.xlsx)',
               description:
-                'Setelah selesai, klik tombol oranye "Unduh File Excel (.xlsx)" dan simpan file di HP atau laptop Anda sebagai arsip pribadi.',
+                'Setelah selesai, klik "Unduh Excel" untuk menyimpan arsip pribadi.',
             },
             {
               title: 'Unduh Berkas yang Sudah Lengkap',
               description:
-                'Jika hanya butuh mengunduh file analisis STS/SAS yang sudah 100% selesai tanpa membuka sesi, klik tombol "Berkas Lengkap" di kanan atas.',
+                'Untuk unduh cepat analisis yang sudah 100%, buka menu "Berkas Lengkap".',
             },
           ]}
-          tipText="File Excel hasil unduhan bisa dibuka lagi kapan saja melalui menu 'Buka / Pindah HP' jika ingin melanjutkan edit nilai."
+          tipText="File Excel hasil unduhan bisa dibuka lagi lewat menu 'Buka / Pindah HP'."
         />
+
+        {/* 10. Popup Otomatis Pengingat Unduh Saat Mapel Selesai 100% */}
+        {completedSubjectPrompt && (
+          <div
+            className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-[2px] animate-[fadeIn_150ms_ease-out] font-sans"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setCompletedSubjectPrompt(null);
+            }}
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="completed-subject-download-title"
+              className="w-full max-w-sm bg-white border border-emerald-200 rounded-2xl shadow-2xl overflow-hidden text-slate-800"
+            >
+              <div className="px-4 py-3.5 bg-emerald-50/90 border-b border-emerald-200/70 flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                    <CheckCircle2 className="w-4.5 h-4.5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      id="completed-subject-download-title"
+                      className="text-sm font-bold text-slate-900 leading-snug"
+                    >
+                      {completedSubjectPrompt.subject.subjectName} Selesai 100%
+                    </h3>
+                    <p className="text-[11.5px] text-emerald-800 font-medium mt-0.5 tabular-nums">
+                      Kelas {completedSubjectPrompt.session.className} ·{' '}
+                      {completedSubjectPrompt.students.length}/
+                      {completedSubjectPrompt.students.length} siswa
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCompletedSubjectPrompt(null)}
+                  className="w-7 h-7 rounded-lg hover:bg-emerald-100/80 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                  aria-label="Tutup pengingat unduh"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Segera unduh file Excel agar nilai aman tersimpan di perangkat Anda.
+                </p>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = completedSubjectPrompt;
+                      setCompletedSubjectPrompt(null);
+                      try {
+                        exportSingleSubjectToExcel(
+                          target.session,
+                          target.subject,
+                          target.students
+                        );
+                      } catch (err: any) {
+                        console.error('Gagal mengunduh Excel mapel:', err);
+                        alert(
+                          'Gagal mengunduh file Excel: ' +
+                            (err?.message || 'Terjadi kesalahan')
+                        );
+                      }
+                    }}
+                    className="w-full h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Unduh Excel Mapel Ini</span>
+                  </button>
+
+                  {completedSubjectPrompt.sourceMode === 'WALI_KELAS' &&
+                    completedSubjectPrompt.session.subjects.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = completedSubjectPrompt;
+                          setCompletedSubjectPrompt(null);
+                          try {
+                            exportAnalysisProjectToExcel(
+                              target.session,
+                              target.students
+                            );
+                          } catch (err: any) {
+                            console.error('Gagal mengunduh rekap Excel:', err);
+                            alert(
+                              'Gagal mengunduh file rekap Excel: ' +
+                                (err?.message || 'Terjadi kesalahan')
+                            );
+                          }
+                        }}
+                        className="w-full h-9 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Unduh Semua Mapel (Rekap Kelas)</span>
+                      </button>
+                    )}
+
+                  <button
+                    type="button"
+                    onClick={() => setCompletedSubjectPrompt(null)}
+                    className="w-full h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs transition-colors cursor-pointer"
+                  >
+                    Nanti Saja
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
           </>,
           document.body
         )}
